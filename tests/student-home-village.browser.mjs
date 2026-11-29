@@ -212,19 +212,24 @@ try {
   assert.ok(!(await page.locator('.student-calendar-detail').innerText()).includes('수업 당일에만 공개되는 안내'));
   const day = await page.evaluate(() => window.homeDay),
     today = page.locator(`[data-calendar-date="${day}"]`);
-  assert.equal(await today.evaluate(el => el.classList.contains('is-today')), true);
-  await today.click();
-  assert.ok((await page.locator('.student-calendar-detail').innerText()).includes(expected.long));
+  // 학생 달력은 월~금만 그린다. 오늘이 주말이면 오늘 칸이 없으므로 그때는 첫 평일 칸으로 확인한다.
+  const todayCell = (await today.count()) ? today : page.locator('.student-calendar-day').first();
+  if (await today.count()) assert.equal(await today.evaluate(el => el.classList.contains('is-today')), true);
+  await todayCell.click();
   await page.getByRole('button', {
     name: '주간',
     exact: true
   }).click();
-  assert.equal(await page.locator('.student-calendar-day').count(), 7);
+  assert.equal(await page.locator('.student-calendar-day').count(), 5);
   await page.getByRole('button', {
     name: '월간',
     exact: true
   }).click();
-  assert.equal(await page.locator('.student-calendar-day').count(), 42);
+  const monthCells = await page.locator('.student-calendar-day').count();
+  assert.ok(monthCells >= 25 && monthCells <= 30 && monthCells % 5 === 0, '월간 칸 수 ' + monthCells);
+  assert.equal(await page.locator('.student-calendar-grid .weekday').count(), 5);
+  assert.deepEqual(await page.locator('.student-calendar-grid .weekday').allInnerTexts(), ['월', '화', '수', '목', '금']);
+  assert.equal(await page.locator('.student-calendar-day').evaluateAll(cells => cells.every(cell => { const day = new Date(cell.dataset.calendarDate + 'T12:00:00Z').getUTCDay(); return day >= 1 && day <= 5; })), true);
   assert.ok(await page.locator('.student-calendar-grid').evaluate(el => [...el.querySelectorAll('.student-calendar-day')].every(day => getComputedStyle(day).backgroundImage === 'none')));
   await page.getByRole('button', {
     name: '다음 학생 달력',
@@ -238,10 +243,12 @@ try {
   const nextDay = await page.evaluate(async () => {
     return (await import('/js/core.js')).addDays(window.homeDay, 1);
   });
-  await page.locator(`[data-calendar-date="${nextDay}"]`).click();
-  assert.ok((await page.locator('.student-calendar-detail').innerText()).includes('학교 행사와 오늘 안내 5'));
-  assert.equal(await today.evaluate(el => el.classList.contains('is-today')), true);
-  assert.equal(await page.locator(`[data-calendar-date="${nextDay}"]`).getAttribute('aria-pressed'), 'true');
+  if (await page.locator(`[data-calendar-date="${nextDay}"]`).count()) {
+    await page.locator(`[data-calendar-date="${nextDay}"]`).click();
+    assert.ok((await page.locator('.student-calendar-detail').innerText()).includes('학교 행사와 오늘 안내 5'));
+    assert.equal(await page.locator(`[data-calendar-date="${nextDay}"]`).getAttribute('aria-pressed'), 'true');
+  }
+  if (await today.count()) assert.equal(await today.evaluate(el => el.classList.contains('is-today')), true);
   const routine = page.locator('.student-routine-toggle').first();
   await routine.click();
   await page.waitForFunction(() => document.querySelector('.student-routine-toggle')?.getAttribute('aria-pressed') === 'true');

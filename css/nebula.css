@@ -1231,3 +1231,19 @@ body > .tools-board .tools-window-grip { color: #8FA3BD; }
     text-overflow: ellipsis;
   }
 }
+
+/* 다가오는 과제: 오늘 할 일과 섞이지 않게 한 단계 낮춘 보조 카드로 보여 준다. */
+@media screen {
+ #app .student-upcoming-heading{display:flex;align-items:baseline;gap:6px;margin-top:16px}
+ #app .student-upcoming-heading small{font-size:11px;font-weight:600;color:var(--st-text-muted)}
+ #app .student-upcoming-list{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+ #app .student-upcoming-item{display:flex;align-items:center;gap:12px;min-width:0;min-height:40px;padding:7px 11px;border-radius:12px;background:rgba(255,255,255,.58);box-shadow:inset 0 1px 0 rgba(255,255,255,.72),0 2px 6px #463A5808;color:var(--st-text)}
+ #app .student-upcoming-when{display:inline-flex;align-items:center;gap:6px;flex:0 0 auto;font-size:12px;color:var(--st-text-muted)}
+ #app .student-upcoming-when strong{font-weight:650;color:var(--st-text);white-space:nowrap;font-variant-numeric:tabular-nums}
+ #app .student-upcoming-when .badge{padding:2px 8px;font-size:11px;background:var(--st-gray-bg);color:var(--st-gray-text);white-space:nowrap}
+ #app .student-upcoming-title{flex:1 1 auto;min-width:0;font-size:13px;font-weight:600;line-height:1.4;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
+}
+@media screen and (max-width:480px) {
+ #app .student-upcoming-item{flex-wrap:wrap;gap:2px 8px;padding:7px 9px}
+ #app .student-upcoming-title{flex-basis:100%}
+}
