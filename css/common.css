@@ -2475,3 +2475,33 @@ input[type="checkbox"]:not(:where([role="switch"],.toggle,.switch,[data-custom-s
 
 /* 14) 알림장 크게 보기: 발표 화면답게 창 높이를 채워 위아래 여백에 떠 보이지 않게 한다. */
 #modal.notice-board-modal { height:min(88dvh, 1080px); }
+
+/* 15) 광장 · 칭찬요청 · 신고: 학생은 한 화면에서 쓰고 확인하고, 교사는 기록 탭에서 한 번에 처리한다. */
+.student-square{width:100%;min-width:0;margin:0 auto;padding:0}
+.student-square .square-subtabs{margin:14px 0 16px}
+.student-square-body{min-width:0}
+.student-praise-square{max-width:850px;margin:0 auto}
+.student-praise-switch{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.student-praise-notice{margin:0;padding:10px 12px;border-radius:12px;background:var(--st-gray-bg,#F4F5F7);color:var(--st-gray-text,#3A4353);font-size:13px;line-height:1.65}
+.student-praise-notice.is-locked{background:var(--st-blue-bg,#EAF2FB);color:var(--st-blue-text,#274B78)}
+.student-praise-form{display:grid;gap:12px;margin-bottom:18px}
+.student-praise-form label{display:grid;gap:6px;font-size:13px;font-weight:600}
+.student-praise-form select,.student-praise-form textarea{width:100%;min-height:38px}
+.student-praise-form textarea{min-height:110px;resize:vertical;line-height:1.7}
+.student-praise-field{display:grid;gap:6px}
+.student-praise-label{font-size:13px;font-weight:600}
+.student-praise-history{display:grid;gap:10px}
+.student-praise-entry{padding:12px;border:1px solid var(--line,#E3E6EC);border-radius:12px;background:#fff}
+.student-praise-entry-head{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:6px}
+.student-praise-entry-head small{margin-left:auto;color:var(--muted,#6B7280)}
+.student-praise-body{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.7}
+.praise-count-badge{margin-left:6px}
+.praise-review-tabs{margin-bottom:10px}
+.praise-review-head{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:8px}
+.praise-review-head div{min-width:0}
+.praise-review-list{display:grid;gap:12px;min-width:0}
+.praise-review-list textarea{width:100%;min-height:90px}
+.praise-review-label{margin:10px 0 6px;font-size:13px;font-weight:600}
+.praise-request.is-done,.report-review.is-done{opacity:.82}
+.report-review-body{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.7}
+.meeting-refresh-row{justify-content:flex-end;margin-bottom:8px}

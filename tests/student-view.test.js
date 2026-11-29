@@ -6,6 +6,7 @@ import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import * as C from '../js/core.js';
 import * as Auth from '../js/shared/student-auth.js';
+import {STUDENT_MAIN_TABS,STUDENT_SQUARE_TABS} from '../js/shared/student-tabs.js';
 function fixture() {
   const source = C.initialDB();
   Object.assign(source.settings[0], {
@@ -41,6 +42,10 @@ function fixture() {
     constellationHero:()=>'',
     ...Notices,icon,
     ...Auth,
+    STUDENT_MAIN_TABS,STUDENT_SQUARE_TABS,
+    studentPraiseView:()=>'',
+    bindPraiseDraft:()=>{},
+    praiseStudentMode:()=>'',
     document: {
       querySelector: selector => /newPassword|student-password-strength|name=password|student-login-error/.test(selector)?fieldNode(selector):null
     },

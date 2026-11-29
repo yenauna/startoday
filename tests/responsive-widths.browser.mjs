@@ -56,7 +56,9 @@ try{
   const section=async text=>{await page.locator('.student-home-topbar .economy-subtabs button',{hasText:text}).first().click();};
   await section('경제');await state('student:경제');
   await state('student:경제-상점');
-  await section('설문');await state('student:설문');
+  await page.getByRole('button',{name:'광장',exact:true}).click();await state('student:광장-투표');
+  await page.locator('.square-subtabs button').filter({hasText:'칭찬·신고'}).click();await state('student:광장-칭찬신고');
+  await page.locator('.square-subtabs button').filter({hasText:'설문'}).click();await state('student:설문');
   await section('별빛 교실');await page.locator('.student-wardrobe-open').first().click();await state('student:아바타');
   await page.evaluate(async id=>{const m=await import('/js/tabs/student-view.js');m.leaveStudentView();m.previewStudent(id);},sid);
   if(width===768||width===1024){

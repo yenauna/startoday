@@ -1,0 +1,157 @@
+import * as C from '../core.js';
+import {store} from '../shared/state.js';
+import {btn, esc, run} from '../shared/ui.js';
+import {modal, closeModal} from './modal.js';
+
+// ── 학생: 광장 > 칭찬·신고 ─────────────────────────────────────────────
+let praiseScope = '',
+  praiseMode = 'praise',
+  praiseDraft = {
+    target: '',
+    areas: [],
+    text: ''
+  };
+export function praiseStudentMode() {
+  return `${praiseMode}:${praiseScope}`;
+}
+function praisedName(board, id) {
+  if (!id) return '선택 안 함';
+  const mate = board.classmates.find(student => student.id === id);
+  return mate ? `${mate.no}. ${mate.name}` : '전출 학생';
+}
+function praiseTargetOptions(board) {
+  return board.classmates.map(student => `<option value="${esc(student.id)}" ${praiseDraft.target === student.id ? 'selected' : ''}>${esc(student.no)}. ${esc(student.name)}${student.self ? ' (나)' : ''}</option>`).join('');
+}
+function reportTargetOptions(board) {
+  return `<option value="" ${praiseDraft.target ? '' : 'selected'}>선택 안 함</option>${board.classmates.map(student => `<option value="${esc(student.id)}" ${praiseDraft.target === student.id ? 'selected' : ''}>${esc(student.no)}. ${esc(student.name)}${student.self ? ' (나)' : ''}</option>`).join('')}`;
+}
+function praiseAreaChips(board) {
+  return `<div class="choice-chips student-praise-areas" role="group" aria-label="분야">${board.areas.map(area => `<label class="choice-chip"><input type="checkbox" name="praiseAreas" value="${esc(area)}" ${praiseDraft.areas.includes(area) ? 'checked' : ''}><span>${esc(area)}</span></label>`).join('')}</div>`;
+}
+export function studentPraiseView(board, student, act, rerender) {
+  if (!board) return '<section class="student-card"><h2>칭찬·신고</h2><p class="muted">정보를 불러오지 못했어요. 새로고침한 뒤 선생님께 알려 주세요.</p></section>';
+  const scope = `${student.id}:${board.date}`;
+  if (scope !== praiseScope) {
+    praiseScope = scope;
+    praiseDraft = {
+      target: student.id,
+      areas: [],
+      text: ''
+    };
+    praiseMode = 'praise';
+  }
+  const modeButton = (key, label) => btn(label, () => {
+    praiseMode = key;
+    praiseDraft.target = key === 'praise' ? student.id : '';
+    praiseDraft.text = '';
+    praiseDraft.areas = [];
+    rerender();
+  }, praiseMode === key ? 'active' : '', `aria-pressed="${praiseMode === key}" data-praise-mode="${key}"`);
+  const submit = async kind => {
+    const field = document.querySelector('[data-praise-text]'),
+      target = document.querySelector('[data-praise-target]');
+    const text = field ? field.value : praiseDraft.text,
+      targetId = target ? target.value : praiseDraft.target;
+    const areas = [...document.querySelectorAll('[name=praiseAreas]:checked')].map(input => input.value);
+    await act(kind, {
+      targetId: kind === 'praise' ? targetId : targetId || null,
+      areas,
+      text
+    });
+    praiseDraft = {
+      target: kind === 'praise' ? student.id : '',
+      areas: [],
+      text: ''
+    };
+    rerender();
+  };
+  const praiseForm = board.canSend ? `<div class="student-praise-form"><p class="student-praise-notice">${esc(C.PRAISE_NOTICE)}</p><label>대상 학생<select data-praise-target>${praiseTargetOptions(board)}</select></label><div class="student-praise-field"><span class="student-praise-label">분야</span>${praiseAreaChips(board)}</div><label>내용<textarea data-praise-text maxlength="${C.PRAISE_TEXT_LIMIT}" placeholder="예: 체육 시간에 넘어진 친구를 도와주었어요.">${esc(praiseDraft.text)}</textarea></label><div class="row">${btn('칭찬요청 보내기', () => run(() => submit('praise')), 'primary student-praise-submit')}</div></div>` : '<p class="student-praise-notice is-locked">오늘은 이미 칭찬요청을 보냈어요. 내일 다시 보낼 수 있어요.</p>';
+  const reportForm = `<div class="student-praise-form"><p class="student-praise-notice">${esc(C.REPORT_NOTICE)}</p><label>대상 학생 (선택)<select data-praise-target>${reportTargetOptions(board)}</select></label><label>내용<textarea data-praise-text maxlength="${C.PRAISE_TEXT_LIMIT}" placeholder="예: 쉬는 시간에 친구가 놀림을 받아 속상해 보여요.">${esc(praiseDraft.text)}</textarea></label><div class="row">${btn('신고 보내기', () => run(() => submit('report')), 'primary student-praise-submit')}</div></div>`;
+  const requestCards = board.requests.map(row => `<article class="student-praise-entry" data-praise-request="${esc(row.id)}"><div class="student-praise-entry-head"><strong>${esc(praisedName(board, row.targetId))}</strong><span class="badge">${esc(C.PRAISE_STATUS[row.status] || row.status)}</span><small>${esc(C.formatDate(row.date))}</small></div><div class="record-content-line">${row.areas.map(area => `<span class="badge">${esc(area)}</span>`).join('')}<span class="body">${esc(row.text)}</span></div></article>`).join('') || '<p class="student-empty">보낸 칭찬요청이 아직 없어요.</p>';
+  const reportCards = board.reports.map(row => `<article class="student-praise-entry" data-student-report="${esc(row.id)}"><div class="student-praise-entry-head"><strong>${esc(praisedName(board, row.targetId))}</strong><span class="badge">${esc(C.REPORT_STATUS[row.status] || row.status)}</span><small>${esc(C.formatDate(row.date))}</small></div><p class="student-praise-body">${esc(row.text)}</p></article>`).join('') || '<p class="student-empty">보낸 신고가 아직 없어요.</p>';
+  return `<section class="student-card student-praise-square"><div class="student-praise-switch" role="group" aria-label="칭찬·신고 종류">${modeButton('praise', '칭찬요청')}${modeButton('report', '신고')}</div>${praiseMode === 'praise' ? praiseForm : reportForm}<h3 class="student-section-heading">${praiseMode === 'praise' ? '내가 보낸 칭찬요청' : '내가 보낸 신고'}</h3><div class="student-praise-history">${praiseMode === 'praise' ? requestCards : reportCards}</div></section>`;
+}
+// 입력 중인 글은 다시 그려도 남도록 초안에 옮겨 둔다.
+export function bindPraiseDraft() {
+  const field = document.querySelector('[data-praise-text]'),
+    target = document.querySelector('[data-praise-target]');
+  if (field) field.oninput = () => {
+    praiseDraft.text = field.value;
+  };
+  if (target) {
+    praiseDraft.target = target.value;
+    target.onchange = () => {
+      praiseDraft.target = target.value;
+    };
+  }
+  document.querySelectorAll('[name=praiseAreas]').forEach(input => {
+    input.onchange = () => {
+      praiseDraft.areas = [...document.querySelectorAll('[name=praiseAreas]:checked')].map(el => el.value);
+    };
+  });
+}
+
+// ── 교사: 기록 탭 > 칭찬요청 · 신고 ────────────────────────────────────
+let reviewTab = 'praise',
+  reviewOpenRecord = null,
+  reviewBusy = false;
+export function praiseToolbarButton(recordOpener = null) {
+  const count = C.praisePendingCount(store.db);
+  return btn(`칭찬요청 · 신고${count ? `<span class="badge praise-count-badge" aria-label="처리할 ${count}건">${count}</span>` : ''}`, () => openPraiseReview('praise', recordOpener), 'praise-review-open', 'aria-label="칭찬요청과 신고 처리"');
+}
+async function reviewAct(action, payload) {
+  if (reviewBusy) throw Error('처리 중입니다. 잠시 후 다시 시도해 주세요.');
+  reviewBusy = true;
+  try {
+    await store.praiseAction(action, payload);
+    praiseReviewModal(reviewTab);
+  } catch (error) {
+    throw Error(C.praiseMessage(error));
+  } finally {
+    reviewBusy = false;
+  }
+}
+export function openPraiseReview(tab = 'praise', recordOpener = null) {
+  if (recordOpener) reviewOpenRecord = recordOpener;
+  reviewTab = tab;
+  praiseReviewModal(tab);
+}export function praiseReviewModal(tab = reviewTab) {
+  reviewTab = tab;
+  const board = C.praiseTeacherBoard(store.db);
+  const studentLine = id => {
+    const student = store.db?.students.find(row => row.id === id);
+    return student ? `${student.deletedAt ? '(나간 학생) ' : ''}${student.no}. ${student.name}` : '알 수 없는 학생';
+  };
+  const areaChips = row => `<div class="choice-chips record-area-chips" role="group" aria-label="분야">${C.areaNames(store.db, true).map(area => `<label class="choice-chip"><input type="checkbox" name="praise-area-${esc(row.id)}" value="${esc(area)}" ${row.areas.includes(area) ? 'checked' : ''}><span>${esc(area)}</span></label>`).join('')}</div>`;
+  const requestCard = row => row.status === 'pending' ? `<article class="panel praise-request" data-praise-review="${esc(row.id)}"><div class="praise-review-head"><div><strong>${esc(studentLine(row.targetId))}</strong><div class="muted">신청 ${esc(studentLine(row.studentId))} · ${esc(C.formatDate(row.date))}</div></div><span class="badge">대기 중</span></div><p class="praise-review-label">분야</p>${areaChips(row)}<label>칭찬 문장<textarea data-praise-text-input="${esc(row.id)}" maxlength="${C.PRAISE_TEXT_LIMIT}">${esc(row.text)}</textarea></label><div class="row">${btn('승인', () => run(() => reviewAct('approve', {
+    id: row.id,
+    text: document.querySelector(`[data-praise-text-input="${row.id}"]`)?.value || row.text,
+    areas: [...document.querySelectorAll(`[name="praise-area-${row.id}"]:checked`)].map(input => input.value)
+  })), 'primary')}${btn('반려', () => run(() => reviewAct('reject', {
+    id: row.id
+  })))}</div></article>` : `<article class="panel praise-request is-done"><div class="praise-review-head"><div><strong>${esc(studentLine(row.targetId))}</strong><div class="muted">신청 ${esc(studentLine(row.studentId))} · ${esc(C.formatDate(row.date))}</div></div><span class="badge">${esc(C.PRAISE_STATUS[row.status] || row.status)}</span></div><div class="record-content-line">${row.areas.map(area => `<span class="badge">${esc(area)}</span>`).join('')}<span class="body">${esc(row.text)}</span></div></article>`;
+  const reportCard = row => row.status === 'received' ? `<article class="panel report-review" data-report-review="${esc(row.id)}"><div class="praise-review-head"><div><strong>대상 ${esc(row.targetId ? studentLine(row.targetId) : '선택 안 함')}</strong><div class="muted">신고 ${esc(studentLine(row.studentId))} · ${esc(C.formatDate(row.date))}</div></div><span class="badge">접수됨</span></div><p class="report-review-body">${esc(row.text)}</p><div class="row">${btn('확인 완료', () => run(() => reviewAct('report_check', {
+    id: row.id
+  })))}${btn('기록으로 남기기', () => run(async () => {
+    if (!reviewOpenRecord) throw Error('기록 창을 열 수 없습니다.');
+    closeModal();
+    await reviewOpenRecord({
+      studentIds: row.targetId ? [row.targetId] : [],
+      kind: '지도',
+      date: C.today(),
+      areas: [],
+      text: row.text,
+      printIncluded: true
+    }, false, async () => {
+      await store.praiseAction('report_check', {
+        id: row.id
+      });
+      praiseReviewModal('report');
+    });
+  }), 'primary')}</div></article>` : `<article class="panel report-review is-done"><div class="praise-review-head"><div><strong>대상 ${esc(row.targetId ? studentLine(row.targetId) : '선택 안 함')}</strong><div class="muted">신고 ${esc(studentLine(row.studentId))} · ${esc(C.formatDate(row.date))}</div></div><span class="badge">확인 완료</span></div><p class="report-review-body">${esc(row.text)}</p></article>`;
+  const tabs = [['praise', `칭찬요청 ${board.pendingPraise}`], ['report', `신고 ${board.openReports}`]];
+  modal('칭찬요청 · 신고', `<nav class="economy-subtabs praise-review-tabs" aria-label="처리 종류">${tabs.map(([key, label]) => btn(label, () => {
+    reviewTab = key;
+    praiseReviewModal(key);
+  }, reviewTab === key ? 'active' : '', `aria-pressed="${reviewTab === key}"`)).join('')}</nav><p class="muted">${reviewTab === 'praise' ? '학생이 보낸 칭찬요청의 문장과 분야를 다듬어 승인하면 대상 학생의 칭찬 기록과 편지함에 바로 들어갑니다.' : '신고 내용은 선생님만 확인할 수 있습니다. 확인 완료로 표시하거나 기록으로 남겨 주세요.'}</p><div class="praise-review-list">${reviewTab === 'praise' ? board.requests.map(requestCard).join('') || '<p class="muted">대기 중인 칭찬요청이 없습니다.</p>' : board.reports.map(reportCard).join('') || '<p class="muted">접수된 신고가 없습니다.</p>'}</div>`);
+}

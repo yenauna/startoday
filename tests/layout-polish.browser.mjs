@@ -60,7 +60,7 @@ try {
   // Mobile/desktop month cells must retain actual content, not count summaries.
   assert.equal(await page.locator('.student-calendar-count').count(),0);
   assert(await page.locator('.student-calendar-pill:visible').count()>0);
-  await page.getByRole('button',{name:'설문',exact:true}).click();
+  await page.getByRole('button',{name:'광장',exact:true}).click();await page.locator('.square-subtabs button').filter({hasText:'설문'}).click();
   const padding=await page.locator('.student-survey').evaluate(e=>{const s=getComputedStyle(e);return[s.paddingTop,s.paddingRight,s.paddingBottom,s.paddingLeft]});
   assert.deepEqual(padding,['16px','16px','16px','16px']);
   await page.locator('.survey-peer-list button').first().click();
