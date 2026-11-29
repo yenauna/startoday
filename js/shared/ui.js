@@ -18,7 +18,7 @@ export const btn = (label, fn, cls = '', attrs = '') => {
   state.actions.set(id, fn);
   return `<button type="button" class="${cls}" data-action="${id}" ${attrs}>${label}</button>`;
 };
-export const badge = x => `<span class="badge">${esc(x)}</span>`;
+export const badge = (x, title = '') => `<span class="badge"${title ? ` title="${esc(title)}"` : ''}>${esc(x)}</span>`;
 export const empty = (title, desc = '') => `<div class="empty"><h3>${esc(title)}</h3>${esc(desc)}</div>`;
 export const opts = (values, value) => values.map(v => {
   const [key, label] = Array.isArray(v) ? v : [v, v];
@@ -34,7 +34,7 @@ for (const type of ['input', 'change']) document.addEventListener(type, e => {
 export const select = (label, key, values, value = '') => `<label>${label}<select name="${key}">${opts(values, value)}</select></label>`;
 export const textarea = (label, key, value = '') => `<label>${label}<textarea name="${key}">${esc(value)}</textarea></label>`;
 export const checkbox = (label, key, value = false) => `<label class="inline"><input type="checkbox" name="${key}" ${value ? 'checked' : ''}>${label}</label>`;
-export const multiple = (list, key, values = []) => `<div class="choice-chips">${list.map(([id, label]) => `<label class="choice-chip"><input type="checkbox" name="${key}" value="${esc(id)}" ${values.includes(id) ? 'checked' : ''}><span>${esc(label)}</span></label>`).join('')}</div>`;
+export const multiple = (list, key, values = [], cls = '') => `<div class="choice-chips${cls ? ' ' + cls : ''}"${cls ? ` style="--chip-count:${Math.min(list.length, 6)}"` : ''}>${list.map(([id, label]) => `<label class="choice-chip"><input type="checkbox" name="${key}" value="${esc(id)}" ${values.includes(id) ? 'checked' : ''}><span title="${esc(label)}">${esc(label)}</span></label>`).join('')}</div>`;
 export function toast(message) {
   $('#toast').textContent = message;
   $('#toast').style.display = 'block';

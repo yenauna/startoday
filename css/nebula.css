@@ -1199,3 +1199,35 @@ body > .tools-board .tools-window-head:hover {
 }
 #app .tools-window-grip,
 body > .tools-board .tools-window-grip { color: #8FA3BD; }
+
+/* 분야 칩(학습·과제·관계·도전·생활·알바)은 좁은 화면에서도 5+1로 접히지 않고
+   한 줄에 같은 폭으로 놓는다. 분야가 6개를 넘으면 둘째 줄로 넘어가고,
+   이름이 길면 칩 안에서 말줄임으로 잘라 가로 넘침을 만들지 않는다. */
+@media (max-width: 480px) {
+  #modal .record-area-chips,
+  #modal .mobile-quick-areas,
+  #modal .area-summary-chips {
+    display: grid;
+    grid-template-columns: repeat(var(--chip-count, 6), minmax(0, 1fr));
+    gap: 4px;
+  }
+  #modal .record-area-chips > .choice-chip,
+  #modal .mobile-quick-areas > .choice-chip {
+    min-width: 0;
+    min-height: 32px;
+    padding: 5px 4px;
+    font-size: 12.5px;
+  }
+  #modal .record-area-chips > .choice-chip > span,
+  #modal .mobile-quick-areas > .choice-chip > span { min-width: 0; }
+  #modal .area-summary-chips > .badge {
+    min-width: 0;
+    min-height: 26px;
+    justify-content: center;
+    padding: 2px 3px;
+    font-size: 12px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
