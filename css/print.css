@@ -28,6 +28,12 @@ body.report-open #app{display:none}
 @media print { .report-page .record.incident-record { border-left:4px solid #F59E0B; } }
 
 .report-toolbar { max-width:190mm; margin:20px auto; }
+/* 좁은 화면에서는 네 버튼을 한 줄에 모아 마지막 하나만 다음 줄로 떨어지지 않게 하고, 안내문은 그 아래 한 줄을 다 쓰게 한다. */
+@media(max-width:640px){
+  .report-toolbar { padding:0 12px; display:grid; grid-template-columns:auto auto auto minmax(0,1fr); gap:6px; align-items:center; }
+  .report-toolbar button { font-size:12px; padding:6px 9px; min-height:34px; white-space:nowrap; }
+  .report-toolbar > small { grid-column:1/-1; line-height:1.55; }
+}
 .report-review { margin:16px 0; }
 .report-review summary { font-weight:700; padding:8px 0; }
 .print-root.report-color .report-page .record.report-praise { background:#e5effb; color:#365c85; border:1px solid #cce0f5; }
