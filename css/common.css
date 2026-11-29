@@ -2453,15 +2453,24 @@ input[type="checkbox"]:not(:where([role="switch"],.toggle,.switch,[data-custom-s
   #app .schedule-filters .schedule-filter-hint { grid-column:1/-1; }
 }
 
-/* 13) 학생 상세·학생 종합 분석 상단: 좁은 화면에서도 기간 두 칸이 세로로 쌓이지 않고
-      버튼 줄이 마지막 한 개만 남지 않도록 남는 폭을 나눠 쓴다. */
+/* 13) 학생 상세 상단: 관리 버튼과 기간 조회를 따로 묶어, 같은 무리 버튼이 줄로 갈라지거나
+      마지막 하나만 혼자 늘어나지 않게 한다. 기간 버튼 두 개는 늘 나란히 같은 폭을 쓴다. */
+#modal .student-detail-actions { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-bottom:10px; }
+#modal .student-detail-actions > button { flex:1 1 auto; min-width:0; }
+#modal .student-detail-actions > button.icon-button { flex:0 0 auto; }
+#modal .student-detail-range { display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin-bottom:14px; }
+#modal .student-range-presets { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); flex:0 0 auto; gap:6px; }
+#modal .student-range-presets > button { min-width:78px; }
+#modal .student-range-dates { display:flex; flex-wrap:nowrap; align-items:center; gap:8px; flex:1 1 250px; min-width:0; }
+#modal .student-range-dates > .date-control { flex:1 1 0; min-width:0; }
+#modal .student-range-dates > span:not(.date-control) { flex:0 0 auto; }
+#modal .student-range-dates > button { flex:0 0 auto; }
 @media(max-width:640px) {
-  #modal .student-detail-content > .row > button { flex:1 1 auto; min-width:0; }
-  #modal .student-detail-content > .row > button.icon-button { flex:0 0 auto; }
-  #modal .student-detail-content > .row > span:not(.date-control) { flex:0 0 auto; }
-  #modal .student-detail-content .date-control { min-width:0; flex:1 1 0; padding:7px 20px 7px 8px; }
-  #modal .student-detail-content .date-control .date-display { font-size:12px; }
-  #modal .student-detail-content .date-control::after { right:5px; font-size:11px; }
+  #modal .student-detail-range { display:grid; grid-template-columns:minmax(0,1fr); gap:8px; }
+  #modal .student-range-presets { width:100%; }
+  #modal .student-range-dates > .date-control { padding:7px 20px 7px 8px; }
+  #modal .student-range-dates > .date-control .date-display { font-size:12px; }
+  #modal .student-range-dates > .date-control::after { right:5px; font-size:11px; }
 }
 
 /* 14) 알림장 크게 보기: 발표 화면답게 창 높이를 채워 위아래 여백에 떠 보이지 않게 한다. */
