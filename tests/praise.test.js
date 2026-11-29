@@ -173,7 +173,7 @@ test('클라우드 교사 스냅샷의 praiseCenter와 로컬 표를 같은 모�
   d = act(d, 's1', 'report', {
     text: '신고'
   });
-  const cloudShape = {
+  const cloudShape = C.normalizeDB({
     ...d,
     praiseCenter: {
       requests: d.praise_requests,
@@ -181,7 +181,7 @@ test('클라우드 교사 스냅샷의 praiseCenter와 로컬 표를 같은 모�
     },
     praise_requests: undefined,
     student_reports: undefined
-  };
+  });
   assert.equal(C.praisePendingCount(cloudShape), 2);
   assert.equal(C.praiseStudentBoard(cloudShape, 's1', day).requests.length, 1);
   assert.equal(C.praiseStudentBoard(cloudShape, 's1', day).reports.length, 1);
