@@ -16,8 +16,8 @@ export const REPORT_STATUS = {
   checked: '확인 완료'
 };
 const UUID = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
-const praiseRequestsOf = database => database?.praise_requests || database?.praiseCenter?.requests || [];
-const praiseReportsOf = database => database?.student_reports || database?.praiseCenter?.reports || [];
+const praiseRequestsOf = database => database?.praiseCenter?.requests || database?.praise_requests || [];
+const praiseReportsOf = database => database?.praiseCenter?.reports || database?.student_reports || [];
 const praiseRowId = value => UUID.test(String(value || '')) ? String(value) : C.uid();
 const praiseLine = (database, id) => C.activeStudents(database).find(student => student.id === id) || null;
 const praiseSort = rows => [...rows].sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')) || String(b.createdAt || '').localeCompare(String(a.createdAt || '')) || String(b.id).localeCompare(String(a.id)));
