@@ -707,7 +707,7 @@ button.subject-color.subject-stripe:focus-visible { outline:2px solid var(--subj
 .student-task .student-routine-title { font-weight:500; }
 .student-calendar-card { grid-column:1 / -1; }
 .student-calendar-controls { margin-bottom:12px; gap:6px; }
-.student-calendar-grid { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:4px; }
+.student-calendar-grid { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:4px; }
 .student-calendar-day { min-width:0; min-height:80px; padding:6px; display:flex; flex-direction:column; gap:4px; border-radius:10px; text-align:left; }
 .student-calendar-day.selected { outline:2px solid var(--st-blue-text); outline-offset:-2px; }
 .student-calendar-day.faded { opacity:.5; }
@@ -1243,8 +1243,6 @@ button.subject-color.subject-stripe:focus-visible { outline:2px solid var(--subj
 .student-home-village .student-calendar-grid .weekday{margin:0;padding:7px 3px;background:#f4f2f9;border-right:1px solid #dcdde5;border-bottom:1px solid #dcdde5;color:#26314d;font-size:13px}
 .student-home-village .student-calendar-day{min-height:70px;padding:5px 7px;gap:2px;border:0;border-right:1px solid #e0e1e8;border-bottom:1px solid #e0e1e8;border-radius:0;background:#fff;box-shadow:none}
 .student-home-village .student-calendar-day>strong{font-size:12px;line-height:1.4}
-.student-home-village .student-calendar-day:nth-child(7n+6)>strong,.student-home-village .student-calendar-grid .weekday:nth-child(6){color:#4567ae}
-.student-home-village .student-calendar-day:nth-child(7n)>strong,.student-home-village .student-calendar-grid .weekday:nth-child(7){color:#a54853}
 .student-home-village .student-calendar-day.selected{border-radius:6px;outline:2px solid #6986b2;background:#fafdff}
 .student-home-village .student-calendar-pill{-webkit-line-clamp:1;font-size:10px;padding:2px 3px;line-height:1.4;border-radius:5px}
 .student-home-village .student-praise-card>h2{border-bottom:2px solid #bda16b;margin-bottom:14px}
@@ -1738,7 +1736,7 @@ button.subject-color.subject-stripe:focus-visible { outline:2px solid var(--subj
  .calendar.week .slot strong,.calendar.week .event,.calendar.week .calendar-task{font-size:14px}
  .calendar.week .slot-memos{display:block!important}
  .calendar.week .slot-memos>span{font-size:13px;line-height:1.5}
- .student-calendar-grid.week{min-width:560px}
+ .student-calendar-grid.week{min-width:0}
  .student-calendar-card{overflow-x:auto}
  .student-calendar-grid.week .student-calendar-pill{font-size:13px;max-height:none;overflow:visible}
  .student-calendar-detail .student-task strong{font-size:15px;overflow-wrap:anywhere}
@@ -2421,7 +2419,7 @@ input[type="checkbox"]:not(:where([role="switch"],.toggle,.switch,[data-custom-s
 /* 8) 학생 달력: 칸이 좁아 낱글자로 쌓이던 과제·일정 이름은 한 줄로 두고 넘치는 부분만 말줄임한다.
       (전체 이름은 칸의 title과 날짜를 눌렀을 때의 상세에서 그대로 볼 수 있다.) */
 @media(max-width:640px) {
-  #app .student-calendar-grid.month { grid-template-columns:repeat(7,minmax(0,1fr)); }
+  #app .student-calendar-grid.month { grid-template-columns:repeat(5,minmax(0,1fr)); }
   #app .student-calendar-day .student-calendar-pill { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; white-space:normal; overflow:hidden; max-height:none; font-size:10px; line-height:1.45; }
 }
 
@@ -2505,3 +2503,37 @@ input[type="checkbox"]:not(:where([role="switch"],.toggle,.switch,[data-custom-s
 .praise-request.is-done,.report-review.is-done{opacity:.82}
 .report-review-body{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.7}
 .meeting-refresh-row{justify-content:flex-end;margin-bottom:8px}
+
+/* 14) 좁은 화면 정리: 설정 탭은 같은 폭의 4열, 자리 조작 줄은 4열로 고르게 놓는다. */
+@media(max-width:700px) {
+ .settings-sidebar{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:6px;background:rgba(255,255,255,.55);border:1px solid var(--st-line);border-radius:14px}
+ .settings-sidebar button{justify-content:center;text-align:center;min-height:38px;padding:6px 4px;white-space:nowrap;font-size:13px;overflow:hidden;text-overflow:ellipsis}
+}
+@media(max-width:640px) {
+ .seat-actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));width:100%}
+ .seat-actions>button{min-height:40px;padding:6px 4px;font-size:12px;white-space:nowrap}
+}
+/* 15) 기록 필터: 좁은 화면에서 날짜·검색은 한 줄, 나머지는 2열, 조회는 맨 아래 고른 폭으로. */
+@media(max-width:640px) {
+ #main #record-filter{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-items:center}
+ #main #record-filter>label{min-width:0}
+ #main #record-filter>.date-range-trigger,#main #record-filter>button{grid-column:1/-1;justify-content:center}
+ #main #record-filter>button{width:100%}
+}
+/* 16) 통계 표의 분야 배지는 두 개씩 놓여 줄 높이를 절반으로 줄인다. */
+@media(max-width:640px) {
+ .statistics-area-badges{gap:3px}
+ .statistics-area-badge{font-size:10px;padding:2px 5px}
+ .student-score-table td,.student-score-table th{padding:7px 6px}
+}
+/* 17) 일정 화면 조작 줄: 숨은 가로 스크롤 대신 줄을 바꿔 모든 버튼을 보이게 한다. */
+@media(max-width:640px) {
+ #app .schedule-toolbar-nav{flex-wrap:wrap;overflow:visible;row-gap:6px}
+ #app .schedule-toolbar-nav>button,#app .schedule-toolbar-nav>strong{flex:0 0 auto}
+}
+/* 18) 수업도구 빈 보드 안내는 떠 있는 도구 막대에 가리지 않게 보드 가운데에 둔다. */
+#app .tools-board>.tools-canvas>.tools-empty{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);max-width:min(80%,520px);margin:0;padding:0;text-align:center;pointer-events:none;word-break:keep-all;line-height:1.7}
+/* 19) 아주 좁은 화면의 일정 달력은 칸 아래 빈 공간을 줄여 한 화면에 더 많이 담는다. */
+@media(max-width:480px) {
+ #app .schedule-unified .schedule-calendar-panel .day{min-height:76px}
+}

@@ -394,7 +394,7 @@ export function renderStudentShell() {
     const done = ['완료', '늦게완료', '면제'].includes(task.status);
     return `${routine ? `<button type="button" class="student-task student-routine-toggle ${done ? 'is-complete' : 'is-pending'}" data-routine-id="${esc(task.id || '')}" ${task.status === '면제' || !task.id ? 'disabled' : ''} aria-pressed="${done}">` : `<div class="student-task ${task.overdue ? 'is-overdue ' : ''}${done ? 'is-complete' : 'is-pending'}">`}<div><strong class="${routine ? 'student-routine-title' : ''}">${esc(task.title)}</strong>${task.isQuest && task.startDate ? `<small>${esc(C.formatDate(task.startDate))} ~ ${task.endDate ? esc(C.formatDate(task.endDate)) : '무기한'}</small>` : task.date ? `<small>${esc(C.formatDate(task.date))}</small>` : ''}${!routine && task.memo ? `<p class="assignment-public-memo">${esc(task.memo)}</p>` : ''}${!routine && checkerLabel(task.checkerName) ? `<small class="assignment-checker">🔍 확인 : ${checkerLabel(task.checkerName)}</small>` : ''}</div><span>${task.isQuest ? `${task.status === '면제' ? '면제 · ' : ''}🏅 ${task.stamps}/${task.goal}` : (done ? '✓ ' : '') + esc(task.status)}</span>${task.isQuest ? questStampBoard(task.stamps, task.goal) + studentQuestSubtasks(task) : ''}${routine ? '</button>' : '</div>'}`;
   }).join('') || '<p class="muted">오늘 할 일이 없습니다.</p>';
-  return `<div class="student-shell">${state.impersonatingStudentId ? `<aside class="student-preview-banner">👁️ 선생님 대리 접속 모드${btn('교사 화면으로 돌아가기', leaveStudentView)}</aside>` : ''}<div class="student-home-topbar"><header class="student-header"><strong class="student-site-name"><img class="student-brand-logo" src="assets/logo-icon.jpg" alt="" width="30" height="30">오늘의 별</strong><small class="student-header-class">${esc(data.schoolName || recentStudentSchool().name || '')} ${esc(data.className)}</small><div class="student-header-actions">${studentNotificationBell(data)}${state.impersonatingStudentId ? '' : btn('로그아웃', leaveStudentView, 'student-logout')}</div></header>${economyNavigation}</div>${studentSection === 'square' ? studentSquareView(data,student) : studentSection === 'avatar' ? studentAvatarView(data) : studentSection === 'economy' ? `<main class="student-economy">${economyContent()}</main>` : `<main class="student-dashboard student-home-village">${profileCard}<section class="student-card student-timetable-card"><h2 class="student-card-title">${icon('calendar')}<span>오늘의 일정</span></h2><div class="student-today-events">${studentTodayEvents(data)}</div>${studentDaySchedule(data)}</section><section class="student-card student-tasks-card"><h2 class="student-card-title">${icon('assignments')}<span>오늘의 과제 &amp; 루틴</span></h2><h3 class="student-section-heading">오늘의 과제</h3>${taskList(data.tasks.filter(task => !task.isQuest))}<h3 class="student-section-heading">매일 루틴</h3>${taskList(data.routines, true)}${(data.checkingAssignments || []).map(a => btn('🔍 내가 확인할 친구 과제: ' + esc(a.title), () => openCheckerChecklist(a.id), 'peer-checker-card')).join('')}</section><section class="student-card student-calendar-card"><h2 class="student-card-title">${icon('calendar')}<span>과제·일정 달력</span></h2>${studentCalendarView(data, student.id)}</section><section class="student-card student-long-assignments"><h2 class="student-card-title">${icon('book')}<span>장기과제</span></h2>${studentLongAssignments(data.tasks.filter(task => task.isQuest))}</section><section class="student-card student-praise-card"><h2 class="student-card-title">${icon('medal')}<span>선생님의 칭찬 편지함</span></h2>${(data.praise || []).filter(r => r.kind === '칭찬').map(r => `<article class="student-praise"><small>${esc(C.formatDate(r.date))}${r.period ? ' ' + esc(r.period) : ''}</small><div class="record-content-line">${C.recordAreas(r).map(area => `<span class="badge">${esc(area)}</span>`).join('')}<span class="body">${esc(r.text)}</span></div></article>`).join('') || '<p class="student-empty">선생님의 따뜻한 칭찬이 여기에 차곡차곡 쌓여요! 오늘도 힘내요 ⭐</p>'}</section></main>`}</div>`;
+  return `<div class="student-shell">${state.impersonatingStudentId ? `<aside class="student-preview-banner">👁️ 선생님 대리 접속 모드${btn('교사 화면으로 돌아가기', leaveStudentView)}</aside>` : ''}<div class="student-home-topbar"><header class="student-header"><strong class="student-site-name"><img class="student-brand-logo" src="assets/logo-icon.jpg" alt="" width="30" height="30">오늘의 별</strong><small class="student-header-class">${esc(data.schoolName || recentStudentSchool().name || '')} ${esc(data.className)}</small><div class="student-header-actions">${studentNotificationBell(data)}${state.impersonatingStudentId ? '' : btn('로그아웃', leaveStudentView, 'student-logout')}</div></header>${economyNavigation}</div>${studentSection === 'square' ? studentSquareView(data,student) : studentSection === 'avatar' ? studentAvatarView(data) : studentSection === 'economy' ? `<main class="student-economy">${economyContent()}</main>` : `<main class="student-dashboard student-home-village">${profileCard}<section class="student-card student-timetable-card"><h2 class="student-card-title">${icon('calendar')}<span>오늘의 일정</span></h2><div class="student-today-events">${studentTodayEvents(data)}</div>${studentDaySchedule(data)}</section><section class="student-card student-tasks-card"><h2 class="student-card-title">${icon('assignments')}<span>오늘의 과제 &amp; 루틴</span></h2><h3 class="student-section-heading">오늘의 과제</h3>${taskList(data.tasks.filter(task => !task.isQuest))}<h3 class="student-section-heading">매일 루틴</h3>${taskList(data.routines, true)}${studentUpcomingAssignments(data)}${(data.checkingAssignments || []).map(a => btn('🔍 내가 확인할 친구 과제: ' + esc(a.title), () => openCheckerChecklist(a.id), 'peer-checker-card')).join('')}</section><section class="student-card student-calendar-card"><h2 class="student-card-title">${icon('calendar')}<span>과제·일정 달력</span></h2>${studentCalendarView(data, student.id)}</section><section class="student-card student-long-assignments"><h2 class="student-card-title">${icon('book')}<span>장기과제</span></h2>${studentLongAssignments(data.tasks.filter(task => task.isQuest))}</section><section class="student-card student-praise-card"><h2 class="student-card-title">${icon('medal')}<span>선생님의 칭찬 편지함</span></h2>${(data.praise || []).filter(r => r.kind === '칭찬').map(r => `<article class="student-praise"><small>${esc(C.formatDate(r.date))}${r.period ? ' ' + esc(r.period) : ''}</small><div class="record-content-line">${C.recordAreas(r).map(area => `<span class="badge">${esc(area)}</span>`).join('')}<span class="body">${esc(r.text)}</span></div></article>`).join('') || '<p class="student-empty">선생님의 따뜻한 칭찬이 여기에 차곡차곡 쌓여요! 오늘도 힘내요 ⭐</p>'}</section></main>`}</div>`;
 }
 function studentSquareView(data, student) {
   const nav = `<nav class="economy-subtabs square-subtabs" aria-label="광장 구역">${STUDENT_SQUARE_TABS.map(({key,label})=>btn(label,()=>{studentSquareTab=key;render();},studentSquareTab===key?'active':'',`aria-pressed="${studentSquareTab===key}" data-square-tab="${key}"`)).join('')}</nav>`;
@@ -407,6 +407,32 @@ let studentCalendarScope = '',
   studentCalendarDate = '',
   studentCalendarMode = 'month',
   studentCalendarExpanded = false;
+// 앞으로 7일 안에 마무리해야 할 일반 과제를 날짜별로 모은다. 같은 과제가 여러 날 걸치면
+// 가장 가까운 미완료 예정일 한 건만 보여 주어 목록이 반복으로 넘치지 않게 한다.
+export function upcomingCalendarAssignments(calendar, today) {
+  const coming = new Map();
+  for (let step = 1; step <= 7; step++) {
+    const date = C.addDays(today, step);
+    if ((calendar.excludedDates || []).includes(date)) continue;
+    for (const assignment of calendar.assignments || []) {
+      if (assignment.isQuest || assignment.deletedAt || coming.has(assignment.id)) continue;
+      if (!C.occurs(assignment, date)) continue;
+      const status = calendar.states?.find(row => row.assignmentId === assignment.id && row.date === date)?.status || '진행중';
+      if (['완료', '늦게완료', '면제'].includes(status)) continue;
+      coming.set(assignment.id, { id: assignment.id, title: assignment.title, date, memo: assignment.memo || '', status });
+    }
+  }
+  return [...coming.values()].sort((a, b) => a.date.localeCompare(b.date) || a.title.localeCompare(b.title, 'ko'));
+}
+export function studentUpcomingAssignments(data) {
+  const rows = upcomingCalendarAssignments(data.calendar || {}, data.date);
+  if (!rows.length) return '';
+  return `<h3 class="student-section-heading student-upcoming-heading">다가오는 과제 <small>7일 이내</small></h3><ul class="student-upcoming-list">${rows.map(row => {
+    const step = Math.round((Date.parse(row.date + 'T12:00:00Z') - Date.parse(data.date + 'T12:00:00Z')) / 86400000),
+      label = `${Number(row.date.slice(5, 7))}.${Number(row.date.slice(8, 10))} (${'일월화수목금토'[C.weekday(row.date)]})`;
+    return `<li class="student-upcoming-item" data-upcoming-assignment="${esc(row.id)}"><span class="student-upcoming-when"><strong>${esc(label)}</strong><span class="badge">${step === 1 ? '내일 · D-1' : 'D-' + step}</span></span><span class="student-upcoming-title">${esc(row.title)}</span></li>`;
+  }).join('')}</ul>`;
+}
 export function studentCalendarItems(calendar, date) {
   const tasks = (calendar.assignments || []).filter(assignment => !assignment.isQuest && C.occurs(assignment, date)).map(assignment => ({
     title: assignment.title,
@@ -434,8 +460,17 @@ function studentCalendarView(data, id) {
     studentCalendarMode = 'month';
     studentCalendarExpanded = false;
   }
-  const first = studentCalendarDate.slice(0, 7) + '-01',
-    start = studentCalendarMode === 'month' ? C.addDays(first, -((C.weekday(first) + 6) % 7)) : C.addDays(studentCalendarDate, -((C.weekday(studentCalendarDate) + 6) % 7));
+  // 학생 달력은 주말을 빼고 월~금만 보여 준다. 달력은 항상 그 주의 월요일에서 시작한다.
+  const weekStart = date => C.addDays(date, -((C.weekday(date) + 6) % 7));
+  const first = studentCalendarDate.slice(0, 7) + '-01';
+  const lead = (C.weekday(first) + 6) % 7; // 0=월 … 6=일
+  // 1일이 토·일이면 그 주에는 이 달의 평일이 없으므로 다음 월요일부터 그린다.
+  const monthStart = lead >= 5 ? C.addDays(first, 7 - lead) : C.addDays(first, -lead);
+  const start = studentCalendarMode === 'month' ? monthStart : weekStart(studentCalendarDate);
+  // 그 달의 평일이 걸친 주만 그린다. 6주가 필요한 달은 30칸, 5주면 25칸이다.
+  const daysInMonth = Number(C.addDays(C.addDays(first, 31).slice(0, 7) + '-01', -1).slice(-2));
+  const weeksInMonth = Math.ceil(((lead >= 5 ? 0 : lead) + daysInMonth) / 7);
+  const cellCount = studentCalendarMode === 'month' ? weeksInMonth * 5 : 5;
   const move = step => {
     if (studentCalendarMode === 'week') studentCalendarDate = C.addDays(studentCalendarDate, step * 7);else {
       const date = new Date(first + 'T12:00Z');
@@ -453,10 +488,11 @@ function studentCalendarView(data, id) {
   })}${['month', 'week'].map(mode => btn(mode === 'month' ? '월간' : '주간', () => {
     studentCalendarMode = mode;
     render();
-  }, studentCalendarMode === mode ? 'primary' : '', `aria-pressed="${studentCalendarMode === mode}"`)).join('')}</div><div class="student-calendar-grid ${studentCalendarMode}">${['월', '화', '수', '목', '금', '토', '일'].map(day => `<div class="weekday">${day}</div>`).join('')}${Array.from({
-    length: studentCalendarMode === 'month' ? 42 : 7
+  }, studentCalendarMode === mode ? 'primary' : '', `aria-pressed="${studentCalendarMode === mode}"`)).join('')}</div><div class="student-calendar-grid ${studentCalendarMode}">${['월', '화', '수', '목', '금'].map(day => `<div class="weekday">${day}</div>`).join('')}${Array.from({
+    length: cellCount
   }, (_, index) => {
-    const date = C.addDays(start, index),
+    // 5칸씩 끊어 세므로 금요일 다음 칸은 다음 주 월요일이다.
+    const date = C.addDays(start, index + Math.floor(index / 5) * 2),
       items = studentCalendarItems(data.calendar, date);
     const visibleItems = items;
     return btn(`<strong>${Number(date.slice(5, 7))}.${Number(date.slice(-2))}</strong>${visibleItems.map(item => `<span title="${esc(item.title)}" class="student-calendar-pill ${item.kind === 'task' && !['완료', '늦게완료', '면제'].includes(item.status) ? 'has-incomplete' : ''}">${esc(item.title)}</span>`).join('')}`, event => {

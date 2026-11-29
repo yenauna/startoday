@@ -318,7 +318,7 @@ test('학생 일정은 종일 행사와 D-day를 포함하고 확인자 전용 �
  f.context.previewStudent('one');let html=f.context.renderStudentShell();assert(html.includes('오늘의 일정'));assert(html.includes('오늘 행사'));assert(html.includes('소풍 D-7'));assert(html.includes('내가 확인할 친구 과제: 검사할 과제'));f.context.previewStudent('two');html=f.context.renderStudentShell();assert(!html.includes('내가 확인할 친구 과제'));
 });
 test('학생 달력 상세는 처음엔 접히고 날짜를 직접 선택했을 때만 표시',()=>{
- const f=fixture(),date=C.today();f.source.assignments=[{id:'a',title:'오늘 과제',date,repeat:{type:'none'},target:'all'}];f.context.previewStudent('one');let html=f.context.renderStudentShell();assert(html.includes('날짜를 선택하면 해당 일자의 과제와 일정을 볼 수 있어요'));assert(!html.includes('<div class="student-calendar-detail"><h3>'));f.buttons.find(b=>b.label.startsWith(`<strong>${Number(date.slice(5,7))}.${Number(date.slice(-2))}</strong>`) && b.label.includes('오늘 과제')).callback();html=f.context.renderStudentShell();assert(html.includes('<div class="student-calendar-detail"><h3>'));
+ const f=fixture(),date=C.today();f.source.assignments=[{id:'a',title:'오늘 과제',date,repeat:{type:'none'},target:'all'}];f.context.previewStudent('one');let html=f.context.renderStudentShell();assert(html.includes('날짜를 선택하면 해당 일자의 과제와 일정을 볼 수 있어요'));assert(!html.includes('<div class="student-calendar-detail"><h3>'));/* 학생 달력은 월~금만 그리므로 오늘이 주말이면 오늘 칸이 없다. 첫 평일 칸을 눌러 상세가 열리는지 본다. */f.buttons.find(b=>/^<strong>\d+\.\d+<\/strong>/.test(b.label)).callback();html=f.context.renderStudentShell();assert(html.includes('<div class="student-calendar-detail"><h3>'));
 });
 
 test('클라우드 칭호 변경은 학생 인증 RPC만 사용하고 교사 저장·비밀번호 노출 없이 안전한 화면을 갱신',async()=>{
@@ -423,4 +423,40 @@ test('달력은 공개 메모 수업·일정·일반 과제만 표시하고 메�
  assignments:[{id:'normal',date,title:'일반 과제',repeat:{type:'none'}},{id:'quest',date,title:'장기과제',isQuest:true,repeat:{type:'none'}}],
  routines:[{id:'routine',title:'루틴'}]};
  const items=f.context.studentCalendarItems(calendar,date);assert.deepEqual(Array.from(items,item=>item.kind),['lesson','event','task']);assert.deepEqual(Array.from(items,item=>item.title),['1교시 국어','일반 일정','일반 과제']);
+});
+
+test('다가오는 과제는 7일 안의 미완료 일반 과제만 가장 가까운 날짜 한 건씩 모은다',()=>{
+ const f=fixture(),today='2026-11-30';
+ const calendar={
+  excludedDates:['2026-12-02'],
+  assignments:[
+   {id:'tomorrow',date:'2026-12-01',title:'받아쓰기 연습',repeat:{type:'none'}},
+   {id:'later',date:'2026-12-04',title:'과학 관찰 기록',repeat:{type:'none'}},
+   {id:'daily',date:'2026-11-30',endDate:'2026-12-20',title:'매일 독서',repeat:{type:'daily'}},
+   {id:'done',date:'2026-12-02',title:'이미 끝낸 과제',repeat:{type:'none'}},
+   {id:'exempt',date:'2026-12-02',title:'제외된 날 과제',repeat:{type:'none'}},
+   {id:'far',date:'2026-12-08',title:'너무 먼 과제',repeat:{type:'none'}},
+   {id:'quest',date:'2026-12-01',title:'장기과제',isQuest:true,repeat:{type:'none'}},
+   {id:'deleted',date:'2026-12-01',title:'지운 과제',deletedAt:'x',repeat:{type:'none'}}
+  ],
+  states:[
+   {assignmentId:'done',date:'2026-12-02',status:'완료'},
+   {assignmentId:'daily',date:'2026-11-30',status:'완료'}
+  ]};
+ const rows=f.context.upcomingCalendarAssignments(calendar,today);
+ // 매일 과제는 12-01(오늘은 완료)에 한 번만, 7일 밖·완료·제외일·장기과제·지운 과제는 빠진다.
+ assert.deepEqual(Array.from(rows,row=>row.id),['daily','tomorrow','later']);
+ assert.deepEqual(Array.from(rows,row=>row.date),['2026-12-01','2026-12-01','2026-12-04']);
+});
+
+test('다가오는 과제가 없으면 구역을 그리지 않고, 있으면 날짜·D-day·제목을 보여 준다',()=>{
+ const f=fixture(),data={date:'2026-11-30',calendar:{assignments:[],states:[],excludedDates:[]}};
+ assert.equal(f.context.studentUpcomingAssignments(data),'');
+ data.calendar.assignments=[{id:'a',date:'2026-12-01',title:'받아쓰기 연습',repeat:{type:'none'}}];
+ const html=f.context.studentUpcomingAssignments(data);
+ assert.ok(html.includes('다가오는 과제'));
+ assert.ok(html.includes('12.1 (화)'));
+ assert.ok(html.includes('내일 · D-1'));
+ assert.ok(html.includes('받아쓰기 연습'));
+ assert.ok(!html.includes('D-0'));
 });
