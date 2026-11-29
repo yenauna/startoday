@@ -1,6 +1,7 @@
 import {dateRangeField} from '../components/date-range.js';
 import { attachHoldDelete } from '../shared/hold-delete.js';
 import { actionIcon } from '../components/economy-action.js';
+import { praiseToolbarButton } from '../components/praise-view.js';
 import { render } from '../app.js';
 import { closeModal, modal } from '../components/modal.js';
 import * as C from '../core.js';
@@ -47,7 +48,7 @@ export async function bulkRecord(kind) {
   state.selected = [];
   render();
 }
-export function recordEditor(seed = {}, existing = false) {
+export function recordEditor(seed = {}, existing = false, after = null) {
   const r = newRecord(seed);
   const studentList = db().students.filter(s => !s.deletedAt || r.studentIds.includes(s.id));
   const warnings = seed.warnings || [];
@@ -124,6 +125,7 @@ export function recordEditor(seed = {}, existing = false) {
     await commit(ops);
     state.selected = [];
     closeModal();
+    if (after) await after();
     render();
   });
   const form = $('#modal-form');
@@ -201,7 +203,7 @@ export function recordsView() {
     state.recordFilters.from = state.date.slice(0, 7) + '-01';
     state.recordFilters.to = state.date;
     render();
-  })}${btn('사건 목록', incidentList)}${btn('+ 기록', () => recordEditor({
+  })}${praiseToolbarButton(recordEditor)}${btn('사건 목록', incidentList)}${btn('+ 기록', () => recordEditor({
     date: state.date
   }), 'primary')}</div></div><form id="record-filter" class="filters">${dateRangeField(f.from,f.to,range=>{state.recordFilters={...Object.fromEntries(new FormData($('#record-filter'))),...range};render();})}<input type="hidden" name="from" value="${esc(f.from)}"><input type="hidden" name="to" value="${esc(f.to)}">${filterSelect('학생','student',[['','전체 학생'],...db().students.map(s=>[s.id,name(s.id)])],f.student)}${filterSelect('유형','kind',[['','전체 유형'],...C.KINDS.map(k=>[k,kindLabel(k)])],f.kind)}${filterSelect('영역','area',[['','전체 영역'],...C.areaNames(db(),true)],f.area)}${filterInput('내용 검색','q',f.q)}<button class="primary">조회</button></form><p class="muted">${list.length}건 · 제외일의 기록은 보존되며 점수 집계에서만 제외됩니다.</p>${list.map(r => recordCard(r)).join('') || empty('조건에 맞는 기록이 없습니다.', '기간이나 필터를 바꾸어 보세요.')}${bindLater('record-filter', 'submit', e => {
     e.preventDefault();
