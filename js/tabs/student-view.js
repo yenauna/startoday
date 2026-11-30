@@ -20,7 +20,7 @@ import { studentPasswordInfo, studentIdentityMatches, validateStudentPassword, s
 
 // Credentials stay in this module's memory only, cleared on logout; never in DOM/storage/channels.
 // Swap this source for a full-body or portrait character; contain preserves its proportions.
-const STUDENT_PROFILE_IMAGE = 'assets/character-default.png';
+const STUDENT_PROFILE_IMAGE = 'assets/character-default.webp';
 let checkerCredentials = null;
 let studentEconomyTab = 'assets',
   studentEconomyCategory = '전체',

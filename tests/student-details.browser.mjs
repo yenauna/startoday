@@ -197,7 +197,7 @@ try {
     (await import('/js/tabs/student-view.js')).previewStudent(window.detailStudent);
   });
   await page.waitForFunction(() => document.querySelector('.student-profile-image')?.naturalWidth > 0);
-  assert.equal(await page.locator('.student-profile-image').getAttribute('src'), 'assets/character-default.png');
+  assert.equal(await page.locator('.student-profile-image').getAttribute('src'), 'assets/character-default.webp');
   assert.equal(await page.locator('.student-profile-image').evaluate(el => getComputedStyle(el).objectFit), 'contain');
   await page.setViewportSize({
     width: 390,
