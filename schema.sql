@@ -662,6 +662,101 @@ revoke all on function public.startoday_teacher_praise(uuid,text,jsonb,text),pub
 grant execute on function public.startoday_teacher_praise(uuid,text,jsonb,text) to authenticated;
 grant execute on function public.startoday_student_praise(text,text,text,integer,text,text,jsonb) to anon,authenticated;
 
+-- 노래 신청: 학생은 하루 3곡까지, 같은 날 같은 곡은 학급에서 한 번만 신청합니다.
+-- 학생 화면에는 오늘 우리 반 신청곡과 내 신청만 내려가고, 원자료 표는 교사 스냅샷으로만 읽습니다.
+create table if not exists public.startoday_song_requests(
+ id uuid primary key,class_id uuid not null references public.startoday_classes(id),owner_id uuid not null references auth.users(id),
+ student_id text not null,request_date text not null check(request_date ~ '^\d{4}-\d{2}-\d{2}$'),
+ track_id text not null check(track_id ~ '^[0-9]{1,20}$'),
+ title text not null check(length(btrim(title)) between 1 and 200),
+ artist text not null check(length(btrim(artist)) between 1 and 200),
+ play_time text check(play_time is null or play_time ~ '^[0-9]{2}:[0-9]{2}$'),
+ album_image text check(album_image is null or album_image ~ '^https://'),
+ song_key text not null check(length(btrim(song_key)) between 1 and 400),
+ status text not null default 'pending' check(status in ('pending','played','rejected')),
+ created_at timestamptz not null default now(),handled_at timestamptz,
+ unique(class_id,id),foreign key(class_id,student_id) references public.startoday_students(class_id,id)
+);
+create unique index if not exists startoday_song_one_track_per_day on public.startoday_song_requests(class_id,request_date,track_id);
+create unique index if not exists startoday_song_one_key_per_day on public.startoday_song_requests(class_id,request_date,song_key);
+create index if not exists startoday_song_requests_class on public.startoday_song_requests(class_id,request_date desc,created_at);
+do $$ begin
+ alter table public.startoday_song_requests enable row level security;
+ drop policy if exists song_owner on public.startoday_song_requests;
+ create policy song_owner on public.startoday_song_requests for all to authenticated using(owner_id=auth.uid()) with check(owner_id=auth.uid());
+ revoke all on public.startoday_song_requests from public,anon,authenticated;
+end $$;
+-- 교사 스냅샷: 최근 신청만 싣는다(오래된 기록으로 스냅샷이 커지지 않게).
+create or replace function public.startoday_song_payload(cid uuid) returns jsonb language sql stable security definer set search_path=public,pg_temp as $$
+ select coalesce(jsonb_agg(jsonb_build_object('id',r.id,'studentId',r.student_id,'trackId',r.track_id,'title',r.title,'artist',r.artist,'playTime',r.play_time,'albumImage',r.album_image,'songKey',r.song_key,'status',r.status,'date',r.request_date,'createdAt',r.created_at,'handledAt',r.handled_at) order by r.request_date desc,r.created_at desc,r.id),'[]'::jsonb)
+ from (select * from public.startoday_song_requests where class_id=cid order by request_date desc,created_at desc,id limit 500) r
+$$;
+-- 학생 스냅샷: 오늘 남은 곡 수, 내 신청, 오늘 우리 반 신청곡(거절 제외).
+create or replace function public.startoday_song_student_payload(cid uuid,sid text) returns jsonb language plpgsql stable security definer set search_path=public,pg_temp as $$
+declare day text:=to_char(now() at time zone 'Asia/Seoul','YYYY-MM-DD');v_limit constant integer:=3;
+begin
+ return jsonb_build_object(
+ 'date',day,'limit',v_limit,
+ 'remaining',greatest(0,v_limit-(select count(*) from public.startoday_song_requests r where r.class_id=cid and r.student_id=sid and r.request_date=day)),
+ 'mine',coalesce((select jsonb_agg(jsonb_build_object('id',r.id,'trackId',r.track_id,'title',r.title,'artist',r.artist,'playTime',r.play_time,'albumImage',r.album_image,'songKey',r.song_key,'status',r.status,'date',r.request_date) order by r.created_at desc,r.id) from public.startoday_song_requests r where r.class_id=cid and r.student_id=sid and r.request_date=day),'[]'::jsonb),
+ 'today',coalesce((select jsonb_agg(jsonb_build_object('id',r.id,'trackId',r.track_id,'title',r.title,'artist',r.artist,'playTime',r.play_time,'albumImage',r.album_image,'songKey',r.song_key,'status',r.status,'date',r.request_date,'studentId',r.student_id,'studentNo',s.data->'no','studentName',coalesce(s.data->>'name','나간 학생'),'mine',r.student_id=sid) order by r.created_at,r.id) from public.startoday_song_requests r left join public.startoday_students s on s.class_id=cid and s.id=r.student_id where r.class_id=cid and r.request_date=day and r.status<>'rejected'),'[]'::jsonb));
+end $$;
+create or replace function public.startoday_song_mutate(cid uuid,sid text,teacher boolean,action text,p jsonb) returns void language plpgsql security definer set search_path=public,pg_temp as $$
+declare c public.startoday_classes;v_day text;v_limit constant integer:=3;v_id uuid;v_track text;v_title text;v_artist text;v_key text;v_play text;v_image text;req public.startoday_song_requests;rev bigint;
+begin
+ select * into strict c from public.startoday_classes where id=cid for update;
+ if not teacher and (sid is null or not exists(select 1 from public.startoday_students s where s.class_id=cid and s.id=sid and s.data->>'deletedAt' is null)) then raise exception 'SONG_FORBIDDEN';end if;
+ if action='refresh' then return;end if;
+ if p is null or jsonb_typeof(p)<>'object' or octet_length(p::text)>20000 then raise exception 'SONG_INVALID_DATA';end if;
+ v_day:=to_char(now() at time zone 'Asia/Seoul','YYYY-MM-DD');
+ if not teacher and action='request' then
+  v_track:=btrim(coalesce(p->>'trackId',''));
+  v_title:=btrim(coalesce(p->>'title',''));
+  v_artist:=btrim(coalesce(p->>'artist',''));
+  v_key:=btrim(coalesce(p->>'songKey',''));
+  if v_track !~ '^[0-9]{1,20}$' then raise exception 'SONG_INVALID_TRACK';end if;
+  if length(v_title) not between 1 and 200 or length(v_artist) not between 1 and 200 then raise exception 'SONG_INVALID_TEXT';end if;
+  if v_key='' or length(v_key)>400 then raise exception 'SONG_INVALID_TEXT';end if;
+  v_play:=nullif(btrim(coalesce(p->>'playTime','')),'');
+  if v_play is not null and v_play !~ '^[0-9]{2}:[0-9]{2}$' then v_play:=null;end if;
+  v_image:=nullif(btrim(coalesce(p->>'albumImage','')),'');
+  if v_image is not null and v_image !~ '^https://' then v_image:=null;end if;
+  if (select count(*) from public.startoday_song_requests r where r.class_id=cid and r.student_id=sid and r.request_date=v_day)>=v_limit then raise exception 'SONG_LIMIT';end if;
+  if exists(select 1 from public.startoday_song_requests r where r.class_id=cid and r.request_date=v_day and (r.track_id=v_track or r.song_key=v_key)) then raise exception 'SONG_DUPLICATE';end if;
+  v_id:=coalesce(nullif(p->>'id','')::uuid,gen_random_uuid());
+  begin
+   insert into public.startoday_song_requests(id,class_id,owner_id,student_id,request_date,track_id,title,artist,play_time,album_image,song_key,status) values(v_id,cid,c.owner_id,sid,v_day,v_track,v_title,v_artist,v_play,v_image,v_key,'pending');
+  exception when unique_violation then raise exception 'SONG_DUPLICATE';end;
+ elsif teacher and action in ('played','pending','rejected') then
+  select * into req from public.startoday_song_requests r where r.class_id=cid and r.id=(p->>'id')::uuid for update;
+  if req.id is null then raise exception 'SONG_NOT_FOUND';end if;
+  update public.startoday_song_requests set status=action,handled_at=clock_timestamp() where id=req.id;
+  v_id:=req.id;
+ elsif teacher then raise exception 'SONG_INVALID_ACTION';
+ else raise exception 'SONG_FORBIDDEN';
+ end if;
+ update public.startoday_classes set revision=revision+1 where id=cid returning revision into rev;
+ insert into public.startoday_audit(owner_id,class_id,revision,table_name,row_id,operation) values(c.owner_id,cid,rev,'song',coalesce(v_id,(p->>'id')::uuid)::text,action);
+end $$;
+create or replace function public.startoday_teacher_song(p_class_id uuid,p_action text default 'refresh',p_payload jsonb default '{}'::jsonb,p_student_id text default null) returns jsonb language plpgsql security definer set search_path=public,pg_temp as $$
+begin
+ if auth.uid() is null or not exists(select 1 from public.startoday_classes where id=p_class_id and owner_id=auth.uid()) then raise exception 'SONG_FORBIDDEN';end if;
+ perform public.startoday_song_mutate(p_class_id,p_student_id,p_student_id is null,p_action,p_payload);
+ return public.startoday_snapshot();
+end $$;
+create or replace function public.startoday_student_song(p_school text,p_grade text,p_class text,p_no integer,p_password text,p_action text default 'refresh',p_payload jsonb default '{}'::jsonb) returns jsonb language plpgsql security definer set search_path=public,pg_temp as $$
+declare verified jsonb;cid uuid;sid text;snapshot jsonb;
+begin
+ verified:=public.startoday_student_authenticate(p_school,p_grade,p_class,p_no,p_password);
+ if verified is null or verified->>'mustChangePassword'='true' then raise exception 'SONG_AUTH_REQUIRED';end if;
+ cid:=(verified->>'cid')::uuid;sid:=verified->>'sid';perform public.startoday_song_mutate(cid,sid,false,p_action,p_payload);snapshot:=public.startoday_student_payload(cid,sid);
+ return jsonb_build_object('classId',cid,'revision',(select revision from public.startoday_classes where id=cid),'snapshot',snapshot);
+end $$;
+revoke all on function public.startoday_song_payload(uuid),public.startoday_song_student_payload(uuid,text),public.startoday_song_mutate(uuid,text,boolean,text,jsonb) from public,anon,authenticated;
+revoke all on function public.startoday_teacher_song(uuid,text,jsonb,text),public.startoday_student_song(text,text,text,integer,text,text,jsonb) from public,anon,authenticated;
+grant execute on function public.startoday_teacher_song(uuid,text,jsonb,text) to authenticated;
+grant execute on function public.startoday_student_song(text,text,text,integer,text,text,jsonb) to anon,authenticated;
+
 create or replace function public.startoday_snapshot() returns jsonb language plpgsql security definer set search_path=public as $$
 declare c public.startoday_classes; result jsonb:='{}'; t text; rows jsonb;
 begin
@@ -682,7 +777,7 @@ begin
  result:=result||jsonb_build_object(t,rows);
  end loop;
  select * into c from public.startoday_classes where id=c.id;
- return jsonb_build_object('class_id',c.id,'revision',c.revision,'data',result||public.startoday_finance_data(c.id)||jsonb_build_object('meeting',public.startoday_meeting_payload(c.id,null,true))||jsonb_build_object('praiseCenter',public.startoday_praise_payload(c.id)));
+ return jsonb_build_object('class_id',c.id,'revision',c.revision,'data',result||public.startoday_finance_data(c.id)||jsonb_build_object('meeting',public.startoday_meeting_payload(c.id,null,true))||jsonb_build_object('praiseCenter',public.startoday_praise_payload(c.id))||jsonb_build_object('songRequests',public.startoday_song_payload(c.id)));
 end $$;
 -- Canonical XP alias; pure helpers stay private to authenticated RPC implementations.
 create or replace function public.startoday_area_name(value text) returns text language sql immutable as $$select case when value='학습태도' then '학습' else value end$$;
@@ -1051,7 +1146,7 @@ begin
  ) e),'[]'::jsonb)) into calendar;
  result:=jsonb_build_object('avatar',jsonb_build_object('catalog',public.startoday_avatar_catalog(),'owned',case when jsonb_typeof(student->'avatarOwned')='array' then student->'avatarOwned' else '[]'::jsonb end,'equipped',case when jsonb_typeof(student->'avatarEquipped')='object' then student->'avatarEquipped' else '{}'::jsonb end),'economy',public.startoday_economy_payload(cid,sid),'student',jsonb_build_object('id',sid,'no',student->'no','name',student->>'name','equippedTitle',student->>'equippedTitle','nickname',student->>'nickname','rewardTitles',coalesce((select jsonb_agg(jsonb_build_object('id',t->>'id','name',t->>'name')) from jsonb_array_elements(coalesce(student->'rewardTitles','[]'::jsonb)) t),'[]'::jsonb)),'titleCounts',public.startoday_kingdom_counts(cid,sid),'titleConfig',public.startoday_title_config(cid),'className',coalesce(config->>'className','우리반'),'date',day,'lunchAfterPeriod',case when config->>'lunchAfterPeriod' in ('3','4','5') then (config->>'lunchAfterPeriod')::integer else 4 end,'score',totals,'praise',letters,'tasks',tasks,'routines',routines,'timetable',timetable,'calendar',calendar,'checkingAssignments',coalesce((select jsonb_agg(jsonb_build_object('id',a.id,'title',a.data->>'title')) from public.startoday_assignments a where a.class_id=cid and a.data->>'checkerStudentId'=sid and coalesce(a.data->>'isQuest','false')<>'true' and public.startoday_assignment_occurs(a.data,day)),'[]'::jsonb));
  result:=result||jsonb_build_object('survey',(select jsonb_build_object('id',s.id,'title',s.title,'status',s.status,'reasonTags',public.startoday_survey_reason_tags(s.data->'reasonTags'),'submitted',exists(select 1 from public.startoday_survey_responses r where r.class_id=cid and r.survey_id=s.id and r.student_id=sid),'peers',coalesce((select jsonb_agg(jsonb_build_object('id',p.id,'name',p.data->>'name') order by (p.data->>'no')::integer) from public.startoday_students p where p.class_id=cid and p.id<>sid and p.data->>'deletedAt' is null),'[]'::jsonb)) from public.startoday_surveys s where s.class_id=cid and s.status='open' order by s.created_at desc limit 1));
- return result||jsonb_build_object('meeting',public.startoday_meeting_payload(cid,sid,false))||jsonb_build_object('square',public.startoday_praise_student_payload(cid,sid));
+ return result||jsonb_build_object('meeting',public.startoday_meeting_payload(cid,sid,false))||jsonb_build_object('square',public.startoday_praise_student_payload(cid,sid))||jsonb_build_object('songs',public.startoday_song_student_payload(cid,sid));
 end $$;
 revoke all on function public.startoday_student_payload(uuid,text) from public,anon,authenticated;
 -- Remove the code-based public API so it cannot bypass mandatory password changes.

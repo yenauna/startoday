@@ -31,9 +31,9 @@ try{
   add(0,6,49.9,50.1,{reason:'자리에서 편안함',tags:['말이 잘 통한다']});add(6,0,50.1,49.9,{reason:'함께 지내고 싶음',tags:['같이 놀면 재밌다']});
   add(0,7,85,85,{reason:'같은 모둠',tags:['친절하고 잘 도와준다']});add(7,0,10,20,{reason:'아직 어색함',tags:['아직 이야기를 많이 못 해 봤다']});
   add(0,8,90,80);add(9,0,15,80);for(let i=10;i<20;i++)add(0,i,85,85);
-  d.survey_responses=[...rs.values()].filter(r=>r.placements.length);store.db=d;window.surveyBefore=JSON.stringify(d.survey_responses);(await import('/js/app.js')).navigate('통계');
+  d.survey_responses=[...rs.values()].filter(r=>r.placements.length);store.db=d;window.surveyBefore=JSON.stringify(d.survey_responses);(await import('/js/app.js')).navigate('설문');
  });
- await page.getByRole('button',{name:'우리반 마음 지도',exact:true}).click();
+ 
  assert.equal(await page.locator('.survey-network-node').count(),20);assert.equal(await page.locator('.survey-network-group').count(),2);assert.equal(await page.locator('.survey-sparse-zone').count(),1);
  assert.equal(await page.locator('.survey-network-node.is-sparse').count(),14);assert.equal(await page.locator('.survey-grid-guide').count(),6);assert.equal(await page.locator('.survey-grid-axis').count(),1);
  for(const kind of ['positive','asymmetric','warning']){const line=page.locator('.survey-network-edge.'+kind).first();assert(await line.count());const style=await line.evaluate(e=>({stroke:getComputedStyle(e).stroke,dash:getComputedStyle(e).strokeDasharray,width:getComputedStyle(e).strokeWidth}));assert.equal(style.stroke,{positive:'rgb(47, 125, 74)',asymmetric:'rgb(167, 122, 8)',warning:'rgb(180, 56, 75)'}[kind]);if(kind==='positive')assert.equal(style.dash,'none');else assert.notEqual(style.dash,'none');if(kind==='warning')assert.equal(style.width,'3px');}

@@ -16,7 +16,8 @@ test('통계·수업도구 탭 라우팅을 지원하고 이전 학생 주소는
   const context = {
     state,
     setupPwa:()=>{},
-    meetingsView:()=>'학급회의',
+    teacherSquareView:()=>'광장',
+    setTeacherSquareTab:key=>{state.squareTab=key;},
     noticesView:()=>'알림장',
     dismissDateRange:()=>{},
     initNebulaParallax() {},
@@ -75,4 +76,14 @@ test('통계·수업도구 탭 라우팅을 지원하고 이전 학생 주소는
   context.navigate('수업도구');
   assert.equal(app.innerHTML,'toolsView');
   assert.equal(decodeURIComponent(location.hash),'#수업도구');
+  // 광장으로 묶기 전 주소도 같은 탭·같은 구역으로 이어진다.
+  context.navigate('학급회의');
+  assert.equal(state.tab,'광장');
+  assert.equal(app.innerHTML,'광장');
+  assert.equal(state.squareTab,'votes');
+  context.navigate('설문');
+  assert.equal(app.innerHTML,'광장');
+  assert.equal(state.squareTab,'survey');
+  context.navigate('회의록');
+  assert.equal(state.squareTab,'minutes');
 });
