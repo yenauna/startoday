@@ -53,7 +53,7 @@ try {
     });
     await page.getByRole('button',{name:'별빛 교실',exact:true}).click();
     const home=await geometry();
-    await page.getByRole('button',{name:'경제',exact:true}).click();
+    await page.getByRole('button',{name:'시장',exact:true}).click();
     assert.deepEqual(await geometry(),home);
     await page.getByRole('button',{name:'상점',exact:true}).click();
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false);

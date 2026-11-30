@@ -94,7 +94,7 @@ try{
  assert.equal(await page.evaluate(async()=>JSON.stringify((await import('/js/shared/state.js')).store.db)),before);
  await page.emulateMedia({reducedMotion:'no-preference'});await tapCharacter();
  // Navigating away during a bounce must leave no timer errors or duplicate greeting bubbles on return.
- await page.getByRole('button',{name:'경제',exact:true}).click();await page.getByRole('button',{name:'별빛 교실',exact:true}).click();
+ await page.getByRole('button',{name:'시장',exact:true}).click();await page.getByRole('button',{name:'별빛 교실',exact:true}).click();
  assert.equal(await page.locator('.student-character-greeting').count(),1);
  assert.equal(await character.evaluate(el=>el.classList.contains('is-bouncing')),false);
  await page.screenshot({path:'/tmp/patch28-profile.png',fullPage:false});

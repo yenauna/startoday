@@ -73,7 +73,7 @@ try {
  await second.getByRole('button',{name:'별명 설정',exact:true}).click();
  await second.locator('#modal [name=nickname]').fill('반짝별');await second.locator('#modal button[type=submit]').click();
  await page.waitForFunction(()=>document.querySelector('.roster-nickname')?.textContent==='반짝별');
- await second.getByRole('button',{name:'경제',exact:true}).click();await second.getByRole('button',{name:'상점',exact:true}).click();
+ await second.getByRole('button',{name:'시장',exact:true}).click();await second.getByRole('button',{name:'상점',exact:true}).click();
  const item=second.locator('.individual-shop-card').first();
  await item.locator('.village-product-meta').click();
  assert.equal(await second.locator('.shop-item-detail').count(),1);
