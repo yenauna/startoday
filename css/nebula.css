@@ -1,10 +1,11 @@
 @media screen {
   :root {
     --nebula-page: #F0F6FD;
-    --student-complete-glass: rgba(255,255,255,.50);
-    --student-pending-glass: rgba(255,166,194,.48);
-    --student-pending-edge: rgba(191,81,116,.72);
-    --student-pending-glow: 0 4px 16px rgba(191,81,116,.14);
+    /* 학생 카드 상태 색: 단색이 아니라 뒤의 파스텔 하늘이 비치는 맑은 유리 그라데이션이다.
+       완료는 무색 흰 유리(24~48%), 미완료는 같은 유리 위에 맑은 핑크 틴트만 얹는다. */
+    --student-complete-glass: var(--nebula-glass);
+    --student-pending-glass: linear-gradient(150deg, rgba(255, 224, 238, .54) 0%, rgba(255, 196, 218, .40) 58%, rgba(255, 184, 210, .48) 100%);
+    --student-pending-edge: rgba(255, 255, 255, .90);
     --nebula-ink: #1C2B42;
     --nebula-muted: #53647B;
     --nebula-edge: rgba(255, 255, 255, .88);
@@ -268,13 +269,12 @@
   #app .shell .student[data-student-id]:not(.unfinished):not(.excluded),
   #app .lockscreen .classroom-student:not(.unfinished):not(.excluded) {
     background: var(--student-complete-glass) !important;
-    border-color: rgba(255,255,255,.94);
+    border-color: var(--nebula-edge);
   }
   #app .shell .student[data-student-id].unfinished:not(.excluded),
   #app .lockscreen .classroom-student.unfinished:not(.excluded) {
     background: var(--student-pending-glass) !important;
     border-color: var(--student-pending-edge);
-    box-shadow: var(--glass-bevel), var(--student-pending-glow), 0 16px 40px rgba(38,61,96,.11);
   }
   #app .shell .student[data-student-id].selected:not(.excluded) {
     border-color: var(--st-selected-border);
