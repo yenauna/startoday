@@ -13,3 +13,17 @@
 
 - 추가 기능·모달·달력 상세까지 포함한 확장 점검은 `npm run test:responsive`로 실행한다. 학생 홈·프로필/칭호·시간표·할 일·달력·설문·시장/상점·아바타와 교사 대시보드·교실화면·설정·통계를 포함한다. 데이터 표·관계망 그림의 의도된 내부 스크롤과 페이지 전체 가로 넘침을 구분한다.
 - 실제 기기에서 확인하지 않은 결과를 실제 아이패드 검증으로 보고하지 않는다. DB/RPC 변경은 명시적으로 요청된 경우에만 수행한다.
+
+## 버튼·컨트롤 규격 (PR #67에서 확정)
+
+버튼 모양의 원본은 `css/common.css` 끝의 `:root` 토큰이다. 새 화면·모달·부품도 이 토큰을 쓰고, 개별 선택자에 다른 둥글기·높이를 새로 적지 않는다.
+
+- 토큰: `--control-radius:10px`, `--control-height:36px`, `--control-icon-size:34px`, `--control-padding-y:6px`, `--control-padding-x:10px`. 640px 이하에서만 `--control-height:38px`, `--control-icon-size:36px`로 커진다.
+- 텍스트 버튼(글자가 있는 버튼·`.choice-chip`): `border-radius:10px`, 패딩 `6px 10px`, 최소 높이 `36px`(모바일 `38px`). 글자는 기본적으로 `font:inherit`(본문 15px)를 쓰고, 높이·패딩만 글자에 맞춰 슬림하게 둔다(예전 기본값 `min-height:38px`·`padding:8px 13px`은 없앴다). 알약(`--st-radius-pill`)은 버튼 기본값이 아니다.
+- 맥락별 높이는 이미 정한 값을 그대로 둔다: 상단바 액션(`.teacher-header-actions>button` 38px·13px, 모바일 36px·12px), 통계 필터·경제 자산 버튼(38px), 모달 안 버튼(40px). 새 화면은 토큰 높이를 쓰고 이런 예외를 새로 만들지 않는다.
+- 원형 아이콘 버튼(화살표 `‹ › « »`, 닫기 `× ✕ ✖`, `↻ ⋯ + −`처럼 기호만 있는 버튼): `.ui-icon-button`·`.icon-button`·`.economy-icon-button`이 정사각 `34px`(모바일 `36px`), `border-radius:50%`, 패딩 `6px`, 안쪽 `.ui-icon`은 `18px`. 기호 버튼은 `js/shared/control-shapes.js`의 `symbolControlLabel()`이 `aria-label`·`title`을 붙이고 `ui-icon-button`으로 분류하며, `decorateControls()`가 DOM 변화까지 다시 훑는다. 그래서 새 기호 버튼에 클래스를 손으로 붙이지 않아도 되고, 이미 있는 `aria-label`·`title`은 덮어쓰지 않는다.
+- 모양을 유지하는 예외: `.brand-home`, `.slot-main`, `.seat-card`, `.tool-box`, `.tool-draw-card`, `.tool-roulette`, `.survey-board-chip`, `.student-character-layers`. `tests/control-audit.js`가 같은 목록으로 예외를 판정한다.
+- 모달: `#modal .dialog-head`는 `align-items:center; gap:12px`, 닫기 버튼은 `margin:0; align-self:flex-start; flex-shrink:0`. 모달 안 `input`(체크박스·라디오 제외)·`select`·`textarea`도 `10px`.
+- `css/nebula.css`에 남은 `11px`·`--st-radius-pill` 같은 옛 둥글기는 `common.css` 토큰 규칙이 `!important`로 덮는다. 옛 값을 새 규칙의 근거로 삼지 않는다.
+- 교사 메뉴의 원본은 `js/shared/teacher-navigation.js`의 `TEACHER_MENU = ['대시보드','기록','일정','경제','광장','설정']` 하나다. `수업도구`는 상단 버튼으로만 열고 메뉴에 넣지 않는다. 임시 `디자인` 탭은 메뉴·라우팅에서 뺐고, 모르는 값(`디자인` 등)은 `대시보드`로 떨어진다. `js/tabs/design-preview.js`는 더 이상 import되지 않는 시안 코드이므로 다시 메뉴에 연결하지 않는다.
+- 검증: `node tests/eight-width-responsive.browser.mjs`가 `tests/control-audit.js`로 8개 폭에서 원형 버튼(정사각·`border-radius:50%`)과 그 밖의 버튼(`10px`)을 검사하고, `tests/compact-controls.test.js`가 기호 버튼의 이름·분류와 일반 문구 오인 방지를 검사한다.
