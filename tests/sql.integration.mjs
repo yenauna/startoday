@@ -411,3 +411,5 @@ await import('./meetings.sql.mjs');
 await import('./notices.sql.mjs');
 
 await import('./jobs.sql.mjs');
+
+await import('./boot.sql.mjs');

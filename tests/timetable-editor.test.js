@@ -1,3 +1,4 @@
+import {viewSource} from './view-source.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -69,7 +70,7 @@ function editorFixture() {
     },
     assignmentEditor: (_, date) => assignmentDate = date
   };
-  const source = readFileSync(new URL('../js/tabs/timetable.js', import.meta.url), 'utf8').replace(/^import .*;\n/gm, '').replace(/^export /gm, '');
+  const source = viewSource('timetable');
   vm.runInNewContext(source + '\nglobalThis.openEditor=dayEditor;', context);
   return {
     database,

@@ -2607,3 +2607,4 @@ input[type="checkbox"]:not(:where([role="switch"],.toggle,.switch,[data-custom-s
 @media(prefers-reduced-motion:reduce){.quick-composer-card{animation:none}}
 .sticky-navigation #navigation-toggle{min-width:34px;min-height:36px;width:34px;padding:5px}.sticky-navigation .brand-home{min-height:36px}
 #main>.teacher-section-tabs+.quick-composer-card{width:100%;max-width:920px;margin-bottom:14px}
+.boot-status{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;padding:10px 16px;background:var(--nebula-glass,#edf3fa);color:var(--st-text);font-size:13px}.boot-status>span{flex:1 1 200px}.boot-status>button{min-height:36px}.boot-preview{opacity:.96}.deferred-screen{min-height:110px;display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap}

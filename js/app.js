@@ -1,16 +1,14 @@
+import {bindTimetableDrag} from './components/schedule-slots.js';
+import {loadScreen,loadedScreen,lazyView,screenAction} from './shared/lazy-screens.js';
 import {TEACHER_MENU,teacherRoute} from './shared/teacher-navigation.js';
 import {openNoticeBoard} from './components/notice-board.js';
-import {noticesView} from './tabs/notices.js';
 import {syncMeetingRefresh} from './components/meeting-view.js';
-import {teacherSquareView, setTeacherSquareTab} from './tabs/square.js';
 import {financeSettleOps} from './finance.js';
 import {syncFinanceTimer} from './components/finance-view.js';
-import {incidentsView} from './tabs/incidents.js';
 import {syncViewportPreview} from './components/viewport-preview.js';
 import {dismissDateRange} from './components/date-range.js';
 import { captureSelectionMotion, animateSelectionMotion, clearSelectionMotion } from './shared/selection-motion.js';
 import { clearTitleUnlock, syncTitleUnlock } from './components/title-unlock.js';
-import { economyView, syncGroupBuyDialog } from './tabs/economy.js';
 import { setupPwa } from './shared/pwa.js';
 import { initNebulaParallax } from './shared/nebula-parallax.js';
 import { bindQuickInput, quickInput, renderLogin, renderShell, stopMobileRecordBar } from './components/header.js';
@@ -20,15 +18,6 @@ import { state, store } from './shared/state.js';
 import { classroomLocked } from './shared/classroom-lock.js';
 import { $, toast, btn } from './shared/ui.js';
 import { dashboard } from './tabs/dashboard.js';
-import { recordsView } from './tabs/records.js';
-import { seatsView } from './tabs/seats.js';
-import { settingsView, refreshRosterNicknames } from './tabs/settings.js';
-import { studentsView } from './tabs/students.js';
-import { bindTimetableDrag, calendarView } from './tabs/timetable.js';
-import { classroom } from './tabs/classroom.js';
-import { designView } from './tabs/design-preview.js';
-import { toolsView, syncToolsVisibility } from './tabs/tools.js';
-import { renderStudentShell, studentSnapshot, studentViewScrollKey } from './tabs/student-view.js';
 if (window.top !== window.self) {
   document.documentElement.innerHTML = '';
   location.replace('about:blank');
@@ -36,13 +25,16 @@ if (window.top !== window.self) {
 function applyTeacherRoute(value){
   const route=teacherRoute(value);
   Object.assign(state,{tab:route.tab,recordsSection:route.recordsSection,scheduleSection:route.scheduleSection,toolsSection:route.toolsSection,scheduleManage:route.scheduleManage});
-  if(route.squareSection)setTeacherSquareTab(route.squareSection);
+  if(route.squareSection)state.squareSection=route.squareSection;
   return route;
 }
 export function navigate(tab) {
   const route=applyTeacherRoute(tab);
   history.pushState(null,'','#'+encodeURIComponent(route.hash));
   render();
+  const key=route.tab==='기록'?({사건:'incidents',통계:'students'}[route.recordsSection]||'records'):route.tab==='일정'?(route.scheduleSection==='알림장'?'notices':'schedule'):route.tab==='수업도구'?(route.toolsSection==='자리'?'seats':'tools'):({경제:'economy',광장:'square',설정:'settings',디자인:'design'}[route.tab]);
+  if(key&&!loadedScreen(key))return loadScreen(key).then(()=>render(),()=>render());
+  return Promise.resolve();
 }
 export function setScheduleManage(manage = '') {
   state.scheduleManage = manage === '과제' || manage === '루틴' ? manage : '';
@@ -74,16 +66,17 @@ function settleLocalFinance(){
  const scope=store.mode+':'+store.classId;
  localFinanceRefresh=store.financeAction('refresh').then(()=>{
   if(scope!==store.mode+':'+store.classId)return;
-  if(state.studentUser&&!state.impersonatingStudentId){const student=store.db.students.find(s=>s.id===state.studentUser.id);if(student)state.studentSnapshot=studentSnapshot(store.db,student);}
+  if(state.studentUser&&!state.impersonatingStudentId){const student=store.db.students.find(s=>s.id===state.studentUser.id);if(student)state.studentSnapshot=loadedScreen('student')?.studentSnapshot(store.db,student);}
   render();
  }).catch(error=>toast(error.message)).finally(()=>{localFinanceRefresh=null;});
 }
+let hydrationScheduled=false;
 export function render() {
   settleLocalFinance();
   stopMobileRecordBar();
   syncViewportPreview(!!db()&&!(state.studentPasswordPending||state.viewMode==='student'||state.studentUser||state.impersonatingStudentId));
   dismissDateRange();
-  syncToolsVisibility();
+  loadedScreen('tools')?.syncToolsVisibility();
   // 잠금이 걸린 화면은 새로고침 뒤에도 풀리지 않는다.
   if (state.locked) {clearSelectionMotion();return;}
   if (state.studentPasswordPending || state.viewMode === 'student' || state.studentUser || state.impersonatingStudentId) {
@@ -92,9 +85,12 @@ export function render() {
     state.actions.clear();
     document.querySelector('.print-root')?.remove();
     document.body.classList.remove('report-open');
+    const studentScreen=loadedScreen('student');
+    if(!studentScreen){$('#app').innerHTML=lazyView('student','renderStudentShell');return;}
+    const {renderStudentShell,studentViewScrollKey}=studentScreen;
     const scrollY = window.scrollY;
     $('#app').innerHTML = renderStudentShell();
-    syncGroupBuyDialog();
+    loadedScreen('economy')?.syncGroupBuyDialog();
     syncFinanceTimer();
     syncMeetingRefresh();
     const titleSnapshot = state.studentSnapshot;
@@ -117,17 +113,19 @@ export function render() {
     return;
   }
   if (classroomLocked()) {
-    classroom();
+    screenAction('classroom','classroom').catch(error=>toast(error.message));
     return;
   }
   if(![...TEACHER_MENU,'수업도구'].includes(state.tab))applyTeacherRoute(state.tab);
   document.title = state.tab === '기록' && state.recordsSection==='통계' ? '통계 · 오늘의 별' : '오늘의 별';
   const selectionBefore = captureSelectionMotion();
-  $('#app').innerHTML = renderShell(renderTab);
+  const shell=renderShell(renderTab);
+  $('#app').innerHTML=store.partial?`<aside class="boot-status" role="status"><span>${store.hydrationError?'과거 자료를 이어 받지 못했습니다. 연결을 확인해 주세요.':'기본 화면이 준비되었습니다. 과거 자료를 이어 불러오는 중…'}</span>${store.hydrationError?btn('다시 시도',()=>{store.ensureFullSnapshot().catch(()=>{});render();}):''}${btn('로그아웃',async()=>{await store.logout();render();})}</aside><div class="boot-preview" inert aria-busy="true">${shell}</div>`:shell;
+  if(store.partial&&!store.hydrationError&&!store.fullLoad&&!hydrationScheduled){hydrationScheduled=true;requestAnimationFrame(()=>{hydrationScheduled=false;store.ensureFullSnapshot().catch(()=>{});});}
   bindQuickInput();
   animateSelectionMotion(selectionBefore);
   bindTimetableDrag();
-  syncGroupBuyDialog();
+  loadedScreen('economy')?.syncGroupBuyDialog();
   syncFinanceTimer();
   syncMeetingRefresh();
 }
@@ -135,7 +133,7 @@ window.addEventListener('startoday-sync', () => {
   if (state.locked) {
     const top = document.querySelector('.lockscreen')?.scrollTop || 0,
       roster = document.querySelector('.classroom-students')?.scrollTop || 0;
-    classroom();
+    screenAction('classroom','classroom').catch(error=>toast(error.message));
     requestAnimationFrame(() => {
       const screen = document.querySelector('.lockscreen'),
         grid = document.querySelector('.classroom-students');
@@ -147,10 +145,10 @@ window.addEventListener('startoday-sync', () => {
   if (state.studentUser && !state.impersonatingStudentId && ['demo', 'local'].includes(store.mode)) {
     const student = db()?.students.find(s => s.id === state.studentUser.id && !s.deletedAt);
     if (!student) return;
-    state.studentSnapshot = studentSnapshot(db(), student);
+    state.studentSnapshot = loadedScreen('student')?.studentSnapshot(db(), student);
     state.studentUser = state.studentSnapshot.student;
   }
-  if (state.tab === '설정' && refreshRosterNicknames()) return;
+  if (state.tab === '설정' && loadedScreen('settings')?.refreshRosterNicknames()) return;
   render();
 });
 window.addEventListener('startoday-auth', () => {
@@ -161,25 +159,31 @@ window.addEventListener('startoday-auth', () => {
 window.addEventListener('startoday-error', e => toast(e.detail));
 window.addEventListener('online', () => toast('네트워크가 연결되었습니다. 새로고침으로 최신 자료를 확인하세요.'));
 window.addEventListener('offline', () => toast('네트워크 연결이 끊겼습니다. 클라우드 저장은 연결 후 다시 시도하세요.'));
+let finishBoot;
+export const appReady=new Promise(resolve=>{finishBoot=resolve;});
 export async function boot() {
-  $('#app').innerHTML = '<div class="login"><h1>오늘의 별</h1><p>학급을 준비하고 있습니다…</p></div>';
+  store.connecting=true;
+  renderLogin();
   try {
     await store.connect();
+    store.connecting=false;
     render();
   } catch (e) {
+    store.connecting=false;
     if (!store.db?.settings?.length) store.db = null;
     render();
     toast(e.message + ' · SQL 적용 및 config.js 설정을 확인하세요.');
-  }
+  }finally{finishBoot();}
 }
 installGlobalEvents();
 initNebulaParallax();
 setupPwa();
 boot();
 function sectionNav(label,tabs,current,select){return `<nav class="teacher-section-tabs" aria-label="${label}">${tabs.map(tab=>btn(tab,()=>navigate(select(tab)),'choice-chip'+(current===tab?' active':''),`aria-pressed="${current===tab}"`)).join('')}</nav>`;}
-function recordsWorkspace(){return sectionNav('기록 구역',['전체 기록','사건','통계'],state.recordsSection,tab=>tab==='전체 기록'?'기록':'기록/'+tab)+quickInput()+(state.recordsSection==='사건'?incidentsView():state.recordsSection==='통계'?studentsView():recordsView());}
-function scheduleWorkspace(){return sectionNav('일정 구역',['일정','알림장'],state.scheduleSection,tab=>tab==='일정'?'일정':'일정/알림장')+(state.scheduleSection==='알림장'?noticesView():calendarView());}
-function toolsWorkspace(){return sectionNav('수업도구 구역',['도구','자리'],state.toolsSection,tab=>tab==='도구'?'수업도구':'수업도구/자리')+`<div class="tools-notice-action">${btn('알림장 보기',()=>openNoticeBoard(db()))}</div>`+(state.toolsSection==='자리'?seatsView():toolsView());}
+function recordsWorkspace(){return sectionNav('기록 구역',['전체 기록','사건','통계'],state.recordsSection,tab=>tab==='전체 기록'?'기록':'기록/'+tab)+quickInput()+(state.recordsSection==='사건'?lazyView('incidents','incidentsView'):state.recordsSection==='통계'?lazyView('students','studentsView'):lazyView('records','recordsView'));}
+function scheduleWorkspace(){return sectionNav('일정 구역',['일정','알림장'],state.scheduleSection,tab=>tab==='일정'?'일정':'일정/알림장')+(state.scheduleSection==='알림장'?lazyView('notices','noticesView'):lazyView('schedule','calendarView'));}
+function toolsWorkspace(){return sectionNav('수업도구 구역',['도구','자리'],state.toolsSection,tab=>tab==='도구'?'수업도구':'수업도구/자리')+`<div class="tools-notice-action">${btn('알림장 보기',()=>openNoticeBoard(db()))}</div>`+(state.toolsSection==='자리'?lazyView('seats','seatsView'):lazyView('tools','toolsView'));}
 function renderTab() {
-  return ({'대시보드':dashboard,'기록':recordsWorkspace,'광장':teacherSquareView,'일정':scheduleWorkspace,'경제':economyView,'수업도구':toolsWorkspace,'설정':settingsView,'디자인':designView}[state.tab]||dashboard)();
+  if(store.partial&&state.tab!=='대시보드')return '<section class="panel" role="status">전체 자료를 이어 불러오고 있습니다…</section>';
+  return ({'대시보드':dashboard,'기록':recordsWorkspace,'광장':()=>{const module=loadedScreen('square');if(module&&state.squareSection){module.setTeacherSquareTab(state.squareSection);state.squareSection='';}return lazyView('square','teacherSquareView');},'일정':scheduleWorkspace,'경제':()=>lazyView('economy','economyView'),'수업도구':toolsWorkspace,'설정':()=>lazyView('settings','settingsView'),'디자인':()=>lazyView('design','designView')}[state.tab]||dashboard)();
 }
