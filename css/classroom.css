@@ -216,7 +216,8 @@
  .lockscreen .classroom-datetime{flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:11px;letter-spacing:-.035em}
  .lockscreen .classroom-datetime .clock{font-size:clamp(14px,4.3vw,22px)}
  .classroom-controls{gap:4px}
- .classroom-controls #class-tools,.classroom-controls #lock-exit{padding:4px 6px;min-height:40px}
- .classroom-controls #class-tools,.classroom-controls .lock-hint{font-size:10px}
- .classroom-controls #lock-exit>span:first-child{font-size:17px}
+ .classroom-controls #class-tools,.classroom-controls #class-notices,.classroom-controls #lock-exit{padding:4px 7px;min-height:32px}
+ .classroom-controls #class-tools,.classroom-controls #class-notices,.classroom-controls .lock-hint{font-size:11px;white-space:nowrap}
+ .classroom-controls #class-tools br,.classroom-controls .lock-hint br{display:none}
+ .classroom-controls #lock-exit>span:first-child{font-size:15px}
 }

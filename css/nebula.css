@@ -640,7 +640,7 @@
  }
 }
 
-/* Live constellation progress, adapted from design-preview.html. */
+/* Live constellation progress of the student hero. */
 @media screen {
  #app .constellation-hero{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(140px,1fr);align-items:center;gap:16px;padding:24px 28px;margin-bottom:16px;border-radius:20px;background:#1E2926;color:#FFFDF6;overflow:hidden;grid-column:1/-1;min-width:0}
  #app .constellation-hero h2{font-size:clamp(21px,2.5vw,32px);color:#FFFDF6;margin:0 0 8px}
@@ -1041,7 +1041,8 @@
  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   #modal { background: var(--nebula-reading-glass); }
  }
- #app :is(.toolbar,.statistics-filters,.settings-content,.economy-assets) button:not(.icon-button):not(.economy-icon-button):not(.record-action),#modal button:not(.icon-button):not(.economy-icon-button):not(.record-action){min-height:40px;border-radius:11px}
+ #app :is(.toolbar,.statistics-filters,.settings-content,.economy-assets) button:not(.icon-button):not(.economy-icon-button):not(.record-action){min-height:var(--control-height);border-radius:11px}
+ #modal button:not(.icon-button):not(.economy-icon-button):not(.record-action){min-height:40px;border-radius:11px}
  #app .icon-button,#modal .icon-button{display:inline-flex;align-items:center;justify-content:center;width:36px;min-height:36px;padding:7px;border-radius:11px;flex:none}
  .quick-extra-options{display:flex;align-items:center;gap:8px;flex-wrap:wrap;width:100%}
  .quick-extra-options[hidden]{display:none}
@@ -1282,6 +1283,6 @@ body > .tools-board .tools-window-grip { color: #8FA3BD; }
 @media screen{
  #app .header-leading{min-width:0}#app .teacher-header-actions{gap:5px}
  .favorite-list{display:grid;gap:8px}.favorite-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px;background:var(--nebula-glass);border:1px solid var(--nebula-edge);border-radius:var(--control-radius)}.favorite-row>a{min-width:0;display:grid;overflow-wrap:anywhere}.favorite-row>a small{font-size:12px}.favorite-row>.row{flex:none}.favorite-editor{display:grid;gap:10px;margin-top:16px}.favorite-editor h3{margin:0}
- @media(max-width:640px){#app .sticky-navigation .top>.teacher-header-actions>button{padding-inline:6px;font-size:11px}#app .teacher-header-actions{gap:4px}#app .header-leading .brand-home{gap:5px}#app .brand-home small{display:none}}
+ @media(max-width:640px){#app .teacher-header-actions{gap:4px}#app .header-leading .brand-home{gap:5px}#app .brand-home small{display:none}}
  @media(max-width:380px){#app .header-leading .brand-home>strong{display:none}#app .header-leading .brand-home .logo{display:block}}
 }
