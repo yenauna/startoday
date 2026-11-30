@@ -62,7 +62,7 @@ try {
     // Isolate the legacy individual-shop fixture from the crowdfunding seed.
     store.db.shop_items = store.db.shop_items.filter(i => !i.isGroupBuy);
     store.db.group_buy_contribs = [];
-    store.db.economy_tx = store.db.economy_tx.filter(t => !t.groupBuy);
+    store.db.economy_tx = [];
     localStorage.setItem('startoday-demo-v1', JSON.stringify(store.db));
     const s = store.db.students[0];
     const entries = [['쿠폰', '작은 자리 선택권', 10, null], ['물품', '온 학급 친구들과 함께 쓰는 아주아주 긴 이름의 특별한 문구 꾸러미 선물 세트', 15, 5], ['간식', '초코 쿠키', 10, 0], ['혜택', '특별한 하루', 99999, 2], ['우리 반 특별 수업 기념품 모음', '오래된 자료도 보이는 기념품', 20, 3]];
@@ -184,7 +184,8 @@ try {
     }
     assert.ok(layout.cardWidths.every(cardWidth => cardWidth <= 260.1));
     assert.equal(layout.overflow, false);
-    assert.equal(layout.texture, '112px 76px');
+    assert.equal(layout.texture, 'auto');
+    assert.equal(await page.locator('.village-stone-arch,.village-awning,.village-lantern').count(),0);
     if (width === 390) assert.ok(layout.categoryScroll);
     if ([390, 1100].includes(width)) await page.screenshot({
       path: '/tmp/village-shop-' + width + '.png',
@@ -219,7 +220,7 @@ try {
     assert.equal(assetsLayout.columns, layout.columns);
     assert.ok(assetsLayout.widths.every(w => w <= 220.1));
     assert.equal(assetsLayout.overflow, false);
-    assert.equal(await page.locator('.village-ledger-entry').count(), 11);
+    assert.equal(await page.locator('.village-ledger-entry').count(), 10);
     assert.ok((await page.locator('.village-ledger .is-credit').innerText()).includes('+25'));
     assert.ok(!(await page.locator('.village-ledger').innerText()).includes('비공개 교사 사유'));
     const useButton = page.locator('.village-holding-actions button').first();
@@ -277,10 +278,8 @@ try {
     name: '교사 화면으로 돌아가기',
     exact: true
   }).click();
-  await page.getByRole('button', {
-    name: '경제',
-    exact: true
-  }).click();
+  await page.locator('#navigation-toggle').click();
+  await page.locator('.drawer-tabs').getByRole('button',{name:'경제',exact:true}).click();
   await page.getByRole('button', {
     name: '상점 관리',
     exact: true
@@ -290,7 +289,7 @@ try {
     name: '물품 등록'
   }).count(), 1);
   assert.deepEqual(errors, []);
-  console.log('PASS: themed student shop and holdings,  1/2/3 and auto-fill desktop columns, long name, unlimited/sold-out/insufficient balance, legacy/custom categories, live purchase/holdings and unchanged home/teacher management');
+  console.log('PASS: glass student shop and holdings,  1/2/3 and auto-fill desktop columns, long name, unlimited/sold-out/insufficient balance, legacy/custom categories, live purchase/holdings and unchanged home/teacher management');
 } finally {
   await browser?.close();
   await new Promise(resolve => server.close(resolve));

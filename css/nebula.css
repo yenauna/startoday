@@ -1,9 +1,10 @@
 @media screen {
   :root {
     --nebula-page: #F0F6FD;
-    --student-complete-glass: rgba(255,255,255,.84);
-    --student-pending-glass: rgba(255,203,213,.76);
-    --student-pending-edge: rgba(199,103,123,.7);
+    --student-complete-glass: rgba(255,255,255,.50);
+    --student-pending-glass: rgba(255,166,194,.48);
+    --student-pending-edge: rgba(191,81,116,.72);
+    --student-pending-glow: 0 4px 16px rgba(191,81,116,.14);
     --nebula-ink: #1C2B42;
     --nebula-muted: #53647B;
     --nebula-edge: rgba(255, 255, 255, .88);
@@ -220,14 +221,14 @@
   }
 
   #app :is(.panel:not(.praise, .advice), .card, .metric, .record:not(.praise, .advice), .quick-wrap.quick-composer-card,
-    .student-card, .student-praise, .student-long-card, .long-assignment-card, .economy-item:not(.village-product), .economy-student-card,
+    .student-card, .student-praise, .student-long-card, .long-assignment-card, .economy-item, .economy-student-card,
     .village-ledger, .village-wallet, .slot:not(.subject-color)),
   #app .shell .student:not(.selected, .checked, .excluded) {
     --nebula-sheen-opacity: 0;
   }
 
   #app :is(.panel:not(.praise, .advice), .card, .metric, .record:not(.praise, .advice), .quick-wrap.quick-composer-card,
-    .student-card, .student-praise, .student-long-card, .long-assignment-card, .economy-item:not(.village-product), .economy-student-card,
+    .student-card, .student-praise, .student-long-card, .long-assignment-card, .economy-item, .economy-student-card,
     .village-ledger, .village-wallet, .slot:not(.subject-color))::before,
   #app .shell .student:not(.selected, .checked, .excluded)::before {
     content: "";
@@ -251,7 +252,6 @@
       .economy-item, .economy-student-card, .village-ledger, .village-wallet, .slot, .student):hover {
       --nebula-sheen-opacity: .65;
     }
-    #app .village-product:hover { background-image: var(--nebula-sheen), var(--nebula-glass); }
   }
 
   /* Dashboard only: attendance exclusions and checklist states retain their own styling. */
@@ -274,6 +274,7 @@
   #app .lockscreen .classroom-student.unfinished:not(.excluded) {
     background: var(--student-pending-glass) !important;
     border-color: var(--student-pending-edge);
+    box-shadow: var(--glass-bevel), var(--student-pending-glow), 0 16px 40px rgba(38,61,96,.11);
   }
   #app .shell .student[data-student-id].selected:not(.excluded) {
     border-color: var(--st-selected-border);
@@ -316,6 +317,12 @@
     backdrop-filter: blur(22px) saturate(160%);
   }
 
+  #app .student-shell { color: var(--nebula-ink); }
+  #app .student-shell :is(.student-profile-art, .village-interior) { background: transparent; }
+  #app .village-categories { background: var(--nebula-glass); border: 1px solid var(--nebula-edge); border-radius: var(--nebula-radius); -webkit-backdrop-filter: blur(22px) saturate(160%); backdrop-filter: blur(22px) saturate(160%); }
+  #app .student-shell .student-profile-areas>div { background: var(--nebula-glass); border-color: var(--nebula-edge); }
+  #app .student-shell .student-praise::after { content: none; }
+  #app .village-shop .village-ledger { background: var(--nebula-reading-glass); }
   #app .quick-composer-card .quick { background: transparent; }
   #app .student-home-village,
   #app .village-shop,
@@ -347,7 +354,7 @@
 
   #app .record-action.record-praise:hover { background: #B7CFEA; }
   #app :is(.student-tasks-card, .student-calendar-detail) .student-task.is-complete:not(.is-overdue) {
-    background: rgba(255,255,255,.84);
+    background: var(--student-complete-glass);
     color: var(--st-text);
   }
 
@@ -439,7 +446,7 @@
   #app :is(.class-overview small, .student-profile-header .student-profile-class) { color: var(--nebula-hero-muted); }
   #app .student-profile-header :is(.student-profile-name, .student-profile-score h2) { color: var(--nebula-hero-ink); }
   #app .student-profile-header :is(.student-profile-star, .student-profile-score strong) { color: var(--nebula-gold); }
-  #app .student-profile-header .student-profile-nickname { background: var(--nebula-gold); color: var(--nebula-gold-ink); }
+  #app .student-profile-header .student-profile-nickname { background: var(--nebula-reading-glass); color: var(--nebula-ink); }
 
   #app .login,
   #app .panel.login,
@@ -620,13 +627,13 @@
 @media screen {
  #app .student-timetable-card>:is(.timeline-slot,.slot,.student-task.subject-color){margin-block:11px}
  #app :is(.student-tasks-card,.student-calendar-detail) .student-task {
-  position:relative;isolation:isolate;background:rgba(255,255,255,.70);
+  position:relative;isolation:isolate;background:var(--student-complete-glass);
   -webkit-backdrop-filter:blur(16px) saturate(140%);backdrop-filter:blur(16px) saturate(140%);
   box-shadow:inset 0 1px 0 rgba(255,255,255,.75),0 3px 9px #463A580D;
  }
- #app :is(.student-tasks-card,.student-calendar-detail) .student-task.is-pending:not(.is-overdue){background:color-mix(in srgb,var(--st-incomplete-bg) 86%,transparent)}
- #app :is(.student-tasks-card,.student-calendar-detail) .student-task.is-complete:not(.is-overdue){background:rgba(255,255,255,.84)}
- #app :is(.student-tasks-card,.student-calendar-detail) .student-task.is-overdue{background:color-mix(in srgb,#FFE0E5 90%,transparent)!important}
+ #app :is(.student-tasks-card,.student-calendar-detail) .student-task.is-pending:not(.is-overdue){background:var(--student-pending-glass)}
+ #app :is(.student-tasks-card,.student-calendar-detail) .student-task.is-complete:not(.is-overdue){background:var(--student-complete-glass)}
+ #app :is(.student-tasks-card,.student-calendar-detail) .student-task.is-overdue{background:rgba(255,144,166,.52)!important}
  #app :is(.student-tasks-card,.student-calendar-detail) .student-task::before,
  #app .lockscreen .classroom-student:not(.excluded)::before {
   content:'';position:absolute;inset:0;z-index:-1;border-radius:inherit;background:var(--nebula-sheen);opacity:.35;pointer-events:none;

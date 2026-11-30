@@ -112,9 +112,21 @@ test('카드 유리는 뒤 배경이 비치는 맑은 흰빛 리퀴드글래스�
   const unfinished=css.match(/\.unfinished:not\(\.excluded\) \{\n([\s\S]*?)\n  \}/)[1];
   assert.match(unfinished,/background: var\(--student-pending-glass\) !important/);
   assert.match(unfinished,/border-color: var\(--student-pending-edge\)/);
-  assert.match(css,/--student-complete-glass: rgba\(255,255,255,\.84\)/);
+  assert.match(css,/--student-complete-glass: rgba\(255,255,255,\.50\)/);
   const color=css.match(/--student-pending-glass: rgba\((\d+),(\d+),(\d+),([\d.]+)\)/);
   assert(color);assert(Number(color[1])>Number(color[3])&&Number(color[3])>Number(color[2]));
-  assert(Number(color[4])>=.7&&Number(color[4])<1);
+  assert(Number(color[4])>=.44&&Number(color[4])<=.52);
+  assert.match(unfinished,/var\(--student-pending-glow\)/);
 
+});
+
+
+test('학생 홈·시장은 공통 유리 재질을 사용하고 상점가 장식은 생성하지 않는다',()=>{
+ const css=readFileSync(new URL('../css/nebula.css',import.meta.url),'utf8'),common=readFileSync(new URL('../css/common.css',import.meta.url),'utf8'),market=readFileSync(new URL('../js/tabs/economy.js',import.meta.url),'utf8');
+ assert.doesNotMatch(common,/assets\/shop\/|--sh-stone|--sh-plaster/);
+ assert.doesNotMatch(market,/class="village-(?:stone-arch|awning|lantern)/);
+ assert.match(css,/\.village-categories \{ background: var\(--nebula-glass\)/);
+ assert.match(css,/\.village-shop \.village-ledger \{ background: var\(--nebula-reading-glass\)/);
+ assert.match(css,/\.student-task\.is-complete:not\(\.is-overdue\)\{background:var\(--student-complete-glass\)\}/);
+ assert.match(css,/\.student-task\.is-pending:not\(\.is-overdue\)\{background:var\(--student-pending-glass\)\}/);
 });
