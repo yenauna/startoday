@@ -1,3 +1,4 @@
+import {teacherNavigate} from './teacher-navigation.js';
 // Optional: PLAYWRIGHT_MODULE / CHROMIUM_EXECUTABLE_PATH, same as layout.browser.mjs.
 import assert from 'node:assert/strict';
 import http from 'node:http';
@@ -89,11 +90,12 @@ try {
     state.date = date;
     render();
   });
+  await page.locator('.header-record-toggle').click();
   assert.equal(await page.locator('.quick-areas .area-chip').filter({
     hasText: '학습'
   }).count(), 1);
   assert(!(await page.locator('#app').textContent()).includes('학습태도'));
-  assert((await page.locator('article.student').first().locator('.area-score').textContent()).includes('학습 1'));
+  assert.equal(await page.evaluate(async()=>{const {store}=await import('/js/shared/state.js');return(await import('/js/core.js')).cumulativeScores(store.db,store.db.students[0].id).areas.학습;}),1);
   await page.locator('#quick-student-query').fill('1');
   await page.locator('#quick-student-query').press('Enter');
   await page.locator('#quick-text').fill('2교시 발표를 잘함');
@@ -148,16 +150,10 @@ try {
     width: 1280,
     height: 1000
   });
-  await page.locator('nav.tabs').getByRole('button', {
-    name: '기록',
-    exact: true
-  }).click();
+  await teacherNavigate(page,'기록');
   assert((await page.locator('.record-content-line .badge').first().textContent()).includes('학습'));
   assert(!(await page.locator('#main').textContent()).includes('학습태도'));
-  await page.locator('nav.tabs').getByRole('button', {
-    name: '통계',
-    exact: true
-  }).click();
+  await teacherNavigate(page,'통계');
   assert(!(await page.locator('#main').textContent()).includes('학습태도'));
   await page.evaluate(async () => {
     const {

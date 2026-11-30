@@ -1,0 +1,53 @@
+import assert from 'node:assert/strict';
+import http from 'node:http';
+import {readFileSync} from 'node:fs';
+import {createRequire} from 'node:module';
+import {fileURLToPath} from 'node:url';
+import path from 'node:path';
+const {chromium}=createRequire(import.meta.url)(process.env.PLAYWRIGHT_MODULE||'playwright');
+const root=path.resolve(fileURLToPath(new URL('..',import.meta.url)));
+const server=http.createServer((req,res)=>{
+ const pathname=new URL(req.url,'http://localhost').pathname;
+ if(pathname==='/config.js'){res.setHeader('Content-Type','text/javascript');res.end('window.STARTODAY_CONFIG={};');return;}
+ const file=path.resolve(root,'.'+(pathname==='/'?'/index.html':pathname));
+ if(!file.startsWith(root+path.sep)){res.writeHead(403).end();return;}
+ try{res.setHeader('Content-Type',file.endsWith('.js')?'text/javascript':file.endsWith('.css')?'text/css':file.endsWith('.png')?'image/png':file.endsWith('.svg')?'image/svg+xml':'text/html');res.end(readFileSync(file));}catch{res.writeHead(404).end();}
+});
+await new Promise(r=>server.listen(0,'127.0.0.1',r));
+
+
+
+
+
+
+let browser;
+try{
+ browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE_PATH||'/usr/bin/chromium',headless:true,args:['--no-sandbox']});
+ const page=await browser.newPage({viewport:{width:1280,height:900}}),errors=[];page.on('pageerror',e=>errors.push(e.message));
+ await page.goto(`http://127.0.0.1:${server.address().port}`);await page.getByRole('button',{name:'가상 명단으로 먼저 살펴보기',exact:true}).click();
+ await page.evaluate(async()=>{const {store}=await import('/js/shared/state.js'),C=await import('/js/core.js');const s=store.db.students[0],common={studentId:s.id,date:C.today(),createdAt:C.now()};store.db.praise_requests=[{...common,id:C.uid(),targetId:s.id,text:'친구를 도와줌',areas:['관계'],status:'pending'}];store.db.student_reports=[{...common,id:C.uid(),targetId:s.id,text:'확인이 필요해요',status:'received'}];store.db.song_requests=[{...common,id:C.uid(),trackId:'test-song',title:'테스트 노래',artist:'교실',status:'pending'}];localStorage.setItem('startoday-demo-v1',JSON.stringify(store.db));(await import('/js/app.js')).render();});
+ assert.equal(await page.locator('#navigation-toggle .teacher-pending-count').innerText(),'3');
+ assert.equal(await page.locator('.dashboard-pending button').count(),3);
+ for(const width of[320,375,414,768,1024,1280,1440,1920]){await page.setViewportSize({width,height:900});assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false);const r=await page.locator('#navigation-toggle .teacher-pending-count').boundingBox();assert(r.x>=0&&r.y>=0&&r.x+r.width<=width);}
+ await page.setViewportSize({width:1280,height:900});
+ await page.locator('#navigation-toggle').click();
+ assert.equal(await page.locator('.drawer-tabs button').count(),6);
+ for(const [name,count]of[['기록','2'],['광장','3']])assert.equal(await page.locator('.drawer-tabs').getByRole('button',{name,exact:true}).locator('.teacher-pending-count').innerText(),count);
+ await page.keyboard.press('Escape');await page.locator('.dashboard-pending').getByRole('button',{name:'칭찬요청 1',exact:true}).click();
+ await page.locator('.teacher-square[data-square-section=praise]').waitFor();await page.locator('.praise-request').getByRole('button',{name:'승인',exact:true}).click();
+ await page.waitForFunction(()=>document.querySelector('#navigation-toggle .teacher-pending-count')?.textContent==='2');
+ await page.locator('.praise-review-tabs').getByRole('button',{name:/신고/}).click();await page.locator('.report-review').getByRole('button',{name:'확인 완료',exact:true}).click();
+ await page.waitForFunction(()=>document.querySelector('#navigation-toggle .teacher-pending-count')?.textContent==='1');
+ await page.evaluate(async()=>{await(await import('/js/app.js')).navigate('대시보드');});
+ await page.locator('.dashboard-pending').getByRole('button',{name:'노래 신청 1',exact:true}).click();await page.locator('.teacher-square[data-square-section=songs]').waitFor();
+ await page.evaluate(async()=>{const{store}=await import('/js/shared/state.js');await store.songAction('played',{id:store.db.song_requests[0].id});(await import('/js/app.js')).render();});
+ await page.waitForFunction(()=>!document.querySelector('#navigation-toggle .teacher-pending-count'));
+ await page.evaluate(async()=>{await(await import('/js/app.js')).navigate('디자인');});assert.equal(await page.locator('.dashboard-pending').count(),0);assert.equal(decodeURIComponent(new URL(page.url()).hash),'#대시보드');
+ for(const width of[320,375,414,768,1024,1280,1440,1920]){await page.setViewportSize({width,height:900});assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false);const shape=await page.locator('#navigation-toggle').evaluate(e=>{const r=e.getBoundingClientRect();return{w:r.width,h:r.height,r:getComputedStyle(e).borderRadius};});assert(Math.abs(shape.w-shape.h)<1);assert.equal(shape.r,'50%');}
+ await page.evaluate(async()=>{const {modal}=await import('/js/components/modal.js');modal('버튼 규격 확인','<button id="raw-close" aria-label="창 닫기">×</button><button id="raw-arrow" title="다음 항목">›</button><button id="raw-text">일반 작업</button>');});
+ await page.waitForFunction(()=>document.querySelector('#raw-arrow').classList.contains('ui-icon-button'));
+ assert.equal(await page.locator('#raw-arrow').getAttribute('aria-label'),'다음 항목');assert.equal(await page.locator('#raw-close').getAttribute('aria-label'),'창 닫기');
+ for(const id of ['#raw-close','#raw-arrow','#modal .dialog-head button']){const r=await page.locator(id).evaluate(e=>({radius:getComputedStyle(e).borderRadius,w:e.getBoundingClientRect().width,h:e.getBoundingClientRect().height}));assert.equal(r.radius,'50%');assert.equal(r.w,r.h);}
+ assert.equal(await page.locator('#raw-text').evaluate(e=>getComputedStyle(e).borderRadius),'10px');
+ await page.keyboard.press('Escape');assert.deepEqual(errors,[]);console.log('PASS pending badges: counts, review navigation, approval/check/song updates, zero hiding, six menus, design fallback, eight widths, circular dynamic controls');
+}finally{await browser?.close();await new Promise(r=>server.close(r));}

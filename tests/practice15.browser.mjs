@@ -1,3 +1,4 @@
+import {teacherNavigate} from './teacher-navigation.js';
 // Optional: PLAYWRIGHT_MODULE / CHROMIUM_EXECUTABLE_PATH, same as layout.browser.mjs.
 import assert from 'node:assert/strict';
 import http from 'node:http';
@@ -128,13 +129,13 @@ try {
     name: '교사 화면으로 돌아가기',
     exact: true
   }).click();
-  assert((await page.locator('article.student').first().locator('.student-head').textContent()).includes('(반짝별)'));
+  assert(!(await page.locator('article.student').first().locator('.student-head').textContent()).includes('(반짝별)'));
   await page.reload();
   await page.getByRole('button', {
     name: '가상 명단으로 먼저 살펴보기',
     exact: true
   }).click();
-  assert((await page.locator('article.student').first().locator('.student-head').textContent()).includes('(반짝별)'));
+  assert(!(await page.locator('article.student').first().locator('.student-head').textContent()).includes('(반짝별)'));
   await page.evaluate(async () => {
     const {
       store
@@ -159,14 +160,14 @@ try {
     return store.db.settings[0].titleGoal;
   }), 30);
   await page.locator('[data-settings-tab="학생 명단"]').click();
-  assert((await page.locator('[data-settings-category="학생 명단"] table').textContent()).includes('가온(반짝별)'));
+  assert((await page.locator('[data-settings-category="학생 명단"] table').textContent()).includes('가온'));assert((await page.locator('[data-settings-category="학생 명단"] table').textContent()).includes('반짝별'));
   await page.evaluate(async () => {
     const {
       navigate
     } = await import('/js/app.js');
-    navigate('과제');
+    return navigate('과제');
   });
-  await page.getByRole('button', {
+  await page.locator('#schedule-manage').getByRole('button', {
     name: '+ 과제',
     exact: true
   }).click();
@@ -197,7 +198,7 @@ try {
   assert((await page.locator('#modal .quest-progress-card').first().textContent()).includes('3/3'));
   assert((await page.locator('#toast').textContent()).includes('칭호를 획득'));
   await page.locator('#modal .quest-progress-card').first().getByRole('button', {
-    name: '−',
+    name: '줄이기',
     exact: true
   }).click();
   await page.waitForFunction(async () => {
@@ -278,10 +279,7 @@ try {
       }
     };
   });
-  await page.locator('nav.tabs').getByRole('button', {
-    name: '수업도구',
-    exact: true
-  }).click();
+  await teacherNavigate(page,'수업도구');
   await page.locator('.tools-toolbar').getByRole('button', {
     name: /음성 안내/
   }).click();

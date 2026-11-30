@@ -1,3 +1,4 @@
+import {teacherNavigate} from './teacher-navigation.js';
 // Optional: PLAYWRIGHT_MODULE / CHROMIUM_EXECUTABLE_PATH, same as layout.browser.mjs.
 import assert from 'node:assert/strict';
 import http from 'node:http';
@@ -54,7 +55,7 @@ try {
     exact: true
   }).click();
 
-  await page.getByRole('button',{name:'경제',exact:true}).click();
+  await teacherNavigate(page,'경제');
   await page.getByRole('button',{name:'상점 관리',exact:true}).click();
   assert.equal(await page.locator('.economy-item').count(),7);
   await page.getByRole('button',{name:'물품 등록',exact:true}).click();
@@ -104,7 +105,7 @@ try {
   await page.getByRole('button',{name:'시장',exact:true}).click();
   for(const width of [384,412,768]){await page.setViewportSize({width,height:900});assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false);}
   await page.getByRole('button',{name:'교사 화면으로 돌아가기',exact:true}).click();
-  await page.getByRole('button',{name:'대시보드',exact:true}).click();
+  await teacherNavigate(page,'대시보드');
   assert.equal(await page.getByRole('button',{name:'체험 자료 초기화',exact:true}).count(),1);
   // Use the actual student login form and private in-memory credential path.
   await page.evaluate(async()=>{(await import('/js/tabs/student-view.js')).leaveStudentView();});
@@ -126,7 +127,7 @@ try {
   await page.getByRole('button',{name:'체험 자료 초기화',exact:true}).click();
   await page.waitForFunction(async()=>{const {store}=await import('/js/shared/state.js');return store.db.economy_tx.filter(t=>t.groupBuy).length===3&&store.db.shop_items.length===7;});
   await page.screenshot({path:'/tmp/startoday-economy-desktop.png',fullPage:true});
-  await page.getByRole('button',{name:'경제',exact:true}).click();
+  await teacherNavigate(page,'경제');
   await page.getByRole('button',{name:'상점 관리',exact:true}).click();
   await page.setViewportSize({width:412,height:915});
   await page.screenshot({path:'/tmp/startoday-economy-mobile.png',fullPage:true});

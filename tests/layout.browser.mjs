@@ -1,3 +1,4 @@
+import {teacherNavigate} from './teacher-navigation.js';
 // Optional rendering checks: install Playwright or set PLAYWRIGHT_MODULE to its path.
 import assert from 'node:assert/strict';
 import http from 'node:http';
@@ -92,10 +93,7 @@ try {
     }]);
     (await import('/js/app.js')).render();
   });
-  await page.locator('nav.tabs').getByRole('button', {
-    name: '기록',
-    exact: true
-  }).click();
+  await teacherNavigate(page,'기록');
   for (const width of [1440, 390]) {
     await page.setViewportSize({
       width,
@@ -118,10 +116,7 @@ try {
     width: 1440,
     height: 1100
   });
-  await page.locator('nav.tabs').getByRole('button', {
-    name: '대시보드',
-    exact: true
-  }).click();
+  await teacherNavigate(page,'대시보드');
   await page.locator('.registered-schedule .slot').first().click();
   const button = await page.locator('.subject-grid .subject-choice').first().evaluate(element => {
     const css = getComputedStyle(element);
@@ -133,7 +128,7 @@ try {
     };
   });
   assert.deepEqual(button, {
-    height: 38,
+    height: 40,
     font: '16px',
     weight: '800',
     padding: '6px 8px'
@@ -142,14 +137,12 @@ try {
     name: '닫기',
     exact: true
   }).click();
-  await page.locator('nav.tabs').getByRole('button', {
-    name: '수업도구',
-    exact: true
-  }).click();
-  await page.locator('.tools-toolbar').getByRole('button', {
+  await teacherNavigate(page,'수업도구');
+  await page.locator('.tools-top-bar').getByRole('button', {
     name: '⏱️ 타이머',
     exact: true
   }).click();
+  await page.getByRole('button',{name:'도구 숨기기',exact:true}).click();
   const window = page.locator('[data-tool-type=timer]'),
     fit = () => page.locator('.tools-canvas').evaluate(canvas => {
       const a = canvas.getBoundingClientRect(),

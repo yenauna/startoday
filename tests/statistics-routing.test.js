@@ -67,6 +67,7 @@ test('통계·수업도구 탭 라우팅을 지원하고 이전 학생 주소는
     installGlobalEvents() {}
   };
   for (const name of ['incidentsView', 'economyView', 'dashboard', 'recordsView', 'calendarView', 'assignmentsView', 'routinesView', 'studentsView', 'seatsView', 'settingsView', 'toolsView', 'designView']) context[name] = () => name;
+  context.installTeacherRefresh=()=>{};
   const source = readFileSync(new URL('../js/app.js', import.meta.url), 'utf8').replace(/^import .*;\n/gm, '').replaceAll('export ', '').replace(/^boot\(\);$/m, '');
   vm.createContext(context);
   vm.runInContext(source, context);
@@ -77,7 +78,7 @@ test('통계·수업도구 탭 라우팅을 지원하고 이전 학생 주소는
   assert.equal(context.document.title,'통계 · 오늘의 별');
   assert.equal(decodeURIComponent(location.hash), '#기록/통계');
   context.navigate('없는탭');assert.equal(state.tab,'대시보드');assert.equal(app.innerHTML,'dashboard');
-  context.navigate('디자인');assert.equal(state.tab,'디자인');assert.equal(app.innerHTML,'designView');assert.equal(decodeURIComponent(location.hash),'#디자인');
+  context.navigate('디자인');assert.equal(state.tab,'대시보드');assert.equal(app.innerHTML,'dashboard');assert.equal(decodeURIComponent(location.hash),'#대시보드');
   context.navigate('수업도구');
   assert(app.innerHTML.endsWith('toolsView'));
   assert.equal(decodeURIComponent(location.hash),'#수업도구');

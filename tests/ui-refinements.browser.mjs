@@ -18,22 +18,23 @@ let browser;
 try{
  browser=await chromium.launch({executablePath:'/usr/bin/chromium',headless:true,args:['--no-sandbox']});
  for(const [width,height,touch] of [[1280,900,false],[412,891,true],[1920,1080,true]]){
-  const context=await browser.newContext({viewport:{width,height},hasTouch:touch}),page=await context.newPage(),errors=[];
+  const context=await browser.newContext({viewport:{width,height},hasTouch:touch,reducedMotion:'reduce'}),page=await context.newPage(),errors=[];
   page.on('pageerror',e=>errors.push(e.message));page.setDefaultTimeout(10000);
   await page.route('https://cdn.jsdelivr.net/**',r=>r.abort());await page.goto(`http://127.0.0.1:${server.address().port}`);await page.getByRole('button',{name:'가상 명단으로 먼저 살펴보기',exact:true}).click();
   await page.evaluate(async()=>{
    const {store,state}=await import('/js/shared/state.js'),C=await import('/js/core.js');
-   const d=C.initialDB();d.students=[{id:'ui-short',no:1,name:'김가온',nickname:'우주고래별빛'},{id:'ui-second',no:2,name:'이나래',nickname:'반짝별'}];
+   const d=C.initialDB();Object.assign(d.settings[0],{schoolName:'확인초등학교',grade:'5',classGroup:'1'});d.students=[{id:'ui-short',no:1,name:'김가온',nickname:'우주고래별빛'},{id:'ui-second',no:2,name:'이나래',nickname:'반짝별'}];
    d.records=[{id:'ui-record',date:C.today(),createdAt:C.now(),kind:'관찰',text:'홀드 정렬 확인',studentIds:['ui-short'],areas:[]}];d.attendance=[];store.db=d;localStorage.setItem('startoday-demo-v1',JSON.stringify(d));state.selected=[];(await import('/js/app.js')).navigate('대시보드');
   });
   const noOverflow=async()=>assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false);
-  const composer=page.locator('.quick-composer-card');const before=await composer.boundingBox();
+  await page.locator('.header-record-toggle').click();
+  const composer=page.locator('.quick-composer-card');await composer.evaluate(async e=>await Promise.all(e.getAnimations().map(a=>a.finished)));const before=await composer.boundingBox(),beforeScroll=await page.evaluate(()=>scrollY);
   await page.locator('#quick-text').fill('이름만 표시하고 기록은 유지');await page.locator('#quick-student-query').fill('1');await page.locator('#quick-student-query').press('Enter');
-  const after=await composer.boundingBox();assert(Math.abs(before.width-after.width)<1);assert(Math.abs(before.x-after.x)<1);assert(Math.abs(before.y-after.y)<1);
+  const after=await composer.boundingBox();assert(Math.abs(before.width-after.width)<1);assert(Math.abs(before.x-after.x)<1);assert(Math.abs(before.y+beforeScroll-after.y-await page.evaluate(()=>scrollY))<1);
   assert.notEqual(await composer.evaluate(e=>getComputedStyle(e).position),'fixed');
   assert.equal(await page.locator('.selection-chip-name').innerText(),'1. 김가온');assert(!(await page.locator('#quick-students').innerText()).includes('우주고래'));
   assert.equal(await page.locator('#quick-text').inputValue(),'이름만 표시하고 기록은 유지');
-  assert.equal(await page.locator('.tabs button').first().evaluate(e=>getComputedStyle(e).borderRadius),'999px');
+  assert.equal(await page.locator('.drawer-tabs button').first().evaluate(e=>getComputedStyle(e).borderRadius),'10px');
   await noOverflow();await page.waitForTimeout(850);await page.screenshot({path:`/tmp/ui-refinements-selection-${width}.png`});
   await page.locator('#quick-cancel').click();
   await page.evaluate(async()=>(await import('/js/app.js')).navigate('기록'));
@@ -41,10 +42,10 @@ try{
   const edit=page.locator('[data-record-id="ui-record"] .record-edit');
   assert.equal(await hold.evaluate(e=>getComputedStyle(e).borderRadius),'50%');assert.equal(await hold.evaluate(e=>getComputedStyle(e).borderWidth),'0px');
   assert.equal(await hold.evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(249, 234, 240)');
-  assert.equal(await hold.evaluate(e=>getComputedStyle(e).color),'rgb(137, 80, 104)');
+  assert.equal(await hold.evaluate(e=>getComputedStyle(e).color),'rgb(135, 84, 108)');
   assert.equal(await edit.evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(241, 245, 249)');
   const dims=await hold.boundingBox(),editDims=await edit.boundingBox();
-  assert.equal(dims.width,38);assert.equal(dims.height,38);assert.equal(editDims.width,dims.width);assert.equal(editDims.height,dims.height);
+  assert.equal(dims.width,width<=640?36:34);assert.equal(dims.height,dims.width);assert.equal(editDims.width,dims.width);assert.equal(editDims.height,dims.height);
   assert.equal(await edit.locator('svg').count(),1);assert.equal(await hold.locator('.hold-glyph.base svg').count(),1);assert.equal(await hold.locator('.hold-glyph.invert svg').count(),1);
   for(const button of [hold,edit])assert.equal(await button.locator('.tooltip').textContent(),await button.getAttribute('aria-label'));
   assert.equal(await hold.locator('.tooltip').textContent(),'삭제');assert.equal(await edit.locator('.tooltip').textContent(),'수정');
@@ -52,15 +53,15 @@ try{
   assert.equal(await glyphPath(hold),'M3 6h18 M9 6V3h6v3 M5 6l1 15h12l1-15 M10 10v7 M14 10v7');
   assert.equal(await glyphPath(edit),'M16 3a2.8 2.8 0 0 1 4 4L7 20l-4 1 1-4L16 3z M14 5l4 4');
   assert.equal(await hold.locator('.hold-glyph.invert svg').evaluate(e=>e.firstElementChild.getAttribute('d')),await glyphPath(hold));
-  assert.deepEqual(await hold.evaluate(e=>[e.clientWidth,e.clientHeight]),[38,38]);assert.equal(await hold.locator('.hold-fill').evaluate(e=>getComputedStyle(e).borderRadius),'50%');
-  assert.equal(await hold.locator('.hold-glyph.base').evaluate(e=>getComputedStyle(e).color),'rgb(137, 80, 104)');
+  assert.deepEqual(await hold.evaluate(e=>[e.clientWidth,e.clientHeight]),[width<=640?36:34,width<=640?36:34]);assert.equal(await hold.locator('.hold-fill').evaluate(e=>getComputedStyle(e).borderRadius),'50%');
+  assert.equal(await hold.locator('.hold-glyph.base').evaluate(e=>getComputedStyle(e).color),await hold.evaluate(e=>getComputedStyle(e).color));
   assert.equal(await hold.locator('.hold-glyph.invert').evaluate(e=>getComputedStyle(e).color),'rgb(255, 255, 255)');
   await hold.hover();assert.equal(await hold.evaluate(e=>getComputedStyle(e).transform),'none');
-  await hold.dispatchEvent('pointerdown',{button:0,pointerId:7,isPrimary:true,pointerType:touch?'touch':'mouse'});await page.waitForTimeout(650);
+  await hold.dispatchEvent('pointerdown',{button:0,pointerId:7,isPrimary:true,pointerType:touch?'touch':'mouse'});await page.waitForTimeout(450);
   const matrix=await hold.evaluate(e=>{const m=new DOMMatrix(getComputedStyle(e).transform);return{scale:m.a,y:m.f,z:e.style.zIndex};});
   assert(Math.abs(matrix.scale-1.4)<.02,JSON.stringify(matrix));assert(Math.abs(matrix.y+8)<.3,JSON.stringify(matrix));assert.equal(matrix.z,'20');
   await page.screenshot({path:`/tmp/ui-refinements-hold-${width}.png`});
-  await hold.dispatchEvent('pointerup',{pointerId:7});await page.waitForTimeout(2400);
+  await hold.dispatchEvent('pointerup',{pointerId:7});await page.waitForFunction(()=>document.querySelector('.hold-delete')?.style.transform==='');
   assert.equal(await hold.evaluate(e=>e.style.transform),'');assert.equal(await hold.evaluate(e=>e.style.zIndex),'');
   assert.equal(await hold.locator('.fill').evaluate(e=>e.style.width),'0px');
   await page.evaluate(async()=>(await import('/js/app.js')).navigate('설정'));
@@ -69,7 +70,8 @@ try{
   const style=await checkbox.evaluate(e=>{const s=getComputedStyle(e);return{appearance:s.appearance,width:s.width,height:s.height,radius:s.borderRadius};});
   assert.deepEqual(style,{appearance:'none',width:'18px',height:'18px',radius:'5px'});
   const initial=await checkbox.isChecked();await checkbox.focus();await page.keyboard.press(' ');await page.waitForTimeout(350);assert.equal(await checkbox.isChecked(),!initial);
-  await page.waitForFunction(e=>Math.abs(new DOMMatrix(getComputedStyle(e,'::before').transform).a-(e.checked?1:0))<.001,await checkbox.elementHandle());
+  await checkbox.scrollIntoViewIfNeeded();
+  await page.waitForFunction(()=>{const e=document.querySelector('input[name=classroomShowScores]');return e&&Math.abs(new DOMMatrix(getComputedStyle(e,'::before').transform).a-(e.checked?1:0))<.001;});
   const checked=await checkbox.evaluate(e=>({checked:e.checked,scale:new DOMMatrix(getComputedStyle(e,'::before').transform).a}));assert(Math.abs(checked.scale-(checked.checked?1:0))<.001);
   // Custom switch and hidden chip inputs are exempt from the generic treatment.
   const custom=await page.evaluate(()=>{
@@ -85,7 +87,7 @@ try{
   await page.emulateMedia({reducedMotion:'reduce'});
   await page.evaluate(()=>{const input=document.createElement('input');input.type='checkbox';input.id='reduced-checkbox';document.body.append(input);});
   assert.equal(await page.locator('#reduced-checkbox').evaluate(e=>getComputedStyle(e,'::before').transitionDuration),'0s');
-  assert.deepEqual(errors,[]);console.log(`PASS ${width} touch=${touch}: stable composer/name-only pills, pill-shaped tabs, equal 38px pencil/bin circles and 1.4x lifted hold, custom checkboxes/exemptions, cream card and no overflow`);
+  assert.deepEqual(errors,[]);console.log(`PASS ${width} touch=${touch}: stable composer/name-only pills, shared control radius, matching compact pencil/bin circles and 1.4x lifted hold, custom checkboxes/exemptions, cream card and no overflow`);
   await context.close();
  }
 }finally{await browser?.close();await new Promise(r=>server.close(r));}

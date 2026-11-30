@@ -1,3 +1,4 @@
+import {auditControls} from './control-audit.js';
 import assert from 'node:assert/strict';
 import http from 'node:http';
 import {readFileSync,writeFileSync,mkdirSync} from 'node:fs';
@@ -89,7 +90,7 @@ try{
     if(only.matches('button:not(.icon-button):not(.primary)')&&r.width>group.clientWidth*.9&&rows.slice(0,-1).some(x=>x.items.some(k=>k.matches('button:not(.icon-button)'))))problems.push({type:'lone-stretched',group:label(group),text:(only.textContent||'').trim().slice(0,20),buttonWidth:Math.round(r.width)});
    }
    return problems;
-  });issues.push(...defects.map(d=>({width,screen:name,...d})));results.push({width,screen:name,issues:defects.length});if(shots)await page.screenshot({path:`${shots}/${width}-${name}.png`});};
+  });defects.push(...await page.evaluate(auditControls));issues.push(...defects.map(d=>({width,screen:name,...d})));results.push({width,screen:name,issues:defects.length});if(shots)await page.screenshot({path:`${shots}/${width}-${name}.png`});};
   const nav=async tab=>page.evaluate(async tab=>(await import('/js/app.js')).navigate(tab),tab);
   await capture('teacher-dashboard');await page.locator('.student .student-detail-open').first().click();await capture('teacher-dashboard-student-detail');await page.evaluate(async()=>(await import('/js/components/modal.js')).closeModal());await page.getByRole('button',{name:'+ 일정',exact:true}).click();await capture('teacher-event-modal');await page.getByRole('button',{name:'수업',exact:true}).click();await page.getByRole('button',{name:'2교시',exact:true}).click();await capture('teacher-lesson-modal');await page.evaluate(async()=>(await import('/js/components/modal.js')).closeModal());
   await nav('일정');await capture('teacher-schedule');await page.evaluate(async()=>(await import('/js/app.js')).setScheduleManage('과제'));await capture('teacher-schedule-assignments');await page.evaluate(async()=>(await import('/js/app.js')).setScheduleManage('루틴'));await capture('teacher-schedule-routines');await page.evaluate(async()=>(await import('/js/app.js')).setScheduleManage(''));await nav('수업도구');await capture('teacher-tools');

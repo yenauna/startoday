@@ -1,3 +1,4 @@
+import {teacherNavigate} from './teacher-navigation.js';
 import assert from 'node:assert/strict';
 import http from 'node:http';
 import {readFileSync} from 'node:fs';
@@ -23,7 +24,7 @@ try{
  await context.route('https://cdn.jsdelivr.net/**',r=>r.abort());
  const url=`http://127.0.0.1:${server.address().port}`;
  await page.goto(url);await page.getByRole('button',{name:'가상 명단으로 먼저 살펴보기',exact:true}).click();
- await page.getByRole('button',{name:'경제',exact:true}).click();await page.getByRole('button',{name:'상점 관리',exact:true}).click();
+ await teacherNavigate(page,'경제');await page.getByRole('button',{name:'상점 관리',exact:true}).click();
  const group=page.locator('.group-buy-card').filter({hasText:'금요일 보드게임 파티'});
  assert.match(await group.innerText(),/현재 65 \/ 목표 100포인트 \(65%\)/);
  await group.locator('.group-buy-progress-text').click();
@@ -45,6 +46,7 @@ try{
  assert.match(await movie.innerText(),/목표 250포인트/);
  // Open the same local class in two windows and keep the first student's details open.
  async function preview(p,index){await p.evaluate(async index=>{const {store,state}=await import('/js/shared/state.js');state.impersonatingStudentId=store.db.students[index].id;state.viewMode='student';(await import('/js/app.js')).render();},index);await p.getByRole('button',{name:'시장',exact:true}).click();await p.getByRole('button',{name:'상점',exact:true}).click();}
+ await page.evaluate(async()=>{const {store}=await import('/js/shared/state.js');for(const s of store.db.students.slice(0,2))await store.economyAction('adjust',s.id,null,100,'공동구매 검증');});
  await preview(page,0);
  const initialBalance=await page.evaluate(async()=>{const {store}=await import('/js/shared/state.js');return (await import('/js/core.js')).studentBalance(store.db,store.db.students[0].id);});
  await group.getByRole('button',{name:'함께 모으기(기부)',exact:true}).click();
