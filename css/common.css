@@ -2589,3 +2589,14 @@ input[type="checkbox"]:not(:where([role="switch"],.toggle,.switch,[data-custom-s
  .archive-notice{display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:10px;background:var(--st-selected-bg);border-radius:var(--control-radius);margin-bottom:12px}.archive-notice>span{flex:1;font-size:12px}.archive-filters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:12px}.archive-filters input{grid-column:1/-1;min-width:0}.archive-filters select{min-width:0}.archive-entry{padding:10px;border-bottom:1px solid var(--nebula-table-line)}.archive-entry header{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.archive-entry>small{display:block}.archive-entry p{margin:5px 0;white-space:pre-wrap;overflow-wrap:anywhere}.archive-roster{margin-bottom:12px}.archive-roster>div{display:flex;gap:8px;flex-wrap:wrap;padding-top:8px}.archive-roster span{padding:4px 7px;background:var(--nebula-glass);border-radius:var(--control-radius);font-size:13px}
  @media(max-width:640px){.bulk-subject-picker .subject-grid{grid-template-columns:repeat(auto-fit,minmax(92px,1fr))}.bulk-template-range{grid-template-columns:repeat(2,minmax(0,1fr))}.bulk-template-range .inline{grid-column:1/-1}.bulk-template-grid th,.bulk-template-grid td{padding:2px}.archive-filters{grid-template-columns:repeat(2,minmax(0,1fr))}.archive-filters input{grid-column:auto}.archive-notice>span{flex-basis:100%}.favorite-row{align-items:flex-start}}
 }
+
+/* 20) 기간·필터 프리셋은 글자 폭만큼만 차지한다. 좁은 화면에서 '이번 주'·'이번 달' 같은 짧은 버튼이
+   모달 폭을 반씩 채워 크게 보이지 않도록, 기간 무리는 내용 폭에 맞춰 왼쪽부터 놓는다. */
+@media(max-width:640px) {
+ #modal .student-range-presets{display:flex;flex-wrap:nowrap;width:auto;max-width:100%}
+ #modal .student-range-presets>button{flex:0 0 auto;min-width:72px;padding-inline:12px}
+}
+/* 21) 좁은 화면의 구역 탭 칩은 38px 높이를 지키면서 세로 여백만 줄여 글자와 균형을 맞춘다. */
+@media(max-width:640px) {
+ .teacher-section-tabs .choice-chip{padding-block:6px}
+}

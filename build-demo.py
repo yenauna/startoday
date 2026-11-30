@@ -7,8 +7,8 @@ root=next(p for p in (Path(__file__).resolve().parent,Path(__file__).resolve().p
 import subprocess
 js=subprocess.check_output(['node','scripts/bundle-demo.mjs'],cwd=root,text=True)
 # Include the default student character in the standalone file as well.
-character='data:image/png;base64,'+base64.b64encode((root/'assets/character-default.png').read_bytes()).decode()
-js=js.replace("assets/character-default.png",character)
+character='data:image/webp;base64,'+base64.b64encode((root/'assets/character-default.webp').read_bytes()).decode()
+js=js.replace("assets/character-default.webp",character)
 logo = 'data:image/jpeg;base64,' + base64.b64encode((root/'assets/logo-icon.jpg').read_bytes()).decode()
 js=js.replace('assets/logo-icon.jpg', logo)
 for avatar_file in (root/'assets/avatar').glob('*'):
