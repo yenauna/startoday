@@ -2591,3 +2591,19 @@ input[type="checkbox"]:not(:where([role="switch"],.toggle,.switch,[data-custom-s
 .song-teacher-rejected{margin-top:12px}
 .song-teacher-rejected summary{cursor:pointer;font-weight:600;padding:4px 0}
 @media(max-width:600px){.student-song-entry,.song-teacher-entry{padding:9px;gap:8px}.song-cover{flex-basis:44px;width:44px;height:44px}.song-teacher-actions{justify-items:stretch;margin-left:0;width:100%}.song-teacher-status{justify-content:flex-start}.song-open-link{justify-content:center}.student-song-count{padding:8px 12px}.student-song-count strong{font-size:22px}}
+
+/* Teacher shell: compact actions and grouped workspaces. */
+.sticky-navigation>header.top{height:46px;min-height:46px;padding:3px 16px;align-items:center}
+.sticky-navigation .header-leading{display:flex;align-items:center;gap:8px;min-width:0;flex:1 1 auto}
+.sticky-navigation .teacher-header-actions{display:flex;align-items:center;flex-wrap:nowrap;gap:6px;flex:none}
+.sticky-navigation .teacher-header-actions>button{min-height:38px;padding:6px 12px;white-space:nowrap;word-break:keep-all}
+.teacher-section-tabs{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:0 0 12px}.teacher-section-tabs .choice-chip{min-height:38px;padding:7px 14px;white-space:nowrap;word-break:keep-all;cursor:pointer}
+.drawer-footer{display:flex;flex-direction:column;gap:8px}.drawer-footer>button{width:100%;min-height:40px}
+.quick-composer-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 8px 0}.quick-composer-heading>strong{font-size:13px}.quick-composer-heading .quick-close{min-height:32px;width:32px;padding:6px}.quick-composer-card.is-revealing{animation:quick-composer-reveal .2s ease-out both}
+@keyframes quick-composer-reveal{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:translateY(0)}}
+.tools-notice-action{display:flex;justify-content:flex-end;margin:-50px 0 12px;pointer-events:none}.tools-notice-action>button{pointer-events:auto;min-height:38px;word-break:keep-all}
+@media(max-width:640px){.sticky-navigation>header.top{height:42px;min-height:42px;padding:2px 8px;gap:5px}.sticky-navigation .header-leading{gap:4px}.sticky-navigation .brand-home small{display:none}.sticky-navigation .brand-home>strong{font-size:12px}.sticky-navigation .brand-home .logo{width:20px;height:20px;flex-basis:20px}.sticky-navigation .teacher-header-actions{gap:4px}.sticky-navigation .teacher-header-actions>button{min-height:36px;padding:5px 8px;font-size:12px}.teacher-section-tabs{gap:5px}.teacher-section-tabs .choice-chip{padding:7px 10px;font-size:13px}}
+@media(max-width:350px){.sticky-navigation>header.top{padding-inline:5px;gap:3px}.sticky-navigation .teacher-header-actions{gap:3px}.sticky-navigation .teacher-header-actions>button{padding-inline:6px;font-size:11px}.sticky-navigation .brand-home>strong{font-size:11px}}
+@media(prefers-reduced-motion:reduce){.quick-composer-card{animation:none}}
+.sticky-navigation #navigation-toggle{min-width:34px;min-height:36px;width:34px;padding:5px}.sticky-navigation .brand-home{min-height:36px}
+#main>.teacher-section-tabs+.quick-composer-card{width:100%;max-width:920px;margin-bottom:14px}

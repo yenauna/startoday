@@ -1,3 +1,5 @@
+import {TEACHER_MENU,teacherRoute} from './shared/teacher-navigation.js';
+import {openNoticeBoard} from './components/notice-board.js';
 import {noticesView} from './tabs/notices.js';
 import {syncMeetingRefresh} from './components/meeting-view.js';
 import {teacherSquareView, setTeacherSquareTab} from './tabs/square.js';
@@ -11,12 +13,12 @@ import { clearTitleUnlock, syncTitleUnlock } from './components/title-unlock.js'
 import { economyView, syncGroupBuyDialog } from './tabs/economy.js';
 import { setupPwa } from './shared/pwa.js';
 import { initNebulaParallax } from './shared/nebula-parallax.js';
-import { bindQuickInput, renderLogin, renderShell, stopMobileRecordBar } from './components/header.js';
+import { bindQuickInput, quickInput, renderLogin, renderShell, stopMobileRecordBar } from './components/header.js';
 import { db } from './shared/data.js';
 import { installGlobalEvents } from './shared/events.js';
 import { state, store } from './shared/state.js';
 import { classroomLocked } from './shared/classroom-lock.js';
-import { $, toast } from './shared/ui.js';
+import { $, toast, btn } from './shared/ui.js';
 import { dashboard } from './tabs/dashboard.js';
 import { recordsView } from './tabs/records.js';
 import { seatsView } from './tabs/seats.js';
@@ -31,39 +33,21 @@ if (window.top !== window.self) {
   document.documentElement.innerHTML = '';
   location.replace('about:blank');
 }
-// 일정·과제·루틴은 하나의 '일정' 탭으로 합쳤다. 옛 주소(#시간표·일정, #과제, #루틴)는 같은 탭으로 이어진다.
-const teacherTabs = ['대시보드', '기록', '사건', '일정', '경제', '알림장', '광장', '통계', '수업도구', '자리', '설정', '디자인'];
-const legacyTabAliases = {
-  '시간표·일정': '일정',
-  '과제': '일정',
-  '루틴': '일정',
-  // 광장으로 묶기 전 주소도 같은 구역으로 이어진다.
-  '학급회의': '광장',
-  '투표': '광장',
-  '회의록': '광장',
-  '설문': '광장'
-};
-// 옛 주소로 들어와도 그 구역이 바로 열리게 한다.
-const squareTabAliases = {
-  '학급회의': 'votes',
-  '투표': 'votes',
-  '회의록': 'minutes',
-  '설문': 'survey'
-};
+function applyTeacherRoute(value){
+  const route=teacherRoute(value);
+  Object.assign(state,{tab:route.tab,recordsSection:route.recordsSection,scheduleSection:route.scheduleSection,toolsSection:route.toolsSection,scheduleManage:route.scheduleManage});
+  if(route.squareSection)setTeacherSquareTab(route.squareSection);
+  return route;
+}
 export function navigate(tab) {
-  if (tab === '학생') tab = '통계';
-  const manage = tab === '과제' || tab === '루틴' ? tab : '';
-  const resolved = legacyTabAliases[tab] || tab;
-  if (squareTabAliases[tab]) setTeacherSquareTab(squareTabAliases[tab]);
-  state.tab = teacherTabs.includes(resolved) ? resolved : '대시보드';
-  state.scheduleManage = state.tab === '일정' ? manage : '';
-  history.pushState(null, '', '#' + encodeURIComponent(manage || state.tab));
+  const route=applyTeacherRoute(tab);
+  history.pushState(null,'','#'+encodeURIComponent(route.hash));
   render();
 }
-// The 전체 관리 panel lives inside the 일정 tab; opening it keeps the tab address in place.
 export function setScheduleManage(manage = '') {
   state.scheduleManage = manage === '과제' || manage === '루틴' ? manage : '';
   state.tab = '일정';
+  state.scheduleSection='일정';
   history.replaceState(null, '', '#' + encodeURIComponent(state.scheduleManage || '일정'));
   render();
   if (state.scheduleManage) requestAnimationFrame?.(() => document.getElementById?.('schedule-manage')?.scrollIntoView({ block: 'start', behavior: 'smooth' }));
@@ -75,15 +59,8 @@ function readTabHash() {
   } catch {
     return;
   }
-  if (tab === '학생') tab = '통계';
-  const manage = tab === '과제' || tab === '루틴' ? tab : '';
-  const resolved = legacyTabAliases[tab] || tab;
-  if (squareTabAliases[tab]) setTeacherSquareTab(squareTabAliases[tab]);
-  if (teacherTabs.includes(resolved)) {
-    state.tab = resolved;
-    if (resolved === '일정') state.scheduleManage = manage;
-    if (tab === '통계') history.replaceState(null, '', '#' + encodeURIComponent('통계'));
-  }
+  const route=applyTeacherRoute(tab);
+  history.replaceState(null,'','#'+encodeURIComponent(route.hash));
 }
 window.addEventListener('hashchange', () => {
   readTabHash();
@@ -143,12 +120,8 @@ export function render() {
     classroom();
     return;
   }
-  document.title = state.tab === '통계' ? '통계 · 오늘의 별' : '오늘의 별';
-  // 합치기 전 탭 이름으로 상태를 잡은 화면이나 저장된 상태도 같은 일정 화면으로 이어진다.
-  if (state.tab === '시간표·일정' || state.tab === '과제' || state.tab === '루틴') {
-    state.scheduleManage = state.tab === '과제' || state.tab === '루틴' ? state.tab : state.scheduleManage || '';
-    state.tab = '일정';
-  }
+  if(![...TEACHER_MENU,'수업도구'].includes(state.tab))applyTeacherRoute(state.tab);
+  document.title = state.tab === '기록' && state.recordsSection==='통계' ? '통계 · 오늘의 별' : '오늘의 별';
   const selectionBefore = captureSelectionMotion();
   $('#app').innerHTML = renderShell(renderTab);
   bindQuickInput();
@@ -181,6 +154,7 @@ window.addEventListener('startoday-sync', () => {
   render();
 });
 window.addEventListener('startoday-auth', () => {
+  state.quickComposerOpen=false;
   state.selected = [];
   render();
 });
@@ -202,19 +176,10 @@ installGlobalEvents();
 initNebulaParallax();
 setupPwa();
 boot();
+function sectionNav(label,tabs,current,select){return `<nav class="teacher-section-tabs" aria-label="${label}">${tabs.map(tab=>btn(tab,()=>navigate(select(tab)),'choice-chip'+(current===tab?' active':''),`aria-pressed="${current===tab}"`)).join('')}</nav>`;}
+function recordsWorkspace(){return sectionNav('기록 구역',['전체 기록','사건','통계'],state.recordsSection,tab=>tab==='전체 기록'?'기록':'기록/'+tab)+quickInput()+(state.recordsSection==='사건'?incidentsView():state.recordsSection==='통계'?studentsView():recordsView());}
+function scheduleWorkspace(){return sectionNav('일정 구역',['일정','알림장'],state.scheduleSection,tab=>tab==='일정'?'일정':'일정/알림장')+(state.scheduleSection==='알림장'?noticesView():calendarView());}
+function toolsWorkspace(){return sectionNav('수업도구 구역',['도구','자리'],state.toolsSection,tab=>tab==='도구'?'수업도구':'수업도구/자리')+`<div class="tools-notice-action">${btn('알림장 보기',()=>openNoticeBoard(db()))}</div>`+(state.toolsSection==='자리'?seatsView():toolsView());}
 function renderTab() {
-  return ({
-    '대시보드': dashboard,
-    '기록': recordsView,
-    '사건': incidentsView,
-    '광장': teacherSquareView,
-    '알림장': noticesView,
-    '일정': calendarView,
-    '통계': studentsView,
-    '경제': economyView,
-    '수업도구': toolsView,
-    '자리': seatsView,
-    '설정': settingsView,
-    '디자인': designView
-  }[state.tab] || dashboard)();
+  return ({'대시보드':dashboard,'기록':recordsWorkspace,'광장':teacherSquareView,'일정':scheduleWorkspace,'경제':economyView,'수업도구':toolsWorkspace,'설정':settingsView,'디자인':designView}[state.tab]||dashboard)();
 }

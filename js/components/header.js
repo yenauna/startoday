@@ -1,3 +1,4 @@
+import {TEACHER_MENU,quickComposerVisible} from '../shared/teacher-navigation.js';
 import {pcPreviewActive,togglePcPreview} from './viewport-preview.js';
 import {icon} from './icons.js';
 import { modal, closeModal } from './modal.js';
@@ -10,7 +11,7 @@ import { classroom } from '../tabs/classroom.js';
 import { recordButtons, saveDirectRecords, demoResetButton } from '../tabs/dashboard.js';
 import { studentLoginDialog } from '../tabs/student-view.js';
 export function header() {
- return `<header class="top"><div class="header-leading">${btn(icon('menu'),openNavigation,'navigation-toggle icon-button','id="navigation-toggle" aria-label="메뉴 열기" title="메뉴 열기" aria-haspopup="dialog" aria-controls="navigation-drawer" aria-expanded="false"')}${btn('<img src="assets/logo-icon.jpg" class="logo" data-logo-slot alt=""><strong>오늘의 별</strong><small>'+esc(settings().className)+'</small>',()=>{state.dashMode='normal';navigate('대시보드');},'brand brand-home','aria-label="오늘의 별 홈"')}</div><div class="row teacher-header-actions">${btn('pc화면',()=>{togglePcPreview();render();},'pc-viewport-toggle'+(pcPreviewActive()?' is-active':''),`aria-pressed="${pcPreviewActive()}" title="${pcPreviewActive()?'모바일 화면으로 복귀':'PC 화면 점검'}"`)}${btn('교실화면',classroom)}</div></header>`;
+ return `<header class="top"><div class="header-leading">${btn(icon('menu'),openNavigation,'navigation-toggle icon-button','id="navigation-toggle" aria-label="메뉴 열기" title="메뉴 열기" aria-haspopup="dialog" aria-controls="navigation-drawer" aria-expanded="false"')}${btn('<img src="assets/logo-icon.jpg" class="logo" data-logo-slot alt=""><strong>오늘의 별</strong><small>'+esc(settings().className)+'</small>',()=>{state.dashMode='normal';navigate('대시보드');},'brand brand-home','aria-label="오늘의 별 홈"')}</div><div class="row teacher-header-actions">${btn('기록',toggleQuickComposer,'header-record-toggle',`aria-pressed="${quickComposerVisible(state)}" aria-controls="quick-form"`)}${btn('수업도구',()=>navigate('수업도구'))}${btn('교실화면',classroom)}</div></header>`;
 }
 export function closeNavigation(){
  const drawer=$('#navigation-drawer');if(drawer?.open)drawer.close();
@@ -23,9 +24,9 @@ export function openNavigation(){
  drawer.onpointerdown=e=>{if(e.target===drawer){const r=drawer.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)closeNavigation();}};
 }
 function navigationDrawer(){
- const menuIcons={'대시보드':'dashboard','기록':'records','사건':'records','일정':'calendar','경제':'economy','알림장':'notice','광장':'meeting','통계':'statistics','수업도구':'tools','자리':'seats','설정':'settings','디자인':'sparkles'};
- const tabs=['대시보드','기록','사건','일정','경제','알림장','광장','통계','수업도구','자리','설정','디자인'];
- return `<dialog id="navigation-drawer" class="navigation-drawer" aria-labelledby="navigation-title"><div class="drawer-heading"><h2 id="navigation-title">오늘의 별</h2>${btn('닫기',closeNavigation)}</div><nav class="drawer-tabs" aria-label="주 메뉴">${tabs.map(tab=>btn(icon(menuIcons[tab])+`<span>${tab}</span>`,()=>{closeNavigation();navigate(tab);},state.tab===tab?'active':'',state.tab===tab?'aria-current="page"':'')).join('')}</nav><div class="drawer-footer">${btn('로그아웃',async()=>{closeNavigation();await store.logout();state.selected=[];render();})}</div></dialog>`;
+ const menuIcons={'대시보드':'dashboard','기록':'records','일정':'calendar','경제':'economy','광장':'meeting','설정':'settings','디자인':'sparkles'};
+ const tabs=TEACHER_MENU;
+ return `<dialog id="navigation-drawer" class="navigation-drawer" aria-labelledby="navigation-title"><div class="drawer-heading"><h2 id="navigation-title">오늘의 별</h2>${btn('닫기',closeNavigation)}</div><nav class="drawer-tabs" aria-label="주 메뉴">${tabs.map(tab=>btn(icon(menuIcons[tab])+`<span>${tab}</span>`,()=>{closeNavigation();navigate(tab);},state.tab===tab?'active':'',state.tab===tab?'aria-current="page"':'')).join('')}</nav><div class="drawer-footer">${btn('pc화면',()=>{closeNavigation();togglePcPreview();render();},'pc-viewport-toggle'+(pcPreviewActive()?' is-active':''),`aria-pressed="${pcPreviewActive()}" title="${pcPreviewActive()?'모바일 화면으로 복귀':'PC 화면 점검'}"`)}${btn('로그아웃',async()=>{closeNavigation();await store.logout();state.selected=[];state.quickComposerOpen=false;render();})}</div></dialog>`;
 }
 export function renderLogin() {
   clearInterval(state.clockTimer);
@@ -35,8 +36,9 @@ export function renderLogin() {
   })}<small>연결 전 체험 자료와 로그인 후 학급 자료는 별도로 관리됩니다.</small></div>`;
 }
 export function renderShell(renderTab) {
-  return `<div class="sticky-navigation">${header()}</div>${navigationDrawer()}<div class="shell">${state.tab==='대시보드'&&state.dashMode==='normal'?'':quickInput()}${store.mode === 'demo' ? `<div class="notice demo-banner"><span>가상 명단으로 체험 중입니다. 이 모드의 자료는 이 브라우저에만 저장됩니다. 실제 학급은 클라우드 데이터베이스 연결 후 구글 로그인으로 사용하세요.</span>${state.tab==='대시보드'?demoResetButton():''}</div>` : ''}${settings().lastBackupAt && Date.now() - new Date(settings().lastBackupAt) > 7 * 86400000 ? '<div class="notice">마지막 백업 후 7일이 지났습니다. 설정에서 백업 파일을 내려받으세요.</div>' : !settings().lastBackupAt ? '<div class="muted" style="margin-bottom:10px">아직 백업하지 않았습니다. 설정에서 전체 자료를 내보낼 수 있습니다.</div>' : ''}<main id="main">${renderTab()}</main>${mobileRecordBar()}</div>`;
+  return `<div class="sticky-navigation">${header()}</div>${navigationDrawer()}<div class="shell">${state.tab==='기록'||state.tab==='대시보드'&&state.dashMode==='normal'?'':quickInput()}${store.mode === 'demo' ? `<div class="notice demo-banner"><span>가상 명단으로 체험 중입니다. 이 모드의 자료는 이 브라우저에만 저장됩니다. 실제 학급은 클라우드 데이터베이스 연결 후 교사 로그인으로 사용하세요.</span>${state.tab==='대시보드'?demoResetButton():''}</div>` : ''}${settings().lastBackupAt && Date.now() - new Date(settings().lastBackupAt) > 7 * 86400000 ? '<div class="notice">마지막 백업 후 7일이 지났습니다. 설정에서 백업 파일을 내려받으세요.</div>' : !settings().lastBackupAt ? '<div class="muted" style="margin-bottom:10px">아직 백업하지 않았습니다. 설정에서 전체 자료를 내보낼 수 있습니다.</div>' : ''}<main id="main">${renderTab()}</main>${mobileRecordBar()}</div>`;
 }
+let quickWasVisible=false;
 let quickScope = '',
   quickText = '',
   quickStudentQuery = '',
@@ -46,7 +48,15 @@ let quickScope = '',
   quickPrivate = false,
   quickCounseling = false, quickCounselText = '', quickOptions = false, quickIncident = '',
   saving = false;
+export function toggleQuickComposer(){
+  if(state.tab==='기록'&&(state.recordsSection||'전체 기록')==='전체 기록'){document.querySelector('#quick-text')?.focus();return;}
+  if(quickComposerVisible(state)){resetQuickDraft();return;}
+  state.quickComposerOpen=true;render();
+  document.querySelector('#quick-text')?.focus({preventScroll:true});
+}
 export function quickInput() {
+  const visible=quickComposerVisible(state),revealing=visible&&!quickWasVisible;quickWasVisible=visible;
+  if(!visible)return '';
   const scope = `${store.mode}:${store.classId}:${settings().academicYear}:${state.date}`;
   if (scope !== quickScope) {
     quickScope = scope;
@@ -57,9 +67,8 @@ export function quickInput() {
     quickPrivate = false;quickCounseling=false;quickCounselText='';quickOptions=false;quickIncident='';
     quickDate = state.date;
   }
-  if (!state.selected.length && !['대시보드', '기록'].includes(state.tab)) return '';
   quickAreas = quickAreas.filter(a => C.areaNames(db()).includes(a));
-  return `<div class="quick-wrap quick-composer-card ${state.selected.length ? 'selection-composer' : ''}" ${state.selected.length ? 'role="region" aria-label="선택 학생 기록"' : ''}><form class="quick" id="quick-form"><div class="quick-main"><div class="quick-entry-fields">${quickStudentsField()}<textarea id="quick-text" rows="1" aria-label="빠른 기록 입력" placeholder="내용">${esc(quickText)}</textarea></div><div class="chips quick-areas" role="group" aria-label="빠른 기록 분야">${C.areaNames(db()).map(a => btn(esc(a), () => {
+  return `<div class="quick-wrap quick-composer-card ${revealing?'is-revealing':''} ${state.selected.length ? 'selection-composer' : ''}" ${state.selected.length ? 'role="region" aria-label="선택 학생 기록"' : ''}><div class="quick-composer-heading"><strong>빠른 기록</strong>${btn(icon('close'),resetQuickDraft,'icon-button quick-close','aria-label="기록창 닫기" title="기록창 닫기"')}</div><form class="quick" id="quick-form"><div class="quick-main"><div class="quick-entry-fields">${quickStudentsField()}<textarea id="quick-text" rows="1" aria-label="빠른 기록 입력" placeholder="내용">${esc(quickText)}</textarea></div><div class="chips quick-areas" role="group" aria-label="빠른 기록 분야">${C.areaNames(db()).map(a => btn(esc(a), () => {
     quickAreas = quickAreas.includes(a) ? quickAreas.filter(x => x !== a) : [...quickAreas, a];
     render();
   }, 'area-chip' + (quickAreas.includes(a) ? ' selected' : ''), `aria-pressed="${quickAreas.includes(a)}"`)).join('')}</div></div><div class="quick-controls"><label class="quick-date" title="기록 날짜 선택"><span>📅 ${quickDate === C.today() ? '오늘' : esc(C.formatDate(quickDate))}</span><input type="date" id="quick-date" aria-label="빠른 기록 날짜" value="${esc(quickDate)}" required></label>${btn(quickPeriodLabel(), openQuickPeriod, 'quick-period-toggle', `id="quick-period" value="${esc(quickPeriod)}" aria-haspopup="dialog" aria-label="시간·교시 선택"`)}${btn('추가 옵션',()=>{quickOptions=!quickOptions;render();},'quick-options-toggle',`aria-expanded="${quickOptions}"`)}${btn('메모',()=>quickMemoDialog(),'quick-memo-open')}<div class="quick-extra-options" ${quickOptions?'':'hidden'}><select id="quick-incident" aria-label="사건 연결">${opts([['','사건 연결 안 함'],...db().incidents.map(i=>[i.id,i.title])],quickIncident)}</select><label class="quick-private"><input type="checkbox" id="quick-private" ${quickPrivate?'checked':''}>비공개</label><label class="quick-private"><input type="checkbox" id="quick-counseling" ${quickCounseling?'checked':''}>상담</label><input id="quick-counsel-text" aria-label="상담 정보" placeholder="전화·대면, 참석자 등" value="${esc(quickCounselText)}" ${quickCounseling?'':'hidden'}></div><div class="record-actions">${recordButtons(saveQuick)}</div></div></form></div>`;
@@ -83,7 +92,7 @@ export function bindQuickInput() {
       e.preventDefault();
       try {
         const candidates=quickStudentCandidates(targetField.value);
-        if(e.key==='Enter'&&candidates.length)addQuickStudent(candidates[0].id);else addQuickStudentQuery();
+        if(valid&&tokens.length>1)addQuickStudentQuery();else if(e.key==='Enter'&&candidates.length)addQuickStudent(candidates[0].id);else addQuickStudentQuery();
       } catch (error) {
         toast(error.message);
       }
@@ -139,6 +148,7 @@ export async function saveQuick(kind,draft=null) {
       quickAreas = [];
       quickPrivate = false;quickCounseling=false;quickCounselText='';quickOptions=false;quickIncident='';
       state.selected = [];
+      state.quickComposerOpen=false;
     }
     render();
     return true;
@@ -201,7 +211,7 @@ function quickStudentsField() {
     quickSelectionExpanded = !quickSelectionExpanded;
     render();
     $('#quick-selection-more')?.focus({preventScroll:true});
-  }, 'selection-more', `id="quick-selection-more" aria-expanded="${quickSelectionExpanded}" aria-label="${quickSelectionExpanded ? '선택 학생 접기' : '선택 학생 ' + (state.selected.length-limit) + '명 더 보기'}"`) : ''}</div><div class="quick-student-search"><input id="quick-student-query" aria-label="대상 학생 번호 또는 이름" autocomplete="off" placeholder="번호·이름" value="${esc(quickStudentQuery)}" aria-controls="quick-student-results">${btn('학생추가', addQuickStudentQuery)}${btn('×', resetQuickDraft, 'quick-cancel', `aria-label="입력 취소" id="quick-cancel" ${!state.selected.length && !quickText ? 'hidden' : ''}`)}</div><div id="quick-student-results" class="quick-student-results" aria-label="학생 검색 결과"></div></div>`;
+  }, 'selection-more', `id="quick-selection-more" aria-expanded="${quickSelectionExpanded}" aria-label="${quickSelectionExpanded ? '선택 학생 접기' : '선택 학생 ' + (state.selected.length-limit) + '명 더 보기'}"`) : ''}</div><div class="quick-student-search"><input id="quick-student-query" aria-label="대상 학생 번호 또는 이름" autocomplete="off" placeholder="번호·이름" value="${esc(quickStudentQuery)}" aria-controls="quick-student-results">${btn('학생추가', addQuickStudentQuery)}${btn('×', resetQuickDraft, 'quick-cancel', `aria-label="입력 취소" id="quick-cancel" ${!state.selected.length && !quickText && !state.quickComposerOpen ? 'hidden' : ''}`)}</div><div id="quick-student-results" class="quick-student-results" aria-label="학생 검색 결과"></div></div>`;
 }
 function addQuickStudent(id) {
   if (!C.activeStudents(db()).some(student => student.id === id)) throw Error('학생을 확인하세요.');
@@ -232,6 +242,7 @@ function showQuickStudentResults() {
   results.innerHTML = quickStudentCandidates(quickStudentQuery).slice(0, 12).map(student => btn(esc(student.no + '. ' + student.name) + (state.selected.includes(student.id) ? ' · 선택됨' : ''), () => addQuickStudent(student.id), 'quick-student-result')).join('');
 }
 function resetQuickDraft() {
+  state.quickComposerOpen=false;
   state.selected = [];
   quickText = '';
   quickStudentQuery = '';

@@ -4,6 +4,10 @@ import { Store } from '../store.js';
 // One live state object shared by every tab and component.
 export const state = {
   tab: '대시보드',
+  recordsSection:'전체 기록',
+  scheduleSection:'일정',
+  toolsSection:'도구',
+  quickComposerOpen:false,
   viewMode: 'teacher',
   studentUser: null,
   studentPasswordPending: false,
