@@ -1,0 +1,6 @@
+export function loginShell({ready=false,connecting=false,error=''}={}){
+ return `<div class="panel login"><img src="assets/logo-icon.jpg" class="logo" alt="로고" style="width:54px;height:54px;border-radius:12px;margin-bottom:18px;object-fit:cover"><h1>오늘의 별</h1><p>오늘의 작은 행동을 기록하고,<br>아이들의 성장을 함께 살펴보세요.</p><p>생활지도 기록 · 과제와 루틴 · 시간표와 일정<br>선생님의 학급 운영을 한곳에서 관리합니다.</p>${connecting?'<p role="status">로그인 정보를 확인하고 있습니다…</p>':ready?'<button type="button" class="teacher-login-entry">선생님 로그인</button>':'<div class="notice">아직 연결 전입니다. 클라우드 연결 설정을 확인하세요.</div>'}<button type="button" class="primary student-login-entry">학생 로그인</button><button type="button" class="demo-login-entry">가상 명단으로 먼저 살펴보기</button><small>연결 전 체험 자료와 로그인 후 학급 자료는 별도로 관리됩니다.</small><p class="field-error login-load-error" role="alert" ${error?'':'hidden'}></p></div>`;
+}
+export function bindLoginShell(root,actions){
+ for(const [selector,key] of [['.teacher-login-entry','teacher'],['.student-login-entry','student'],['.demo-login-entry','demo']])root.querySelector(selector)?.addEventListener('click',async()=>{try{await actions[key]();}catch(error){if(actions.error)actions.error(error);else{const field=root.querySelector('.login-load-error');if(field){field.hidden=false;field.textContent=error.message||'화면을 열지 못했습니다. 다시 시도하세요.';}}}});
+}

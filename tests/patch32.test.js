@@ -1,9 +1,10 @@
+import {viewSource} from './view-source.js';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
 import * as C from '../js/core.js';
-const load=(file,context)=>{vm.createContext(context);vm.runInContext(readFileSync(new URL('../js/tabs/'+file+'.js',import.meta.url),'utf8').replace(/^import .*;\n/gm,'').replace(/^export /gm,''),context);return context;};
+const load=(file,context)=>{vm.createContext(context);vm.runInContext(viewSource(file),context);return context;};
 test('날짜·짧은 날짜·전체 시각은 연도2자리·0패딩·요일을 유지하고 한국 자정을 적용',()=>{
  for(const [date,label] of [['2026-03-01','26.03.01.(일)'],['2027-02-01','27.02.01.(월)'],['2026-11-03','26.11.03.(화)']]){
   assert.equal(C.formatDate(date),label);assert.equal(C.formatShortDate(date),label);assert.equal(C.formatShortDate(date,false),label);

@@ -1,5 +1,6 @@
-let pendingPwaInstall = null;
+let pendingPwaInstall = null,configured=false;
 export function setupPwa() {
+  if(configured)return;configured=true;
   window.addEventListener('beforeinstallprompt', event => {
     event.preventDefault();
     pendingPwaInstall = event;

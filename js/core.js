@@ -316,6 +316,7 @@ export function sameDayMemo(slot, date) {
   return date === today() ? String(slot?.privateMemo || '') : '';
 }
 export function pending(db, s, d) {
+  if(db.bootSummary?.date===d&&Array.isArray(db.bootSummary.pending?.[s]))return db.bootSummary.pending[s].map(row=>({assignment:db.assignments.find(a=>a.id===row.assignmentId),date:row.date})).filter(row=>row.assignment).sort((a,b)=>db.assignments.indexOf(a.assignment)-db.assignments.indexOf(b.assignment)||a.date.localeCompare(b.date));
   const out = [];
   for (const a of db.assignments.filter(a => targeted(a, s) && !a.deletedAt && a.date <= d && (!a.endDate || a.endDate >= a.date))) {
     if (a.isQuest) {
@@ -592,6 +593,7 @@ export function periodAtTime(settings = {}, now = new Date()) {
   return lunch && minute >= lunch.start && minute < lunch.end ? '점심' : '쉬는시간';
 }
 export function cumulativeScores(db, studentId, to = today()) {
+  if(db.bootSummary?.date===to&&db.bootSummary.scores?.[studentId])return {...db.bootSummary.scores[studentId],areas:{...Object.fromEntries(areaNames(db,true).map(name=>[name,0])),...db.bootSummary.scores[studentId].areas},records:[]};
   return scores(db, studentId, '', to);
 }
 export const PERIODS = ['아침', ...Array.from({
@@ -2250,7 +2252,7 @@ export function studentTodayProgress(snapshot){
  return {total:tasks.length,done:tasks.filter(a=>['완료','늦게완료'].includes(a.status)).length};
 }
 export function orderedClassStudents(database,list,mode='number',date=today()){
- const score=s=>cumulativeScores(database,s.id,date).total,attention=s=>studentScoreSummary(database,s.id,date,'',date).advice+dashboardPending(database,s.id,date).length+pendingRoutines(database,s.id,date).length;
+ const score=s=>cumulativeScores(database,s.id,date).total,attention=s=>(database.bootSummary?.date===date?database.bootSummary.scores?.[s.id]?.advice||0:studentScoreSummary(database,s.id,date,'',date).advice)+dashboardPending(database,s.id,date).length+pendingRoutines(database,s.id,date).length;
  return [...list].sort((a,b)=>(mode==='stars'?score(b)-score(a):mode==='attention'?attention(b)-attention(a):mode==='seats'?(Number(!a.seat)-Number(!b.seat))||((a.seat?.row??99)-(b.seat?.row??99))*(database.settings?.[0]?.frontTop===false?-1:1)||((a.seat?.col??99)-(b.seat?.col??99)):0)||a.no-b.no);
 }
 export const SURVEY_VIEW_CELL=100/6;

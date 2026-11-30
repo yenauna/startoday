@@ -779,6 +779,47 @@ begin
  select * into c from public.startoday_classes where id=c.id;
  return jsonb_build_object('class_id',c.id,'revision',c.revision,'data',result||public.startoday_finance_data(c.id)||jsonb_build_object('meeting',public.startoday_meeting_payload(c.id,null,true))||jsonb_build_object('praiseCenter',public.startoday_praise_payload(c.id))||jsonb_build_object('songRequests',public.startoday_song_payload(c.id)));
 end $$;
+-- 첫 화면은 핵심 자료와 누적 별 집계만 읽고, 전체 이력은 기존 함수로 이어 받는다.
+create or replace function public.startoday_boot_snapshot() returns jsonb language plpgsql security definer set search_path=public,pg_temp as $$
+declare c public.startoday_classes;t text;rows jsonb;result jsonb:='{}';scores jsonb;pending jsonb;day text:=to_char(now() at time zone 'Asia/Seoul','YYYY-MM-DD');
+begin
+ if auth.uid() is null then raise exception 'AUTH_REQUIRED';end if;
+ select * into c from public.startoday_classes where owner_id=auth.uid() for share;
+ if not found then return null;end if;
+ foreach t in array array['students','settings','areas','subject_rules','assignments','assignmentStates','routines','routineStates','attendance','events','timetables'] loop
+ if t='students' then
+ select coalesce(jsonb_agg(data-'password'-'passwordHash'),'[]'::jsonb) into rows from public.startoday_students where class_id=c.id and owner_id=auth.uid();
+ elsif t in ('assignmentStates','routineStates','attendance') then execute format('select coalesce(jsonb_agg(data),''[]''::jsonb) from public.%I where class_id=$1 and owner_id=$2 and data->>''date''=$3','startoday_'||t) into rows using c.id,auth.uid(),day;
+ elsif t='assignments' then select coalesce(jsonb_agg(data),'[]'::jsonb) into rows from public.startoday_assignments where class_id=c.id and owner_id=auth.uid() and data->>'deletedAt' is null and coalesce(data->>'isQuest','false')<>'true' and data->>'date'<=day;
+ elsif t='timetables' then select coalesce(jsonb_agg(data),'[]'::jsonb) into rows from public.startoday_timetables where class_id=c.id and owner_id=auth.uid() and data->>'date' between day and to_char(day::date+7,'YYYY-MM-DD');
+ else execute format('select coalesce(jsonb_agg(data),''[]''::jsonb) from public.%I where class_id=$1 and owner_id=$2','startoday_'||t) into rows using c.id,auth.uid();end if;
+ result:=result||jsonb_build_object(t,rows);
+ end loop;
+ select coalesce(jsonb_agg(data),'[]'::jsonb) into rows from public.startoday_records where class_id=c.id and owner_id=auth.uid() and data->>'date'=day;
+ result:=result||jsonb_build_object('records',rows);
+ with hits as materialized (
+ select s.id,r.data,case r.data->>'kind' when '칭찬' then 1 when '지도' then -1 else 0 end as delta
+ from public.startoday_students s left join public.startoday_records r on r.class_id=c.id and r.owner_id=auth.uid() and r.data->'studentIds' ? s.id and r.data->>'date'<=day
+ and not exists(select 1 from public.startoday_attendance a where a.class_id=c.id and a.data->>'studentId'=s.id and a.data->>'date'=r.data->>'date' and a.data->>'excluded'='true')
+ where s.class_id=c.id and s.owner_id=auth.uid()
+ ), totals as (select id,sum(delta) total,count(*) filter(where data->>'kind'='칭찬') praise,count(*) filter(where data->>'kind'='지도') advice from hits group by id),
+ areas as (select h.id,area,sum(delta) amount from hits h cross join lateral jsonb_array_elements_text(public.startoday_area_list(coalesce(h.data->'areas',jsonb_build_array(h.data->>'area')))) area group by h.id,area),
+ maps as (select id,jsonb_object_agg(area,amount) areas from areas group by id)
+ select coalesce(jsonb_object_agg(t.id,jsonb_build_object('total',t.total,'praise',t.praise,'advice',t.advice,'areas',coalesce(m.areas,'{}'::jsonb))),'{}'::jsonb) into scores from totals t left join maps m using(id);
+ with due as (
+ select s.id student_id,a.id assignment_id,d.date
+ from public.startoday_students s join public.startoday_assignments a on a.class_id=c.id and a.owner_id=auth.uid() and a.data->>'deletedAt' is null and coalesce(a.data->>'isQuest','false')<>'true' and a.data->>'date'<=day
+ and (a.data->'target'='"all"'::jsonb or a.data->'target'->'studentIds' ? s.id)
+ cross join lateral (select a.data->>'date' as date where a.data->'repeat'->>'type'='none' union all select to_char(value,'YYYY-MM-DD') from generate_series((a.data->>'date')::date,day::date,interval '1 day') value where a.data->'repeat'->>'type'<>'none') d
+ left join public."startoday_assignmentStates" st on st.class_id=c.id and st.id=a.id||':'||d.date||':'||s.id
+ where s.class_id=c.id and s.owner_id=auth.uid() and public.startoday_assignment_occurs(a.data,d.date) and coalesce(st.data->>'status','진행중')='진행중'
+ and not exists(select 1 from public.startoday_attendance atd where atd.class_id=c.id and atd.data->>'studentId'=s.id and atd.data->>'date'=d.date and atd.data->>'excluded'='true')
+ ), grouped as (select student_id,jsonb_agg(jsonb_build_object('assignmentId',assignment_id,'date',date) order by assignment_id,date) entries from due group by student_id)
+ select coalesce(jsonb_object_agg(s.id,coalesce(g.entries,'[]'::jsonb)),'{}'::jsonb) into pending from public.startoday_students s left join grouped g on g.student_id=s.id where s.class_id=c.id and s.owner_id=auth.uid();
+ return jsonb_build_object('class_id',c.id,'revision',c.revision,'data',result||jsonb_build_object('bootSummary',jsonb_build_object('date',day,'scores',scores,'pending',pending)));
+end $$;
+revoke all on function public.startoday_boot_snapshot() from public,anon;
+grant execute on function public.startoday_boot_snapshot() to authenticated;
 -- Canonical XP alias; pure helpers stay private to authenticated RPC implementations.
 create or replace function public.startoday_area_name(value text) returns text language sql immutable as $$select case when value='학습태도' then '학습' else value end$$;
 create or replace function public.startoday_area_list(value jsonb) returns jsonb language sql immutable as $$

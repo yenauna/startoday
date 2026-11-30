@@ -1,3 +1,4 @@
+import {viewSource} from './view-source.js';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -5,7 +6,7 @@ import vm from 'node:vm';
 import * as C from '../js/core.js';
 const context={C,esc:C.esc};
 vm.createContext(context);
-vm.runInContext(readFileSync(new URL('../js/tabs/records.js',import.meta.url),'utf8').replace(/^import .*;\n/gm,'').replaceAll('export ',''),context);
+vm.runInContext(viewSource('records'),context);
 const label=r=>context.recordCreatedTime(r).match(/>작성 (.*?)<\/time>/)?.[1];
 test('작성 표시는 날짜 불문 작성 월일·요일·시각 표시',()=>{
  const createdAt='2026-11-13T11:35:00.000Z';

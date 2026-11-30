@@ -1,3 +1,4 @@
+import {screenAction} from '../shared/lazy-screens.js';
 import {quickInput} from '../components/header.js';
 import {constellationHero} from '../components/constellation.js';
 import { createFormatCards } from '../components/format-cards.js';
@@ -7,11 +8,12 @@ import { commit, db, settings, students, up } from '../shared/data.js';
 import { state, store } from '../shared/state.js';
 import { $, badge, bindLater, btn, empty, esc, toast, input, select, textarea, multiple, run, registerUndo } from '../shared/ui.js';
 import { modal, closeModal } from '../components/modal.js';
-import { taskQuickStatus } from './assignments.js';
-import { newRecord } from './records.js';
-import { setRoutine } from './routines.js';
-import { studentDetail } from './students.js';
-import { dayEditor, periodInfo, timeSlots } from './timetable.js';
+const taskQuickStatus=(...args)=>screenAction('assignments','taskQuickStatus',...args);
+import {newRecord} from '../shared/record-draft.js';
+const setRoutine=(...args)=>screenAction('routines','setRoutine',...args);
+const studentDetail=(...args)=>screenAction('students','studentDetail',...args);
+import {periodInfo,timeSlots} from '../components/schedule-slots.js';
+const dayEditor=(...args)=>screenAction('schedule','dayEditor',...args);
 export function weekSummary() {
   const start = C.addDays(state.date, -((C.weekday(state.date) + 6) % 7)),
     end = C.addDays(start, 4);

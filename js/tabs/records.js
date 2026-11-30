@@ -1,3 +1,5 @@
+import {newRecord} from '../shared/record-draft.js';
+export {newRecord};
 import {dateRangeField} from '../components/date-range.js';
 import { attachHoldDelete } from '../shared/hold-delete.js';
 import { actionIcon } from '../components/economy-action.js';
@@ -11,31 +13,6 @@ import { $, badge, bindLater, btn, checkbox, empty, esc, input, localTime, multi
 import { taskStateEditor } from './assignments.js';
 import { studentDetail } from './students.js';
 const recordDeletions = new Map();
-export function newRecord(r) {
-  return {
-    id: C.uid(),
-    date: r.date || state.date,
-    period: '',
-    studentIds: [],
-    areas: [],
-    kind: '관찰',
-    extraType: null,
-    incidentId: null,
-    notified: false,
-    printIncluded: r.kind !== '추가기록',
-    text: '',
-    action: '',
-    autoRef: null,
-    createdAt: C.now(),
-    updatedAt: C.now(),
-    ...r,
-    createdAt: r.createdAt || C.now(),
-    areas: C.recordAreas(r),
-    ...(r.area !== undefined ? {
-      area: C.areaName(r.area)
-    } : {})
-  };
-}
 export async function bulkRecord(kind) {
   const ids = state.selected.filter(id => !C.excluded(db(), id, state.date));
   if (!ids.length) return toast('선택 학생이 모두 제외 상태입니다.');

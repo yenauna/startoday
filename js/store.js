@@ -1,3 +1,4 @@
+import {waitForRuntime} from './shared/runtime-ready.js';
 import {jobsOps} from './jobs.js';
 import {meetingOps} from './meetings.js';
 import {praiseOps,praiseReviewOps} from './praise.js';
@@ -17,6 +18,7 @@ export class Store {
     this.revision = 0;
     this.mode = 'none';
     this.busy = false;
+    this.partial=false;this.fullLoad=null;this.hydrationError=null;this.loadEpoch=0;
     this.initSync();
   }
   // Only invalidations cross windows. Never broadcast teacher operations or snapshots.
@@ -76,6 +78,7 @@ export class Store {
     }, 0);
   }
   async flushSync() {
+    if(this.partial){try{await this.ensureFullSnapshot();}catch{}return;}
     if (!this.syncDirty || this.syncLoading) return;
     if (!this.db || !['cloud', 'demo', 'local'].includes(this.mode)) {
       this.syncDirty = false;
@@ -125,36 +128,24 @@ export class Store {
     if (this.syncDirty) this.queueSync();
   }
   async connect() {
+    const startingMode=this.mode,startingEpoch=this.loadEpoch;
     const c = window.STARTODAY_CONFIG || {};
-    if (!c.supabaseUrl || !c.supabaseKey) return false;
-    if (!/^https:\/\/[a-z0-9-]+\.supabase\.co\/?$/.test(c.supabaseUrl)) throw Error('config.js의 Supabase 프로젝트 주소를 확인하세요.');
-    await new Promise((resolve, reject) => {
-      if (window.supabase?.createClient) {
-        resolve();
-        return;
-      }
-      // Pinned local bundle; the integrity hash makes a swapped file fail closed.
-      const el = document.createElement('script');
-      el.src = new URL('vendor/supabase-js-2.49.8.min.js', document.baseURI).href;
-      el.integrity = 'sha384-l7yJnh/cWKcqeTC5adHUdc5b+J4Kb2QTGRSkCQehn1YT5xEFlrgwnXOYuvrtI1F6';
-      el.crossOrigin = 'anonymous';
-      el.onload = resolve;
-      el.onerror = () => reject(Error('Supabase SDK를 불러오지 못했습니다. 네트워크를 확인하세요.'));
-      document.head.append(el);
-    });
-    this.client = window.supabase.createClient(c.supabaseUrl, c.supabaseKey);
-    const {
-      data,
-      error
-    } = await this.client.auth.getSession();
+    if (!c.supabaseUrl || !c.supabaseKey){delete window.STARTODAY_BOOT_RUNTIME;return false;}
+    if (!/^https:\/\/[a-z0-9-]+\.supabase\.co\/?$/.test(c.supabaseUrl)) throw Error('config.js의 클라우드 프로젝트 주소를 확인하세요.');
+    const prepared=window.STARTODAY_BOOT_RUNTIME;
+    let sessionResult;
+    if(prepared){try{const runtime=await prepared;this.client=runtime.client;sessionResult={data:{session:runtime.user?{user:runtime.user}:null}};}finally{delete window.STARTODAY_BOOT_RUNTIME;}}
+    else{await waitForRuntime();this.client=window.supabase.createClient(c.supabaseUrl,c.supabaseKey);sessionResult=await this.client.auth.getSession();}
+    const {data,error}=sessionResult;
     if (error) throw error;
-    this.user = data.session?.user || null;
-    if (this.user) {
+    if(this.mode===startingMode&&this.loadEpoch===startingEpoch)this.user = data.session?.user || null;
+    if (this.user&&this.mode===startingMode&&this.loadEpoch===startingEpoch) {
       this.mode = 'cloud';
-      await this.load();
+      await this.loadInitial();
     }
     this.client.auth.onAuthStateChange((event, session) => {
       if (event === 'SIGNED_OUT') {
+        this.loadEpoch++;this.partial=false;this.hydrationError=null;
         this.user = null;
         this.db = null;
         this.mode = 'none';
@@ -165,7 +156,7 @@ export class Store {
         setTimeout(async () => {
           try {
             this.mode = 'cloud';
-            await this.load();
+            await this.loadInitial();
             window.dispatchEvent(new Event('startoday-auth'));
           } catch (e) {
             window.dispatchEvent(new CustomEvent('startoday-error', {
@@ -190,6 +181,7 @@ export class Store {
   }
   async logout() {
     if (this.busy) throw Error('저장 완료 후 로그아웃하세요.');
+    this.loadEpoch++;
     if (this.mode === 'cloud') {
       const {
         error
@@ -199,8 +191,10 @@ export class Store {
     this.db = null;
     this.user = null;
     this.mode = 'none';
+    this.partial=false;this.hydrationError=null;this.fullLoad=null;
   }
   demo() {
+    this.loadEpoch++;this.partial=false;this.hydrationError=null;
     this.mode = 'demo';
     this.classId = 'demo';
     try {
@@ -229,12 +223,34 @@ export class Store {
     }
     return this.db;
   }
+  async loadInitial(){
+    const epoch=this.loadEpoch,owner=this.user?.id;
+    const {data,error}=await this.client.rpc('startoday_boot_snapshot');
+    if(epoch!==this.loadEpoch||owner!==this.user?.id)return;
+    if(error){if(['42883','PGRST202'].includes(error.code))return this.load();throw error;}
+    if(!data?.data?.settings?.length||!data.data.bootSummary)return this.load();
+    this.classId=data.class_id;this.revision=data.revision;this.partial=true;this.hydrationError=null;this.fullLoad=null;
+    this.db=normalizeDB({...Object.fromEntries(TABLES.map(table=>[table,[]])),...data.data});
+    return this.db;
+  }
+  async ensureFullSnapshot(){
+    if(!this.partial)return this.db;
+    if(this.fullLoad)return this.fullLoad;
+    const epoch=this.loadEpoch,owner=this.user?.id;
+    this.hydrationError=null;
+    const pending=this.load().catch(error=>{if(epoch===this.loadEpoch&&owner===this.user?.id)this.hydrationError=error.message||'자료를 이어 받지 못했습니다.';throw error;}).finally(()=>{if(this.fullLoad===pending)this.fullLoad=null;if(epoch===this.loadEpoch&&owner===this.user?.id){if(typeof window!=='undefined')window.dispatchEvent(new Event('startoday-sync'));if(!this.partial&&this.syncDirty)this.queueSync();}});
+    this.fullLoad=pending;return pending;
+  }
+  assertComplete(){if(this.partial)throw Error('전체 자료를 준비 중입니다. 완료 후 다시 시도하세요.');}
   async load() {
+    const epoch=this.loadEpoch,owner=this.user?.id;
     const {
       data,
       error
     } = await this.client.rpc('startoday_snapshot');
     if (error) throw error;
+    if(epoch!==this.loadEpoch||owner!==this.user?.id)return;
+    this.partial=false;this.hydrationError=null;
     this.classId = data.class_id;
     this.revision = data.revision;
     const seedAreas = Array.isArray(data.data.areas) && data.data.areas.length === 0;
@@ -273,6 +289,7 @@ export class Store {
     return save();
   }
   async commitSnapshot(ops) {
+    this.assertComplete();
     if (this.syncLoading) await this.syncLoading;
     if (this.busy) throw Error('저장 중입니다. 잠시 후 다시 시도하세요.');
     this.busy = true;
@@ -329,11 +346,13 @@ export class Store {
     }
   }
   async jobsAction(action,payload={},studentId=null){
+    this.assertComplete();
     const scope=this.mode+':'+this.classId+':'+(this.user?.id||'');
     if(this.mode==='cloud'){if(this.busy)throw Error('저장 중입니다.');this.busy=true;try{const {data,error}=await this.client.rpc('startoday_teacher_jobs',{p_class_id:this.classId,p_action:action,p_payload:payload,p_student_id:studentId});if(error)throw error;if(scope!==this.mode+':'+this.classId+':'+(this.user?.id||''))throw Error('화면이 변경되었습니다.');this.db=normalizeDB(data.data);this.revision=data.revision;this.publishSync();}finally{this.busy=false;}}
     else{if(!['demo','local'].includes(this.mode))throw Error('로그인이 필요합니다.');await this.commit(latest=>jobsOps(latest,studentId,action,payload,studentId===null));}return this.db;
   }
   async meetingAction(action,payload={},studentId=null){
+    this.assertComplete();
     const scope=this.mode+':'+this.classId+':'+(this.user?.id||'');
     const valid=()=>scope===this.mode+':'+this.classId+':'+(this.user?.id||'');
     const execute=async()=>{
@@ -349,6 +368,7 @@ export class Store {
     if(typeof navigator!=='undefined'&&navigator.locks)return navigator.locks.request('startoday-economy:'+this.mode+':'+this.classId,execute);return execute();
   }
   async praiseAction(action,payload={},studentId=null){
+    this.assertComplete();
     const scope=this.mode+':'+this.classId+':'+(this.user?.id||'');
     const valid=()=>scope===this.mode+':'+this.classId+':'+(this.user?.id||'');
     const execute=async()=>{
@@ -368,6 +388,7 @@ export class Store {
   }
   // 노래 신청: 학생은 신청만, 교사는 대기·재생 완료·거절 상태를 바꾼다.
   async songAction(action,payload={},studentId=null){
+    this.assertComplete();
     const scope=this.mode+':'+this.classId+':'+(this.user?.id||'');
     const valid=()=>scope===this.mode+':'+this.classId+':'+(this.user?.id||'');
     const execute=async()=>{
@@ -385,7 +406,8 @@ export class Store {
     };
     if(typeof navigator!=='undefined'&&navigator.locks)return navigator.locks.request('startoday-economy:'+this.mode+':'+this.classId,execute);return execute();
   }
-  async financeAction(action, studentId = null, payload = {}) {    const scope = this.mode + ':' + this.classId + ':' + (this.user?.id || '');
+  async financeAction(action, studentId = null, payload = {}) {
+    this.assertComplete();    const scope = this.mode + ':' + this.classId + ':' + (this.user?.id || '');
     const valid = () => scope === this.mode + ':' + this.classId + ':' + (this.user?.id || '');
     const execute = async () => {
       if (!valid()) throw Error('화면이 변경되었습니다.');
@@ -414,6 +436,7 @@ export class Store {
     return execute();
   }
   async economyAction(action, studentId, target = null, amount = 0, memo = '', {teacherRefund = false} = {}) {
+    this.assertComplete();
     const scope = this.mode + ':' + this.classId + ':' + (this.user?.id || '');
     const valid = () => scope === this.mode + ':' + this.classId + ':' + (this.user?.id || '');
     const execute = async () => {

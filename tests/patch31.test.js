@@ -1,10 +1,11 @@
+import {viewSource} from './view-source.js';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
 import * as C from '../js/core.js';
 const context={C,esc:C.esc};vm.createContext(context);
-vm.runInContext(readFileSync(new URL('../js/tabs/records.js',import.meta.url),'utf8').replace(/^import .*;\n/gm,'').replaceAll('export ',''),context);
+vm.runInContext(viewSource('records'),context);
 test('기록 작성·수정 일시는 한국 날짜와 요일로 표시하고 1분 미만 수정은 숨김',()=>{
  const r={date:'2026-11-01',createdAt:'2026-11-13T11:35:00Z'};
  assert.match(context.recordCreatedTime(r),/>작성 26\.11\.13\.\(금\) 오후 8:35<\/time>/);
