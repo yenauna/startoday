@@ -208,7 +208,7 @@ try {
     fullPage: false
   });
   await page.getByRole('button', {
-    name: '경제',
+    name: '시장',
     exact: true
   }).click();
   await page.getByRole('button', {

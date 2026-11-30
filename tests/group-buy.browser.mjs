@@ -44,7 +44,7 @@ try{
  await page.waitForFunction(()=>[...document.querySelectorAll('.group-buy-card')].some(el=>el.textContent.includes('학급 영화 감상')&&el.textContent.includes('목표 250포인트')));
  assert.match(await movie.innerText(),/목표 250포인트/);
  // Open the same local class in two windows and keep the first student's details open.
- async function preview(p,index){await p.evaluate(async index=>{const {store,state}=await import('/js/shared/state.js');state.impersonatingStudentId=store.db.students[index].id;state.viewMode='student';(await import('/js/app.js')).render();},index);await p.getByRole('button',{name:'경제',exact:true}).click();await p.getByRole('button',{name:'상점',exact:true}).click();}
+ async function preview(p,index){await p.evaluate(async index=>{const {store,state}=await import('/js/shared/state.js');state.impersonatingStudentId=store.db.students[index].id;state.viewMode='student';(await import('/js/app.js')).render();},index);await p.getByRole('button',{name:'시장',exact:true}).click();await p.getByRole('button',{name:'상점',exact:true}).click();}
  await preview(page,0);
  const initialBalance=await page.evaluate(async()=>{const {store}=await import('/js/shared/state.js');return (await import('/js/core.js')).studentBalance(store.db,store.db.students[0].id);});
  await group.getByRole('button',{name:'함께 모으기(기부)',exact:true}).click();
@@ -101,7 +101,7 @@ try{
  await page.getByRole('button',{name:'학생 로그인',exact:true}).click();
  await page.locator('#modal [name=no]').fill('1');await page.locator('#modal [name=password]').fill('공동구매7');
  await page.locator('#modal button[type=submit]').click();await page.locator('.student-shell').waitFor();
- await page.getByRole('button',{name:'경제',exact:true}).click();await page.getByRole('button',{name:'상점',exact:true}).click();
+ await page.getByRole('button',{name:'시장',exact:true}).click();await page.getByRole('button',{name:'상점',exact:true}).click();
  await page.locator('.group-buy-card').filter({hasText:'학급 영화 감상'}).getByRole('button',{name:'함께 모으기(기부)',exact:true}).click();
  await page.locator('#modal [name=amount]').fill('3');await page.getByRole('button',{name:'기여하기',exact:true}).click();
  await page.waitForFunction(()=>document.querySelector('#modal .group-buy-ranking .is-me')?.textContent.includes('(3포인트)'));

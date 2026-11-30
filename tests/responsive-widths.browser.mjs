@@ -54,8 +54,8 @@ try{
   await page.evaluate(async id=>(await import('/js/tabs/student-view.js')).previewStudent(id),sid);
   await state('student:home');
   const section=async text=>{await page.locator('.student-home-topbar .economy-subtabs button',{hasText:text}).first().click();};
-  await section('경제');await state('student:경제');
-  await state('student:경제-상점');
+  await section('시장');await state('student:시장');
+  await state('student:시장-상점');
   await page.getByRole('button',{name:'광장',exact:true}).click();await state('student:광장-투표');
   await page.locator('.square-subtabs button').filter({hasText:'칭찬·신고'}).click();await state('student:광장-칭찬신고');
   await page.locator('.square-subtabs button').filter({hasText:'설문'}).click();await state('student:설문');

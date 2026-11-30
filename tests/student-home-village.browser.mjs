@@ -327,7 +327,7 @@ try {
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1), false);
   assert.ok((await page.locator('.student-profile-score').innerText()).includes('123456789'));
   await page.getByRole('button', {
-    name: '경제',
+    name: '시장',
     exact: true
   }).click();
   assert.equal(await page.locator('.student-home-village').count(), 0);

@@ -87,7 +87,7 @@ try {
     (await import('/js/app.js')).render();
   });
   await page.getByRole('button', {
-    name: '경제',
+    name: '시장',
     exact: true
   }).click();
   assert.ok((await page.locator('.village-empty').innerText()).includes('보관함이 비어 있어요'));
@@ -126,7 +126,7 @@ try {
   });
   const home = (await page.locator('.student-profile-card').innerHTML()).replace(/data-action="[0-9]+"/g, '');
   await page.getByRole('button', {
-    name: '경제',
+    name: '시장',
     exact: true
   }).click();
   const assets = await page.locator('.student-economy').innerText();
