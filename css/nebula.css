@@ -1251,3 +1251,17 @@ body > .tools-board .tools-window-grip { color: #8FA3BD; }
  #app .student-upcoming-item{flex-wrap:wrap;gap:2px 8px;padding:7px 9px}
  #app .student-upcoming-title{flex-basis:100%}
 }
+@media screen {
+ #app .sticky-navigation>header.top{height:46px;min-height:46px}
+ #app .teacher-header-actions>button{white-space:nowrap;word-break:keep-all}
+ #app .header-record-toggle[aria-pressed="true"]{background:var(--st-selected-bg);color:var(--st-selected-text);box-shadow:inset 0 0 0 1px var(--st-selected-ring)}
+ #app .dashboard-top-grid:not(.has-quick-composer){grid-template-areas:"hero" "notice" "schedule"}
+ @media(min-width:1101px){#app .dashboard-top-grid:not(.has-quick-composer){grid-template-areas:"hero hero" "notice schedule"}}
+ @media(max-width:640px){#app .sticky-navigation>header.top{height:42px;min-height:42px}#app .sticky-navigation .brand-home small{display:none}}
+}
+@media screen {
+ #app .sticky-navigation .top>.teacher-header-actions>button{height:38px;min-height:38px;padding:6px 12px;font-size:13px}
+ #app .sticky-navigation .header-leading .brand-home{min-height:36px}
+ @media(max-width:640px){#app .sticky-navigation .top>.teacher-header-actions>button{height:36px;min-height:36px;padding:5px 8px;font-size:12px}#app .sticky-navigation .brand-home .logo{width:20px;height:20px;flex-basis:20px}#app .sticky-navigation .brand-home>strong{font-size:12px}}
+ @media(max-width:350px){#app .sticky-navigation .top>.teacher-header-actions>button{padding-inline:6px;font-size:11px}#app .sticky-navigation .brand-home>strong{font-size:11px}}
+}

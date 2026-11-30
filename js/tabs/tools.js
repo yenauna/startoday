@@ -133,7 +133,7 @@ function writeToolSaved(data) {
 export function toolsView() {
   setTimeout(() => {
     const host = document.getElementById('tools-tab-host');
-    if (host && toolTeacher() && state.tab === '수업도구') mountToolBoard(host, false);
+    if (host && toolTeacher() && state.tab === '수업도구' && state.toolsSection!=='자리') mountToolBoard(host, false);
   }, 0);
   return '<div id="tools-tab-host"></div>';
 }
@@ -151,7 +151,7 @@ export function syncToolsVisibility() {
     destroyToolBoard();
     return;
   }
-  if (toolOverlay && !state.locked || !toolOverlay && (state.locked || state.tab !== '수업도구')) hideToolBoard();
+  if (toolOverlay && !state.locked || !toolOverlay && (state.locked || state.tab !== '수업도구' || state.toolsSection==='자리')) hideToolBoard();
 }
 function mountToolBoard(host, overlay) {
   if (toolScope && toolScope !== currentToolScope()) destroyToolBoard();

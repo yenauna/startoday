@@ -32,11 +32,12 @@ try {
       (await import('/js/app.js')).navigate('대시보드');
     });
     const selected=()=>page.evaluate(async()=>(await import('/js/shared/state.js')).state.selected);
-    const add=async value=>{await page.locator('#quick-student-query').fill(value);await page.locator('#quick-student-query').press('Enter');};
+    const add=async value=>{if(!await page.locator('#quick-form').count())await page.locator('.header-record-toggle').click();await page.locator('#quick-student-query').fill(value);await page.locator('#quick-student-query').press('Enter');};
     const noOverflow=async()=>{
       assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false);
       assert.equal(await page.locator('.quick-wrap').evaluate(e=>e.scrollWidth>e.clientWidth+1),false);
     };
+    await page.locator('.header-record-toggle').click();
     await page.locator('#quick-text').fill('선택과 저장 모션 확인');
     const first=page.locator('.student[data-student-id="pill0"]');
     await first.focus();await first.press('Enter');
@@ -59,12 +60,12 @@ try {
     await noOverflow();
     if(!touch){
       const chips=page.locator('[data-selected-id]:visible');
-      await chips.nth(2).hover();await page.waitForTimeout(1100);
+      await chips.nth(2).hover();await page.waitForFunction(()=>{const e=document.querySelectorAll('[data-selected-id]:not([hidden])')[2];return e&&Math.abs(parseFloat(e.style.getPropertyValue('--chip-hover-y'))+5)<.1;});
       const offsets=await chips.evaluateAll(es=>es.map(e=>({x:parseFloat(e.style.getPropertyValue('--chip-hover-x')),y:parseFloat(e.style.getPropertyValue('--chip-hover-y'))})));
       assert(Math.abs(offsets[2].y+5)<.1);assert(Math.abs(offsets[1].x+6)<.1);assert(Math.abs(offsets[0].x+4)<.1);assert(Math.abs(offsets[3].x-6)<.1);assert(Math.abs(offsets[4].x-4)<.1);
       assert.match(await page.locator('[data-selection-hint]').innerText(),/4\. 최라온/);
       await page.screenshot({path:`/tmp/selection-pills-${width}.png`});
-      await chips.first().hover();await page.waitForTimeout(1000);
+      await chips.first().hover();await page.waitForFunction(()=>{const e=document.querySelectorAll('[data-selected-id]:not([hidden])')[1];return e&&Math.abs(parseFloat(e.style.getPropertyValue('--chip-hover-x'))-6)<.1;});
       const neighbors=await chips.evaluateAll(es=>es.map(e=>parseFloat(e.style.getPropertyValue('--chip-hover-x'))));
       assert(Math.abs(neighbors[1]-6)<.1 && Math.abs(neighbors[2]-4)<.1 && Math.abs(neighbors[3]-2)<.1);
     }else await page.screenshot({path:`/tmp/selection-pills-${width}.png`});
@@ -77,6 +78,8 @@ try {
     await noOverflow();
     await page.locator('#quick-cancel').click();
     assert.deepEqual(await selected(),[]);
+    assert.equal(await page.locator('#quick-form').count(),0);
+    await page.locator('.header-record-toggle').click();
     assert.equal(await page.locator('#quick-text').inputValue(),'');
     await page.getByRole('button',{name:'전체 선택',exact:true}).click();
     assert.equal((await selected()).length,8);
@@ -85,6 +88,7 @@ try {
     await page.waitForTimeout(1000);
     await page.screenshot({path:`/tmp/selection-expanded-${width}.png`});
     await page.locator('#quick-cancel').click();
+    await page.locator('.header-record-toggle').click();
     await page.locator('#quick-text').fill('선택과 저장 모션 확인');
     // Saving still writes each actual selected student once, including folded ones.
     await add('1 2 3 4 5 6');

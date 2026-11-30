@@ -1,3 +1,4 @@
+import {TEACHER_MENU,teacherRoute} from '../js/shared/teacher-navigation.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -15,6 +16,8 @@ test('통계·수업도구 탭 라우팅을 지원하고 이전 학생 주소는
     };
   const context = {
     state,
+    TEACHER_MENU,teacherRoute,
+    btn:(label)=>label,openNoticeBoard:()=>{},
     setupPwa:()=>{},
     teacherSquareView:()=>'광장',
     setTeacherSquareTab:key=>{state.squareTab=key;},
@@ -56,6 +59,7 @@ test('통계·수업도구 탭 라우팅을 지원하고 이전 학생 주소는
     classroomLocked: () => false,
     renderShell: fn => fn(),
     bindQuickInput() {},
+    quickInput:()=>'',
     stopMobileRecordBar() {},
     syncViewportPreview() {},
     bindTimetableDrag() {},
@@ -65,16 +69,16 @@ test('통계·수업도구 탭 라우팅을 지원하고 이전 학생 주소는
   const source = readFileSync(new URL('../js/app.js', import.meta.url), 'utf8').replace(/^import .*;\n/gm, '').replaceAll('export ', '').replace(/^boot\(\);$/m, '');
   vm.createContext(context);
   vm.runInContext(source, context);
-  assert.equal(state.tab, '통계');
-  assert.equal(decodeURIComponent(location.hash), '#통계');
+  assert.equal(state.tab, '기록');assert.equal(state.recordsSection,'통계');
+  assert.equal(decodeURIComponent(location.hash), '#기록/통계');
   context.navigate('통계');
-  assert.equal(app.innerHTML, 'studentsView');
+  assert(app.innerHTML.endsWith('studentsView'));
   assert.equal(context.document.title,'통계 · 오늘의 별');
-  assert.equal(decodeURIComponent(location.hash), '#통계');
+  assert.equal(decodeURIComponent(location.hash), '#기록/통계');
   context.navigate('없는탭');assert.equal(state.tab,'대시보드');assert.equal(app.innerHTML,'dashboard');
   context.navigate('디자인');assert.equal(state.tab,'디자인');assert.equal(app.innerHTML,'designView');assert.equal(decodeURIComponent(location.hash),'#디자인');
   context.navigate('수업도구');
-  assert.equal(app.innerHTML,'toolsView');
+  assert(app.innerHTML.endsWith('toolsView'));
   assert.equal(decodeURIComponent(location.hash),'#수업도구');
   // 광장으로 묶기 전 주소도 같은 탭·같은 구역으로 이어진다.
   context.navigate('학급회의');
