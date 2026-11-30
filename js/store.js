@@ -191,6 +191,7 @@ export class Store {
     this.db = null;
     this.user = null;
     this.mode = 'none';
+    this.archiveYear=null;
     this.partial=false;this.hydrationError=null;this.fullLoad=null;
   }
   demo() {
@@ -241,7 +242,7 @@ export class Store {
     const pending=this.load().catch(error=>{if(epoch===this.loadEpoch&&owner===this.user?.id)this.hydrationError=error.message||'자료를 이어 받지 못했습니다.';throw error;}).finally(()=>{if(this.fullLoad===pending)this.fullLoad=null;if(epoch===this.loadEpoch&&owner===this.user?.id){if(typeof window!=='undefined')window.dispatchEvent(new Event('startoday-sync'));if(!this.partial&&this.syncDirty)this.queueSync();}});
     this.fullLoad=pending;return pending;
   }
-  assertComplete(){if(this.partial)throw Error('전체 자료를 준비 중입니다. 완료 후 다시 시도하세요.');}
+  assertComplete(){if(this.archiveYear)throw Error('이전 학년도는 읽기 전용입니다. 현재 학년도로 돌아온 뒤 수정하세요.');if(this.partial)throw Error('전체 자료를 준비 중입니다. 완료 후 다시 시도하세요.');}
   async load() {
     const epoch=this.loadEpoch,owner=this.user?.id;
     const {
@@ -276,6 +277,7 @@ export class Store {
     return this.db;
   }
   async commit(ops) {
+    this.assertComplete();
     if (!['demo', 'local'].includes(this.mode)) return this.commitSnapshot(ops);
     const scope = this.mode + ':' + this.classId;
     const save = async () => {
@@ -356,6 +358,7 @@ export class Store {
     const scope=this.mode+':'+this.classId+':'+(this.user?.id||'');
     const valid=()=>scope===this.mode+':'+this.classId+':'+(this.user?.id||'');
     const execute=async()=>{
+      this.assertComplete();
       if(!valid())throw Error('화면이 변경되었습니다.');
       if(this.mode==='cloud'){
         if(this.busy)throw Error('저장 중입니다.');this.busy=true;
@@ -372,6 +375,7 @@ export class Store {
     const scope=this.mode+':'+this.classId+':'+(this.user?.id||'');
     const valid=()=>scope===this.mode+':'+this.classId+':'+(this.user?.id||'');
     const execute=async()=>{
+      this.assertComplete();
       if(!valid())throw Error('화면이 변경되었습니다.');
       if(this.mode==='cloud'){
         if(this.busy)throw Error('저장 중입니다.');this.busy=true;
@@ -392,6 +396,7 @@ export class Store {
     const scope=this.mode+':'+this.classId+':'+(this.user?.id||'');
     const valid=()=>scope===this.mode+':'+this.classId+':'+(this.user?.id||'');
     const execute=async()=>{
+      this.assertComplete();
       if(!valid())throw Error('화면이 변경되었습니다.');
       if(this.mode==='cloud'){
         if(this.busy)throw Error('저장 중입니다.');this.busy=true;
@@ -410,6 +415,7 @@ export class Store {
     this.assertComplete();    const scope = this.mode + ':' + this.classId + ':' + (this.user?.id || '');
     const valid = () => scope === this.mode + ':' + this.classId + ':' + (this.user?.id || '');
     const execute = async () => {
+      this.assertComplete();
       if (!valid()) throw Error('화면이 변경되었습니다.');
       if (this.mode === 'cloud') {
         if (this.busy) throw Error('저장 중입니다.');
@@ -440,6 +446,7 @@ export class Store {
     const scope = this.mode + ':' + this.classId + ':' + (this.user?.id || '');
     const valid = () => scope === this.mode + ':' + this.classId + ':' + (this.user?.id || '');
     const execute = async () => {
+      this.assertComplete();
       if (!valid()) throw Error('화면이 변경되었습니다.');
       if (this.mode === 'cloud') {
         if (this.busy) throw Error('저장 중입니다.');
@@ -490,6 +497,7 @@ export class Store {
     return execute();
   }
   async cloudBackup() {
+    this.assertComplete();
     if (this.mode !== 'cloud') throw Error('구글 로그인 후 사용할 수 있습니다.');
     const {
       error
