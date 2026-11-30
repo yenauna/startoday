@@ -393,11 +393,15 @@ dialog::backdrop {
 .sticky-navigation .tabs button { flex:0 0 auto; }
 .area-drag-handle { cursor:grab; padding:6px 3px; user-select:none; }
 
-/* A single compact brand row at every viewport width. */
-header.top { flex-wrap:nowrap; gap:8px; min-height:52px; height:auto; padding:7px 18px; }
+/* A single compact brand row at every viewport width, kept to half its former height. */
+header.top { flex-wrap:nowrap; gap:6px; min-height:36px; height:auto; padding:3px 16px; }
 header.top>.row { flex-wrap:nowrap; flex:0 0 auto; gap:6px; }
-header.top .brand-home { min-width:0; gap:8px; }
-header.top .brand-home small { display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:140px; }
+header.top .brand-home { min-width:0; gap:8px; min-height:30px; padding:0; }
+header.top .brand-home .logo { width:24px; height:24px; flex:0 0 24px; }
+header.top .brand-home>strong { font-size:13px; }
+header.top .brand-home small { display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:140px; font-size:11px; }
+header.top>.row>button { min-height:30px; padding:4px 10px; font-size:13px; }
+header.top .icon-button { padding:5px; min-width:30px; min-height:30px; }
 .sticky-navigation .tabs button.active { background:var(--st-selected-bg); color:var(--st-selected-text); border-bottom-color:transparent; box-shadow:none; }
 /* Selected students expand within the existing composer, without viewport reparenting. */
 .selection-composer-head { display:flex; align-items:flex-start; gap:12px; }
@@ -439,13 +443,14 @@ header.top .brand-home small { display:block; white-space:nowrap; overflow:hidde
 .report-color-buttons { display:flex; gap:5px; }
 .report-timestamps { display:block; margin:5px 0; font-size:11px; }
 @media(max-width:640px) {
-  header.top { padding:6px; gap:4px; }
-  header.top .brand-home { gap:4px; padding:0; flex:1 1 auto; }
-  header.top .brand-home .logo { width:24px; height:24px; flex:0 0 24px; }
-  header.top .brand-home>strong { font-size:12px; white-space:nowrap; }
+  header.top { padding:2px 8px; gap:4px; }
+  header.top .brand-home { gap:4px; padding:0; flex:1 1 auto; min-height:26px; }
+  header.top .brand-home .logo { width:18px; height:18px; flex:0 0 18px; }
+  header.top .brand-home>strong { font-size:11px; white-space:nowrap; }
   header.top .brand-home small { display:block; font-size:10px; max-width:65px; }
   header.top>.row { gap:3px; }
-  header.top>.row button { padding:5px; font-size:10px; white-space:nowrap; min-height:36px; }
+  header.top>.row button { padding:3px 6px; font-size:11px; white-space:nowrap; min-height:24px; }
+  header.top .icon-button { padding:3px; min-width:26px; min-height:26px; }
   .quick-composer-card .quick-controls { flex-wrap:wrap; }
   .quick-composer-card .quick-controls .record-actions { flex:1 1 auto; }
   .quick-date { font-size:11px; }
