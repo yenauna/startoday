@@ -1,3 +1,4 @@
+import {symbolControlLabel} from './control-shapes.js';
 import {icon} from '../components/icons.js';
 import * as C from '../core.js';
 import { state } from './state.js';
@@ -14,6 +15,8 @@ export const btn = (label, fn, cls = '', attrs = '') => {
     if(!attrs.includes('aria-label='))attrs+=` aria-label="${esc(text)}"`;
     if(!attrs.includes('title='))attrs+=` title="${esc(text)}"`;
   }
+  const symbolLabel=symbolControlLabel(label);
+  if(symbolLabel){cls+=' ui-icon-button';if(!attrs.includes('aria-label='))attrs+=` aria-label="${esc(symbolLabel)}"`;if(!attrs.includes('title='))attrs+=` title="${esc(symbolLabel)}"`;}
   const id = String(++state.actionNo);
   state.actions.set(id, fn);
   return `<button type="button" class="${cls}" data-action="${id}" ${attrs}>${label}</button>`;

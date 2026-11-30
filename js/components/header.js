@@ -1,3 +1,4 @@
+import {teacherPending} from '../shared/teacher-pending.js';
 import {loginShell,bindLoginShell} from './login-shell.js';
 import {screenAction} from '../shared/lazy-screens.js';
 import {TEACHER_MENU,quickComposerVisible} from '../shared/teacher-navigation.js';
@@ -13,8 +14,10 @@ const classroom=(...args)=>screenAction('classroom','classroom',...args);
 import { recordButtons, saveDirectRecords, demoResetButton } from '../tabs/dashboard.js';
 const studentLoginDialog=(...args)=>screenAction('student','studentLoginDialog',...args);
 export function header() {
- return `<header class="top"><div class="header-leading">${btn(icon('menu'),openNavigation,'navigation-toggle icon-button','id="navigation-toggle" aria-label="메뉴 열기" title="메뉴 열기" aria-haspopup="dialog" aria-controls="navigation-drawer" aria-expanded="false"')}${btn('<img src="assets/logo-icon.jpg" class="logo" data-logo-slot alt=""><strong>오늘의 별</strong><small>'+esc(settings().className)+'</small>',()=>{state.dashMode='normal';navigate('대시보드');},'brand brand-home','aria-label="오늘의 별 홈"')}</div><div class="row teacher-header-actions">${btn('기록',toggleQuickComposer,'header-record-toggle',`aria-pressed="${quickComposerVisible(state)}" aria-controls="quick-form"`)}${btn('수업도구',()=>navigate('수업도구'))}${btn('교실화면',classroom)}</div></header>`;
+ const pending=teacherPending(db());
+ return `<header class="top"><div class="header-leading">${btn(icon('menu')+pendingBadge(pending.total),openNavigation,'navigation-toggle icon-button',`id="navigation-toggle" aria-label="메뉴 열기" title="메뉴 열기" aria-haspopup="dialog" aria-controls="navigation-drawer" aria-expanded="false" aria-description="처리 대기 ${pending.total}건"`)}${btn('<img src="assets/logo-icon.jpg" class="logo" data-logo-slot alt=""><strong>오늘의 별</strong><small>'+esc(settings().className)+'</small>',()=>{state.dashMode='normal';navigate('대시보드');},'brand brand-home','aria-label="오늘의 별 홈"')}</div><div class="row teacher-header-actions">${btn('기록',toggleQuickComposer,'header-record-toggle',`aria-pressed="${quickComposerVisible(state)}" aria-controls="quick-form"`)}${btn('수업도구',()=>navigate('수업도구'))}${btn('교실화면',classroom)}</div></header>`;
 }
+function pendingBadge(count){return count?`<span class="teacher-pending-count" aria-label="처리 대기 ${count}건">${count}</span>`:'';}
 export function closeNavigation(){
  const drawer=$('#navigation-drawer');if(drawer?.open)drawer.close();
  $('#navigation-toggle')?.setAttribute('aria-expanded','false');
@@ -26,9 +29,9 @@ export function openNavigation(){
  drawer.onpointerdown=e=>{if(e.target===drawer){const r=drawer.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)closeNavigation();}};
 }
 function navigationDrawer(){
- const menuIcons={'대시보드':'dashboard','기록':'records','일정':'calendar','경제':'economy','광장':'meeting','설정':'settings','디자인':'sparkles'};
- const tabs=TEACHER_MENU;
- return `<dialog id="navigation-drawer" class="navigation-drawer" aria-labelledby="navigation-title"><div class="drawer-heading"><h2 id="navigation-title">오늘의 별</h2>${btn('닫기',closeNavigation)}</div><nav class="drawer-tabs" aria-label="주 메뉴">${tabs.map(tab=>btn(icon(menuIcons[tab])+`<span>${tab}</span>`,()=>{closeNavigation();navigate(tab);},state.tab===tab?'active':'',state.tab===tab?'aria-current="page"':'')).join('')}</nav><div class="drawer-footer">${btn('pc화면',()=>{closeNavigation();togglePcPreview();render();},'pc-viewport-toggle'+(pcPreviewActive()?' is-active':''),`aria-pressed="${pcPreviewActive()}" title="${pcPreviewActive()?'모바일 화면으로 복귀':'PC 화면 점검'}"`)}${btn('로그아웃',async()=>{closeNavigation();await store.logout();state.selected=[];state.quickComposerOpen=false;render();})}</div></dialog>`;
+ const menuIcons={'대시보드':'dashboard','기록':'records','일정':'calendar','경제':'economy','광장':'meeting','설정':'settings'};
+ const tabs=TEACHER_MENU,pending=teacherPending(db());
+ return `<dialog id="navigation-drawer" class="navigation-drawer" aria-labelledby="navigation-title"><div class="drawer-heading"><h2 id="navigation-title">오늘의 별</h2>${btn('닫기',closeNavigation)}</div><nav class="drawer-tabs" aria-label="주 메뉴">${tabs.map(tab=>btn(icon(menuIcons[tab])+`<span>${tab}</span>`+pendingBadge(tab==='기록'?pending.records:tab==='광장'?pending.total:0),()=>{closeNavigation();navigate(tab);},state.tab===tab?'active':'',`aria-label="${tab}" aria-description="처리 대기 ${tab==='기록'?pending.records:tab==='광장'?pending.total:0}건" ${state.tab===tab?'aria-current="page"':''}`)).join('')}</nav><div class="drawer-footer">${btn('pc화면',()=>{closeNavigation();togglePcPreview();render();},'pc-viewport-toggle'+(pcPreviewActive()?' is-active':''),`aria-pressed="${pcPreviewActive()}" title="${pcPreviewActive()?'모바일 화면으로 복귀':'PC 화면 점검'}"`)}${btn('로그아웃',async()=>{closeNavigation();await store.logout();state.selected=[];state.quickComposerOpen=false;render();})}</div></dialog>`;
 }
 export function renderLogin() {
   clearInterval(state.clockTimer);

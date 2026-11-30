@@ -1,5 +1,5 @@
 // 주소 호환과 메뉴 구성을 한곳에서 관리한다.
-export const TEACHER_MENU = ['대시보드','기록','일정','경제','광장','설정','디자인'];
+export const TEACHER_MENU = ['대시보드','기록','일정','경제','광장','설정'];
 export function teacherRoute(value='대시보드') {
   value=typeof value==='string'?value:'대시보드';
   const aliases = {'사건':'기록/사건','통계':'기록/통계','학생':'기록/통계','알림장':'일정/알림장','자리':'수업도구/자리','시간표·일정':'일정','과제':'일정/과제','루틴':'일정/루틴','학급회의':'광장/투표','투표':'광장/투표','회의록':'광장/회의록','설문':'광장/설문'};
@@ -9,7 +9,7 @@ export function teacherRoute(value='대시보드') {
   const scheduleSection=tab==='일정'&&section==='알림장'?'알림장':'일정';
   const toolsSection=tab==='수업도구'&&section==='자리'?'자리':'도구';
   const scheduleManage=tab==='일정'&&['과제','루틴'].includes(section)?section:'';
-  const squareSections={'투표':'votes','회의록':'minutes','설문':'survey'};
+  const squareSections={'투표':'votes','회의록':'minutes','설문':'survey','칭찬·신고':'praise','노래 신청':'songs'};
   const squareSection=tab==='광장'&&Object.hasOwn(squareSections,section)?squareSections[section]:'';
   const suffix=tab==='기록'&&recordsSection!=='전체 기록'?recordsSection:tab==='일정'?(scheduleManage|| (scheduleSection==='알림장'?'알림장':'')):tab==='수업도구'&&toolsSection==='자리'?'자리':squareSection?section:'';
   return {tab,recordsSection,scheduleSection,toolsSection,scheduleManage,squareSection,hash:tab+(suffix?'/'+suffix:'')};

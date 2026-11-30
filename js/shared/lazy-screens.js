@@ -4,7 +4,7 @@ const loaders={
  records:()=>import('../tabs/records.js'),students:()=>import('../tabs/students.js'),incidents:()=>import('../tabs/incidents.js'),
  schedule:()=>import('../tabs/timetable.js'),assignments:()=>import('../tabs/assignments.js'),routines:()=>import('../tabs/routines.js'),
  economy:()=>import('../tabs/economy.js'),square:()=>import('../tabs/square.js'),tools:()=>import('../tabs/tools.js'),seats:()=>import('../tabs/seats.js'),
- notices:()=>import('../tabs/notices.js'),settings:()=>import('../tabs/settings.js'),design:()=>import('../tabs/design-preview.js'),
+ notices:()=>import('../tabs/notices.js'),settings:()=>import('../tabs/settings.js'),
  classroom:()=>import('../tabs/classroom.js'),student:()=>import('../tabs/student-view.js')
 };
 const modules=new Map(),pending=new Map(),failures=new Map(),watching=new Set();

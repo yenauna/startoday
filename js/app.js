@@ -1,3 +1,4 @@
+import {installTeacherRefresh} from './shared/teacher-refresh.js';
 import {bindTimetableDrag} from './components/schedule-slots.js';
 import {loadScreen,loadedScreen,lazyView,screenAction} from './shared/lazy-screens.js';
 import {TEACHER_MENU,teacherRoute} from './shared/teacher-navigation.js';
@@ -32,7 +33,7 @@ export function navigate(tab) {
   const route=applyTeacherRoute(tab);
   history.pushState(null,'','#'+encodeURIComponent(route.hash));
   render();
-  const key=route.tab==='기록'?({사건:'incidents',통계:'students'}[route.recordsSection]||'records'):route.tab==='일정'?(route.scheduleSection==='알림장'?'notices':'schedule'):route.tab==='수업도구'?(route.toolsSection==='자리'?'seats':'tools'):({경제:'economy',광장:'square',설정:'settings',디자인:'design'}[route.tab]);
+  const key=route.tab==='기록'?({사건:'incidents',통계:'students'}[route.recordsSection]||'records'):route.tab==='일정'?(route.scheduleSection==='알림장'?'notices':'schedule'):route.tab==='수업도구'?(route.toolsSection==='자리'?'seats':'tools'):({경제:'economy',광장:'square',설정:'settings'}[route.tab]);
   if(key&&!loadedScreen(key))return loadScreen(key).then(()=>render(),()=>render());
   return Promise.resolve();
 }
@@ -176,6 +177,7 @@ export async function boot() {
   }finally{finishBoot();}
 }
 installGlobalEvents();
+installTeacherRefresh(store,state);
 initNebulaParallax();
 setupPwa();
 boot();
@@ -185,5 +187,5 @@ function scheduleWorkspace(){return sectionNav('일정 구역',['일정','알림
 function toolsWorkspace(){return sectionNav('수업도구 구역',['도구','자리'],state.toolsSection,tab=>tab==='도구'?'수업도구':'수업도구/자리')+`<div class="tools-notice-action">${btn('알림장 보기',()=>openNoticeBoard(db()))}</div>`+(state.toolsSection==='자리'?lazyView('seats','seatsView'):lazyView('tools','toolsView'));}
 function renderTab() {
   if(store.partial&&state.tab!=='대시보드')return '<section class="panel" role="status">전체 자료를 이어 불러오고 있습니다…</section>';
-  return ({'대시보드':dashboard,'기록':recordsWorkspace,'광장':()=>{const module=loadedScreen('square');if(module&&state.squareSection){module.setTeacherSquareTab(state.squareSection);state.squareSection='';}return lazyView('square','teacherSquareView');},'일정':scheduleWorkspace,'경제':()=>lazyView('economy','economyView'),'수업도구':toolsWorkspace,'설정':()=>lazyView('settings','settingsView'),'디자인':()=>lazyView('design','designView')}[state.tab]||dashboard)();
+  return ({'대시보드':dashboard,'기록':recordsWorkspace,'광장':()=>{const module=loadedScreen('square');if(module&&state.squareSection){module.setTeacherSquareTab(state.squareSection);state.squareSection='';}return lazyView('square','teacherSquareView');},'일정':scheduleWorkspace,'경제':()=>lazyView('economy','economyView'),'수업도구':toolsWorkspace,'설정':()=>lazyView('settings','settingsView')}[state.tab]||dashboard)();
 }

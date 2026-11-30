@@ -1265,3 +1265,10 @@ body > .tools-board .tools-window-grip { color: #8FA3BD; }
  @media(max-width:640px){#app .sticky-navigation .top>.teacher-header-actions>button{height:36px;min-height:36px;padding:5px 8px;font-size:12px}#app .sticky-navigation .brand-home .logo{width:20px;height:20px;flex-basis:20px}#app .sticky-navigation .brand-home>strong{font-size:12px}}
  @media(max-width:350px){#app .sticky-navigation .top>.teacher-header-actions>button{padding-inline:6px;font-size:11px}#app .sticky-navigation .brand-home>strong{font-size:11px}}
 }
+@media screen{
+ #app :is(.toolbar,.teacher-section-tabs,.economy-subtabs,.student-main-nav,.student-header,.statistics-filters) button:not(:is(.icon-button,.ui-icon-button)){border-radius:var(--control-radius);padding-block:6px}
+ #modal :is(input:not([type=checkbox]):not([type=radio]),select,textarea){border-radius:var(--control-radius)}
+ #app :is(.statistics-filters,.economy-asset-actions) :is(button,input,select){min-height:38px}
+ #app .drawer-tabs>button{gap:10px}
+ #app .dashboard-schedule .slot-main{min-width:max-content;flex-shrink:0}
+}

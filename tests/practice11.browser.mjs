@@ -1,3 +1,4 @@
+import {teacherNavigate} from './teacher-navigation.js';
 // Optional: PLAYWRIGHT_MODULE / CHROMIUM_EXECUTABLE_PATH, same as layout.browser.mjs.
 import assert from 'node:assert/strict';
 import http from 'node:http';
@@ -141,7 +142,7 @@ try {
     state.date = date;
     render();
   });
-  assert.equal(await page.locator('.toolbar').first().locator('small').textContent(), '작은 기록이 모여 성장이 됩니다.');
+  assert((await page.locator('.constellation-summary').innerText()).includes('오늘 함께하는 학생'));
   assert.equal(await page.locator('.dashboard-student-controls').getByRole('button', {
     name: '간단히',
     exact: true
@@ -155,6 +156,7 @@ try {
   assert(!(await page.locator('.ticker').allTextContents()).join('').includes('미래 디데이 시험'));
   // A parsed lesson and a manual lesson both link the actual selected date's subject.
   const quickSave = async (text, period, date) => {
+    if(!await page.locator('#quick-form').count())await page.locator('.header-record-toggle').click();
     if (date) {
       await page.locator('#quick-date').fill(date);
       await page.locator('#quick-date').dispatchEvent('change');
@@ -199,6 +201,7 @@ try {
     subject: '과학',
     text: '[과학] 준비물을 챙겨줌'
   });
+  if(!await page.locator('#quick-form').count())await page.locator('.header-record-toggle').click();
   await page.locator('#quick-date').fill(await page.evaluate(() => window.qaDate));
   await page.locator('#quick-date').dispatchEvent('change');
   const teacherTimeStyle = await page.locator('.registered-schedule .timeline-slot').first().evaluate(e => ({
@@ -238,10 +241,7 @@ try {
   }).click();
   await page.waitForTimeout(800);
   assert.equal(await page.locator('#notice-editor span').first().evaluate(e => getComputedStyle(e).color), 'rgb(126, 34, 206)');
-  await page.locator('nav.tabs').getByRole('button', {
-    name: '과제',
-    exact: true
-  }).click();
+  await teacherNavigate(page,'과제');
   await page.locator('[data-assignment-id="today"][data-assignment-date]').first().click();
   assert.equal(await page.locator('#modal .assignment-progress-item').count(), 20);
   const card = page.locator('#modal .assignment-progress-item').first();
@@ -374,7 +374,7 @@ try {
     state.viewMode = 'student';
     render();
   });
-  assert((await page.locator('.student-growth h2').textContent()).startsWith('내가 모은 별 '));
+  assert.match(await page.locator('.student-profile-score strong').innerText(),/^\d+$/);assert.equal(await page.locator('.student-profile-score .gold-star-icon').count(),1);
   assert.equal(await page.locator('.student-task.is-overdue').filter({
     hasText: '밀린 과제'
   }).count(), 1);
@@ -395,7 +395,7 @@ try {
   const studentTimeline = await page.locator('.student-timetable-card').textContent();
   assert(studentTimeline.indexOf('3교시') < studentTimeline.indexOf('점심 행사'));
   assert(studentTimeline.indexOf('점심 행사') < studentTimeline.indexOf('4교시'));
-  assert(!(await page.locator('.assignment-checker').first().textContent()).includes('직접'));
+  assert.equal(await page.locator('.assignment-checker').filter({hasText:'선생님'}).count(),0);
   await page.locator('.student-calendar-day').nth(8).click();
   assert.equal(await page.locator('.student-calendar-detail h3').count(), 1);
   await page.getByRole('button', {
@@ -501,10 +501,7 @@ try {
     }).click();
   }
   // Rich board applies the same numeric-size/color cards inside a widget.
-  await page.locator('nav.tabs').getByRole('button', {
-    name: '수업도구',
-    exact: true
-  }).click();
+  await teacherNavigate(page,'수업도구');
   await page.locator('.tools-toolbar').getByRole('button', {
     name: /타이핑 판서/
   }).click();
