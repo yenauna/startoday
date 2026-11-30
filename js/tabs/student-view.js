@@ -5,6 +5,7 @@ import {notificationStorageKey,unreadNotifications,acknowledgeNotification} from
 import {constellationHero} from '../components/constellation.js';
 import {studentSurveyView} from './surveys.js';
 import {studentPraiseView, bindPraiseDraft, praiseStudentMode} from '../components/praise-view.js';
+import {studentSongView} from '../components/song-view.js';
 import {STUDENT_MAIN_TABS, STUDENT_SQUARE_TABS} from '../shared/student-tabs.js';
 import { studentEconomyView, economyMessage } from './economy.js';
 import { kingdomCards } from '../components/kingdom.js';
@@ -107,6 +108,7 @@ export function studentSnapshot(source, student, date = C.today()) {
     survey: C.surveySnapshot(source,student.id),
     meeting: C.meetingSnapshot(source,student.id),
     square: C.praiseStudentBoard(source, student.id, date),
+    songs: C.songStudentBoard(source, student.id, date),
     economy: C.studentEconomySnapshot(source, student.id),
     avatar: C.avatarSnapshot(student),
     schoolName: source.settings[0]?.schoolName || '',
@@ -399,7 +401,7 @@ export function renderStudentShell() {
 function studentSquareView(data, student) {
   const nav = `<nav class="economy-subtabs square-subtabs" aria-label="광장 구역">${STUDENT_SQUARE_TABS.map(({key,label})=>btn(label,()=>{studentSquareTab=key;render();},studentSquareTab===key?'active':'',`aria-pressed="${studentSquareTab===key}" data-square-tab="${key}"`)).join('')}</nav>`;
   const scope = store.mode + ':' + store.classId;
-  const body = studentSquareTab === 'minutes' ? meetingView(data.meeting, studentMeetingAct, render, scope + ':minutes', 'minutes') : studentSquareTab === 'survey' ? `<div class="row">${btn('설문 새로고침',()=>studentEconomyAct('refresh'))}</div>${studentSurveyView(data.survey, student.id, submitStudentSurvey)}` : studentSquareTab === 'praise' ? studentPraiseView(data.square, student, studentPraiseAct, render) : meetingView(data.meeting, studentMeetingAct, render, scope + ':votes', 'votes');
+  const body = studentSquareTab === 'minutes' ? meetingView(data.meeting, studentMeetingAct, render, scope + ':minutes', 'minutes') : studentSquareTab === 'songs' ? studentSongView(data.songs, student, studentSongAct, render) : studentSquareTab === 'survey' ? `<div class="row">${btn('설문 새로고침',()=>studentEconomyAct('refresh'))}</div>${studentSurveyView(data.survey, student.id, submitStudentSurvey)}` : studentSquareTab === 'praise' ? studentPraiseView(data.square, student, studentPraiseAct, render) : meetingView(data.meeting, studentMeetingAct, render, scope + ':votes', 'votes');
   setTimeout(bindPraiseDraft, 0);
   return `<main class="student-square" data-square-section="${esc(studentSquareTab)}">${nav}<div class="student-square-body">${body}</div></main>`;
 }
@@ -845,6 +847,29 @@ async function studentPraiseAct(action,payload={}){
   render();
   toast(action==='praise'?'칭찬요청을 보냈어요. 선생님이 확인한 뒤 칭찬으로 남겨요.':'신고를 보냈어요. 선생님만 확인할 수 있어요.');
  }finally{studentPraiseSaving=false;}
+}
+let studentSongSaving=false;
+// 학생 화면의 노래 신청: 검색 결과에서 고른 곡을 하루 3곡까지 보낸다.
+async function studentSongAct(action,payload={}){
+ if(studentSongSaving)throw Error('처리 중입니다. 잠시 후 다시 시도하세요.');
+ const id=state.impersonatingStudentId||state.studentUser?.id,credentials=checkerCredentials,preview=!!state.impersonatingStudentId;
+ studentSongSaving=true;
+ try{
+  if(preview||['demo','local'].includes(store.mode)){
+   if(!preview){const raw=localStorage.getItem('startoday-demo-v1');if(raw)store.db=C.normalizeDB(JSON.parse(raw));const student=credentials&&localStudentMatch(credentials.identity),info=student&&studentPasswordInfo(student,store.db.settings[0]);if(student?.id!==id||!info||info.mustChangePassword||info.password!==credentials.password)throw Error('다시 로그인해 주세요.');}
+   await store.songAction(action,payload,id);
+   if(!preview&&credentials===checkerCredentials&&id===state.studentUser?.id)state.studentSnapshot=studentSnapshot(store.db,store.db.students.find(s=>s.id===id));
+  }else{
+   if(!credentials||!store.client)throw Error('다시 로그인해 주세요.');
+   const {data,error}=await store.client.rpc('startoday_student_song',{...studentRpcIdentity(credentials.identity),p_password:credentials.password,p_action:action,p_payload:payload});
+   if(credentials!==checkerCredentials||id!==state.studentUser?.id)throw Error('화면이 변경되었습니다.');
+   if(error)throw Error(C.songMessage(error));
+   if(!data?.snapshot?.student)throw Error('다시 로그인해 주세요.');
+   state.studentSnapshot=data.snapshot;store.signalChange('cloud',data.classId,data.revision);
+  }
+  render();
+  toast('노래를 신청했어요. 선생님이 확인한 뒤 들려줄 거예요.');
+ }catch(error){throw Error(C.songMessage(error));}finally{studentSongSaving=false;}
 }
 async function studentFinanceAct(action,payload={}) {
  if(studentEconomySaving)throw Error('처리 중입니다. 잠시 후 다시 시도하세요.');

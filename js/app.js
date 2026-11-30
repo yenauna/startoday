@@ -1,6 +1,6 @@
 import {noticesView} from './tabs/notices.js';
 import {syncMeetingRefresh} from './components/meeting-view.js';
-import {meetingsView} from './tabs/meetings.js';
+import {teacherSquareView, setTeacherSquareTab} from './tabs/square.js';
 import {financeSettleOps} from './finance.js';
 import {syncFinanceTimer} from './components/finance-view.js';
 import {incidentsView} from './tabs/incidents.js';
@@ -32,16 +32,29 @@ if (window.top !== window.self) {
   location.replace('about:blank');
 }
 // 일정·과제·루틴은 하나의 '일정' 탭으로 합쳤다. 옛 주소(#시간표·일정, #과제, #루틴)는 같은 탭으로 이어진다.
-const teacherTabs = ['대시보드', '기록', '사건', '일정', '경제', '알림장', '학급회의', '통계', '수업도구', '자리', '설정', '디자인'];
+const teacherTabs = ['대시보드', '기록', '사건', '일정', '경제', '알림장', '광장', '통계', '수업도구', '자리', '설정', '디자인'];
 const legacyTabAliases = {
   '시간표·일정': '일정',
   '과제': '일정',
-  '루틴': '일정'
+  '루틴': '일정',
+  // 광장으로 묶기 전 주소도 같은 구역으로 이어진다.
+  '학급회의': '광장',
+  '투표': '광장',
+  '회의록': '광장',
+  '설문': '광장'
+};
+// 옛 주소로 들어와도 그 구역이 바로 열리게 한다.
+const squareTabAliases = {
+  '학급회의': 'votes',
+  '투표': 'votes',
+  '회의록': 'minutes',
+  '설문': 'survey'
 };
 export function navigate(tab) {
   if (tab === '학생') tab = '통계';
   const manage = tab === '과제' || tab === '루틴' ? tab : '';
   const resolved = legacyTabAliases[tab] || tab;
+  if (squareTabAliases[tab]) setTeacherSquareTab(squareTabAliases[tab]);
   state.tab = teacherTabs.includes(resolved) ? resolved : '대시보드';
   state.scheduleManage = state.tab === '일정' ? manage : '';
   history.pushState(null, '', '#' + encodeURIComponent(manage || state.tab));
@@ -65,6 +78,7 @@ function readTabHash() {
   if (tab === '학생') tab = '통계';
   const manage = tab === '과제' || tab === '루틴' ? tab : '';
   const resolved = legacyTabAliases[tab] || tab;
+  if (squareTabAliases[tab]) setTeacherSquareTab(squareTabAliases[tab]);
   if (teacherTabs.includes(resolved)) {
     state.tab = resolved;
     if (resolved === '일정') state.scheduleManage = manage;
@@ -193,7 +207,7 @@ function renderTab() {
     '대시보드': dashboard,
     '기록': recordsView,
     '사건': incidentsView,
-    '학급회의': meetingsView,
+    '광장': teacherSquareView,
     '알림장': noticesView,
     '일정': calendarView,
     '통계': studentsView,

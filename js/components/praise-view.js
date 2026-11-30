@@ -1,4 +1,5 @@
 import * as C from '../core.js';
+import {render} from '../app.js';
 import {store} from '../shared/state.js';
 import {btn, esc, run} from '../shared/ui.js';
 import {modal, closeModal} from './modal.js';
@@ -91,10 +92,12 @@ export function bindPraiseDraft() {
   });
 }
 
-// ── 교사: 기록 탭 > 칭찬요청 · 신고 ────────────────────────────────────
+// ── 교사: 기록 탭 > 칭찬요청 · 신고, 광장 > 칭찬·신고 ─────────────────
+// 두 자리에서 같은 카드와 같은 처리를 쓰고, 다시 그리는 방법만 다르다.
 let reviewTab = 'praise',
   reviewOpenRecord = null,
-  reviewBusy = false;
+  reviewBusy = false,
+  reviewInline = false;
 export function praiseToolbarButton(recordOpener = null) {
   const count = C.praisePendingCount(store.db);
   return btn(`칭찬요청 · 신고${count ? `<span class="badge praise-count-badge" aria-label="처리할 ${count}건">${count}</span>` : ''}`, () => openPraiseReview('praise', recordOpener), 'praise-review-open', 'aria-label="칭찬요청과 신고 처리"');
@@ -104,24 +107,19 @@ async function reviewAct(action, payload) {
   reviewBusy = true;
   try {
     await store.praiseAction(action, payload);
-    praiseReviewModal(reviewTab);
+    if (reviewInline) render();else praiseReviewModal(reviewTab);
   } catch (error) {
     throw Error(C.praiseMessage(error));
   } finally {
     reviewBusy = false;
   }
 }
-export function openPraiseReview(tab = 'praise', recordOpener = null) {
-  if (recordOpener) reviewOpenRecord = recordOpener;
-  reviewTab = tab;
-  praiseReviewModal(tab);
-}export function praiseReviewModal(tab = reviewTab) {
-  reviewTab = tab;
-  const board = C.praiseTeacherBoard(store.db);
-  const studentLine = id => {
-    const student = store.db?.students.find(row => row.id === id);
-    return student ? `${student.deletedAt ? '(나간 학생) ' : ''}${student.no}. ${student.name}` : '알 수 없는 학생';
-  };
+function teacherStudentLine(id) {
+  const student = store.db?.students.find(row => row.id === id);
+  return student ? `${student.deletedAt ? '(나간 학생) ' : ''}${student.no}. ${student.name}` : '알 수 없는 학생';
+}
+function praiseCards() {
+  const studentLine = teacherStudentLine;
   const areaChips = row => `<div class="choice-chips record-area-chips" role="group" aria-label="분야">${C.areaNames(store.db, true).map(area => `<label class="choice-chip"><input type="checkbox" name="praise-area-${esc(row.id)}" value="${esc(area)}" ${row.areas.includes(area) ? 'checked' : ''}><span>${esc(area)}</span></label>`).join('')}</div>`;
   const requestCard = row => row.status === 'pending' ? `<article class="panel praise-request" data-praise-review="${esc(row.id)}"><div class="praise-review-head"><div><strong>${esc(studentLine(row.targetId))}</strong><div class="muted">신청 ${esc(studentLine(row.studentId))} · ${esc(C.formatDate(row.date))}</div></div><span class="badge">대기 중</span></div><p class="praise-review-label">분야</p>${areaChips(row)}<label>칭찬 문장<textarea data-praise-text-input="${esc(row.id)}" maxlength="${C.PRAISE_TEXT_LIMIT}">${esc(row.text)}</textarea></label><div class="row">${btn('승인', () => run(() => reviewAct('approve', {
     id: row.id,
@@ -146,12 +144,46 @@ export function openPraiseReview(tab = 'praise', recordOpener = null) {
       await store.praiseAction('report_check', {
         id: row.id
       });
-      praiseReviewModal('report');
+      if (reviewInline) render();else praiseReviewModal('report');
     });
   }), 'primary')}</div></article>` : `<article class="panel report-review is-done"><div class="praise-review-head"><div><strong>대상 ${esc(row.targetId ? studentLine(row.targetId) : '선택 안 함')}</strong><div class="muted">신고 ${esc(studentLine(row.studentId))} · ${esc(C.formatDate(row.date))}</div></div><span class="badge">확인 완료</span></div><p class="report-review-body">${esc(row.text)}</p></article>`;
+  return {
+    requestCard,
+    reportCard
+  };
+}
+function praiseReviewBody() {
+  const board = C.praiseTeacherBoard(store.db);
+  const {
+    requestCard,
+    reportCard
+  } = praiseCards();
+  return {
+    board,
+    html: `<p class="muted">${reviewTab === 'praise' ? '학생이 보낸 칭찬요청의 문장과 분야를 다듬어 승인하면 대상 학생의 칭찬 기록과 편지함에 바로 들어갑니다.' : '신고 내용은 선생님만 확인할 수 있습니다. 확인 완료로 표시하거나 기록으로 남겨 주세요.'}</p><div class="praise-review-list">${reviewTab === 'praise' ? board.requests.map(requestCard).join('') || '<p class="muted">대기 중인 칭찬요청이 없습니다.</p>' : board.reports.map(reportCard).join('') || '<p class="muted">접수된 신고가 없습니다.</p>'}</div>`
+  };
+}
+function praiseReviewTabs(onPick) {
+  const board = C.praiseTeacherBoard(store.db);
   const tabs = [['praise', `칭찬요청 ${board.pendingPraise}`], ['report', `신고 ${board.openReports}`]];
-  modal('칭찬요청 · 신고', `<nav class="economy-subtabs praise-review-tabs" aria-label="처리 종류">${tabs.map(([key, label]) => btn(label, () => {
+  return `<nav class="economy-subtabs praise-review-tabs" aria-label="처리 종류">${tabs.map(([key, label]) => btn(label, () => {
     reviewTab = key;
-    praiseReviewModal(key);
-  }, reviewTab === key ? 'active' : '', `aria-pressed="${reviewTab === key}"`)).join('')}</nav><p class="muted">${reviewTab === 'praise' ? '학생이 보낸 칭찬요청의 문장과 분야를 다듬어 승인하면 대상 학생의 칭찬 기록과 편지함에 바로 들어갑니다.' : '신고 내용은 선생님만 확인할 수 있습니다. 확인 완료로 표시하거나 기록으로 남겨 주세요.'}</p><div class="praise-review-list">${reviewTab === 'praise' ? board.requests.map(requestCard).join('') || '<p class="muted">대기 중인 칭찬요청이 없습니다.</p>' : board.reports.map(reportCard).join('') || '<p class="muted">접수된 신고가 없습니다.</p>'}</div>`);
+    onPick();
+  }, reviewTab === key ? 'active' : '', `aria-pressed="${reviewTab === key}"`)).join('')}</nav>`;
+}
+export function openPraiseReview(tab = 'praise', recordOpener = null) {
+  if (recordOpener) reviewOpenRecord = recordOpener;
+  reviewTab = tab;
+  praiseReviewModal(tab);
+}
+export function praiseReviewModal(tab = reviewTab) {
+  reviewInline = false;
+  reviewTab = tab;
+  modal('칭찬요청 · 신고', praiseReviewTabs(() => praiseReviewModal(reviewTab)) + praiseReviewBody().html);
+}
+// 광장 안에서는 창을 띄우지 않고 같은 카드·같은 동작을 그 자리에 그린다.
+export function teacherPraisePane(recordOpener = null) {
+  if (recordOpener) reviewOpenRecord = recordOpener;
+  reviewInline = true;
+  return `<section class="panel praise-teacher-pane" data-praise-pane="${esc(reviewTab)}"><div class="toolbar"><div><h2>칭찬·신고</h2><small>기록 탭의 처리 창과 같은 내용입니다. 승인하면 칭찬 기록이 바로 만들어집니다.</small></div><div class="row">${btn('처리 창으로 열기', () => openPraiseReview(reviewTab, reviewOpenRecord))}</div></div>${praiseReviewTabs(() => render())}${praiseReviewBody().html}</section>`;
 }
