@@ -109,16 +109,12 @@ test('카드 유리는 뒤 배경이 비치는 맑은 흰빛 리퀴드글래스�
   }
   // 표·설정처럼 읽기 전용 패널은 가독성을 위해 조금 더 불투명한 유리를 그대로 쓴다
   assert.match(css, /--nebula-reading-glass: linear-gradient\(145deg, #FFFFFFF0, #F4F9FFD9\)/);
-  // 미완료 카드: 회색기 없는 맑은 핑크 그라디언트, 불투명도 42~52%
-  const unfinished = css.match(/\.unfinished:not\(\.excluded\) \{\n([\s\S]*?)\n  \}/)[1];
-  assert.match(unfinished, /background: linear-gradient\(150deg, rgba\(255, 224, 238, \.52\) 0%, rgba\(255, 200, 220, \.42\) 58%, rgba\(255, 190, 214, \.46\) 100%\) !important;/);
-  const gradient = unfinished.match(/background: (linear-gradient\(150deg,[^;]*?\)) !important;/)[1];
-  const stops = [...gradient.matchAll(/rgba\((\d+), (\d+), (\d+), \.(\d+)\)/g)];
-  assert.equal(stops.length, 3);
-  for (const stop of stops) {
-    const [r, g, b] = [1, 2, 3].map(i => Number(stop[i]));
-    const alpha = Number('0.' + stop[4]);
-    assert.ok(r >= 250 && r > b && b > g, `${stop[0]} should be a clear pink, not a murky tint`);
-    assert.ok(alpha >= 0.42 && alpha <= 0.52, `${stop[0]} should let the background show through`);
-  }
+  const unfinished=css.match(/\.unfinished:not\(\.excluded\) \{\n([\s\S]*?)\n  \}/)[1];
+  assert.match(unfinished,/background: var\(--student-pending-glass\) !important/);
+  assert.match(unfinished,/border-color: var\(--student-pending-edge\)/);
+  assert.match(css,/--student-complete-glass: rgba\(255,255,255,\.84\)/);
+  const color=css.match(/--student-pending-glass: rgba\((\d+),(\d+),(\d+),([\d.]+)\)/);
+  assert(color);assert(Number(color[1])>Number(color[3])&&Number(color[3])>Number(color[2]));
+  assert(Number(color[4])>=.7&&Number(color[4])<1);
+
 });

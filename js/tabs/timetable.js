@@ -277,7 +277,9 @@ export function timetableEditor(d, p) {
 }
 export function bulkTimetable() {
   const template = settings().weeklyTemplate || {};
-  modal('주간 기본안 · 기간 일괄 배포', `<p class="muted">기본안을 저장한 뒤 선택 기간의 월~금 시간표에 배포합니다. 이미 입력된 시간표는 기본적으로 보존합니다.</p><div class="table-wrap"><table><thead><tr><th>교시</th>${['월', '화', '수', '목', '금'].map(x => `<th>${x}</th>`).join('')}</tr></thead><tbody>${[1, 2, 3, 4, 5, 6].map(p => `<tr><th>${p}</th>${[1, 2, 3, 4, 5].map(w => `<td><select name="slot-${w}-${p}" aria-label="${w}요일 ${p}교시">${opts([['', '없음'], ...[...C.subjectCatalog(db()).regular, ...C.subjectCatalog(db()).special].filter(subject => subject.enabled !== false).map(subject => subject.code)], template[`${w}-${p}`] || '')}</select></td>`).join('')}</tr>`).join('')}</tbody></table></div><div class="formgrid" style="margin-top:14px">${input('배포 시작일', 'from', state.date, 'date', 'required')}${input('배포 종료일', 'to', C.addDays(state.date, 30), 'date', 'required')}${checkbox('기존 시간표도 덮어쓰기', 'overwrite')}${checkbox('기본안만 저장 · 배포하지 않음', 'templateOnly')}</div>`, async f => {
+  const subjects=[...C.subjectCatalog(db()).regular,...C.subjectCatalog(db()).special].filter(subject=>subject.enabled!==false);
+  const days=['월','화','수','목','금'];
+  const dialog=modal('주간 기본안 · 기간 일괄 배포', `<p class="muted">칸을 눌러 과목 카드를 고르세요. 저장 전까지 실제 시간표는 바뀌지 않습니다.</p><div class="bulk-template-grid"><table><thead><tr><th>교시</th>${days.map(x=>`<th>${x}</th>`).join('')}</tr></thead><tbody>${[1,2,3,4,5,6].map(p=>`<tr><th>${p}</th>${[1,2,3,4,5].map(w=>{const key=`${w}-${p}`,code=template[key]||'';return `<td><input type="hidden" name="slot-${key}" value="${esc(code)}">${btn(esc(subjects.find(r=>r.code===code)?.label||code||'비움'),()=>pick(key),'bulk-template-cell',`data-template-slot="${key}" aria-label="${days[w-1]}요일 ${p}교시: ${esc(code||'비움')}" aria-expanded="false"`)}</td>`;}).join('')}</tr>`).join('')}</tbody></table></div><section id="bulk-subject-picker" class="bulk-subject-picker" aria-label="기본안 과목 선택" hidden></section><div class="formgrid bulk-template-range">${input('배포 시작일','from',state.date,'date','required')}${input('배포 종료일','to',C.addDays(state.date,30),'date','required')}${checkbox('기존 시간표도 덮어쓰기','overwrite')}${checkbox('기본안만 저장 · 배포하지 않음','templateOnly')}</div>`, async f => {
     const tmpl = {};
     for (const [k, v] of f) if (k.startsWith('slot-')) tmpl[k.slice(5)] = v;
     const ops = [up('settings', {
@@ -302,7 +304,7 @@ export function bulkTimetable() {
               date: d,
               period: p,
               subjectCode: code,
-              type: rule.defaultType,
+              type: rule?.defaultType || '일반',
               memo: '',
               locationOverride: null,
               teacherOverride: null,
@@ -320,6 +322,14 @@ export function bulkTimetable() {
     await commit(ops);
     closeModal();
   });
+  dialog.classList.add('bulk-template-modal');
+  let active='';
+  const hidePicker=()=>{const picker=document.querySelector('#bulk-subject-picker');if(picker)picker.hidden=true;dialog.querySelector(`[data-template-slot="${active}"]`)?.setAttribute('aria-expanded','false');};
+  const choose=code=>{const field=dialog.querySelector(`[name="slot-${active}"]`),cell=dialog.querySelector(`[data-template-slot="${active}"]`);if(!field||!cell)return;field.value=code;cell.textContent=subjects.find(r=>r.code===code)?.label||code||'비움';const [w,p]=active.split('-');cell.setAttribute('aria-label',`${days[Number(w)-1]}요일 ${p}교시: ${code||'비움'}`);hidePicker();cell.focus({preventScroll:true});};
+  function pick(key){hidePicker();active=key;const picker=document.querySelector('#bulk-subject-picker'),current=dialog.querySelector(`[name="slot-${key}"]`).value;picker.innerHTML=`<div class="row between"><strong>${days[Number(key[0])-1]}요일 ${key.split('-')[1]}교시</strong>${btn('닫기',()=>{hidePicker();dialog.querySelector(`[data-template-slot="${active}"]`)?.focus();})}</div><div class="subject-grid">${subjects.map(subject=>btn(esc(subject.code),()=>choose(subject.code),'subject-color subject-stripe subject-choice'+(subject.code===current?' selected':''),`aria-pressed="${subject.code===current}" style="${C.subjectColorStyle(subject)}" data-template-subject="${esc(subject.code)}" title="${esc(subject.code)}"`)).join('')}${btn('비우기',()=>choose(''),'template-clear')}</div>`;picker.hidden=false;dialog.querySelector(`[data-template-slot="${key}"]`)?.setAttribute('aria-expanded','true');picker.querySelector('button')?.focus({preventScroll:true});picker.scrollIntoView({block:'nearest'});}
+  const cancel=e=>{const picker=dialog.querySelector('#bulk-subject-picker');if(picker&&!picker.hidden){e.preventDefault();hidePicker();dialog.querySelector(`[data-template-slot="${active}"]`)?.focus({preventScroll:true});}};
+  dialog.addEventListener('cancel',cancel);
+  dialog.addEventListener('close',()=>{dialog.classList.remove('bulk-template-modal');dialog.removeEventListener('cancel',cancel);},{once:true});
 }
 export function hoursDialog(from, to) {
   if (typeof from !== 'string' || typeof to !== 'string') ({

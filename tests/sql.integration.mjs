@@ -413,3 +413,5 @@ await import('./notices.sql.mjs');
 await import('./jobs.sql.mjs');
 
 await import('./boot.sql.mjs');
+
+await import('./teacher-workflow.sql.mjs');

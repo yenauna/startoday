@@ -1,5 +1,5 @@
 export async function refreshTeacherRevision(store,{visible=true,online=true,isTeacher=true,editing=false,canApply=()=>true}={}){
- if(!visible||!online||!isTeacher||editing||!canApply()||store.mode!=='cloud'||!store.user?.id||!store.classId||!store.db||store.partial||store.busy||store.syncLoading||!store.client?.from)return false;
+ if(!visible||!online||!isTeacher||editing||!canApply()||store.mode!=='cloud'||!store.user?.id||!store.classId||!store.db||store.partial||store.archiveYear||store.busy||store.syncLoading||!store.client?.from)return false;
  const owner=store.user.id,classId=store.classId,epoch=store.loadEpoch;
  try{
   const {data,error}=await store.client.from('startoday_classes').select('revision').eq('id',classId).eq('owner_id',owner).maybeSingle();

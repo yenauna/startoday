@@ -27,3 +27,9 @@
 - `css/nebula.css`에 남은 `11px`·`--st-radius-pill` 같은 옛 둥글기는 `common.css` 토큰 규칙이 `!important`로 덮는다. 옛 값을 새 규칙의 근거로 삼지 않는다.
 - 교사 메뉴의 원본은 `js/shared/teacher-navigation.js`의 `TEACHER_MENU = ['대시보드','기록','일정','경제','광장','설정']` 하나다. `수업도구`는 상단 버튼으로만 열고 메뉴에 넣지 않는다. 임시 `디자인` 탭은 메뉴·라우팅에서 뺐고, 모르는 값(`디자인` 등)은 `대시보드`로 떨어진다. `js/tabs/design-preview.js`는 더 이상 import되지 않는 시안 코드이므로 다시 메뉴에 연결하지 않는다.
 - 검증: `node tests/eight-width-responsive.browser.mjs`가 `tests/control-audit.js`로 8개 폭에서 원형 버튼(정사각·`border-radius:50%`)과 그 밖의 버튼(`10px`)을 검사하고, `tests/compact-controls.test.js`가 기호 버튼의 이름·분류와 일반 문구 오인 방지를 검사한다.
+
+## 학생 카드 상태 색상
+
+- 대시보드 일반·간단히(`.compact`)와 교실화면 모두 완료 학생 카드는 무색의 깨끗한 흰 반투명 유리로 유지한다. 완료 알약 배지나 체크 아이콘을 추가하지 않는다.
+- 미완료(`.unfinished:not(.excluded)`)는 맑은 파스텔 핑크/피치 유리 바탕과 대비되는 테두리로만 완료와 구분한다. 간단히 모드의 기본 배경이 상태 색을 덮지 않게 한다. 선택·출결 제외 상태의 의미와 선택 포커스는 보존한다.
+- 상태 색의 원본은 `css/nebula.css`의 `--student-complete-glass`, `--student-pending-glass`, `--student-pending-edge`이며, 카드 배경·테두리 외 상태 배지를 새로 만들지 않는다.
