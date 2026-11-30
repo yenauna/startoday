@@ -66,12 +66,12 @@ try{
    await page.evaluate(async()=>(await import('/js/app.js')).navigate('대시보드'));await page.waitForTimeout(80);
    const glass=await page.evaluate(id=>{const card=document.querySelector(`.student[data-student-id="${id}"]`);if(!card)return null;const s=getComputedStyle(card);return {unfinished:card.classList.contains('unfinished'),bg:s.backgroundColor,border:s.borderColor,img:s.backgroundImage};},sid);
    assert(glass,`${width}px: roster card missing after leaving student view`);
-   if(glass.unfinished){assert.equal(glass.bg,'rgba(255, 166, 194, 0.48)');assert.equal(glass.border,'rgba(191, 81, 116, 0.72)');assert.equal(glass.img,'none');}
+   if(glass.unfinished){assert.equal(glass.bg,'rgba(0, 0, 0, 0)');assert.equal(glass.border,'rgba(255, 255, 255, 0.9)');assert.match(glass.img,/^linear-gradient\(150deg/);}
   }
   await page.evaluate(async()=>(await import('/js/tabs/classroom.js')).classroom());
   await state('classroom');
   assert.deepEqual(errors,[],`${width}px page errors`);
   await page.close();
  }
- console.log('PASS: 320/360/375/412/414/768(iPad portrait)/1024(iPad landscape)/1280/1440/1920 teacher tabs, settings titles, student home/economy/survey/avatar and classroom have no horizontal scroll, no controls outside the viewport, readable student cards and top bar; 768/1024 unfinished cards stay cool pink glass');
+ console.log('PASS: 320/360/375/412/414/768(iPad portrait)/1024(iPad landscape)/1280/1440/1920 teacher tabs, settings titles, student home/economy/survey/avatar and classroom have no horizontal scroll, no controls outside the viewport, readable student cards and top bar; 768/1024 unfinished cards stay clear pink glass');
 }finally{await browser?.close();await new Promise(r=>server.close(r));}

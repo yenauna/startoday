@@ -112,11 +112,19 @@ test('카드 유리는 뒤 배경이 비치는 맑은 흰빛 리퀴드글래스�
   const unfinished=css.match(/\.unfinished:not\(\.excluded\) \{\n([\s\S]*?)\n  \}/)[1];
   assert.match(unfinished,/background: var\(--student-pending-glass\) !important/);
   assert.match(unfinished,/border-color: var\(--student-pending-edge\)/);
-  assert.match(css,/--student-complete-glass: rgba\(255,255,255,\.50\)/);
-  const color=css.match(/--student-pending-glass: rgba\((\d+),(\d+),(\d+),([\d.]+)\)/);
-  assert(color);assert(Number(color[1])>Number(color[3])&&Number(color[3])>Number(color[2]));
-  assert(Number(color[4])>=.44&&Number(color[4])<=.52);
-  assert.match(unfinished,/var\(--student-pending-glow\)/);
+  // 완료 카드는 단색이 아니라 --nebula-glass 그라데이션 유리를 그대로 쓴다
+  assert.match(css,/--student-complete-glass: var\(--nebula-glass\)/);
+  const completeRule=css.match(/\.student\[data-student-id\]:not\(\.unfinished\):not\(\.excluded\),[\s\S]*?\n  \}/)[0];
+  assert.match(completeRule,/border-color: var\(--nebula-edge\)/);
+  // 미완료 카드도 단색이 아니라 맑은 핑크 유리 그라데이션(스톱마다 36~56% 투명도)
+  const pink=css.match(/--student-pending-glass: linear-gradient\(150deg, ([^;]*)\);/);
+  assert(pink);
+  const stops=[...pink[1].matchAll(/rgba\((\d+), (\d+), (\d+), \.(\d+)\)/g)].map(m=>({r:Number(m[1]),g:Number(m[2]),b:Number(m[3]),a:Number('0.'+m[4])}));
+  assert.equal(stops.length,3);
+  for(const stop of stops){assert(stop.r>stop.b&&stop.b>stop.g,'pink tint');assert(stop.a>=.36&&stop.a<=.56,String(stop.a));}
+  // 테두리는 진한 자줏빛 대신 맑은 흰 유리 테두리이고, 핑크 글로우는 더 쓰지 않는다
+  assert.match(css,/--student-pending-edge: rgba\(255, 255, 255, \.90\)/);
+  assert.doesNotMatch(css,/--student-pending-glow/);
 
 });
 
