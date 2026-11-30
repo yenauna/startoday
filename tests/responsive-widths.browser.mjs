@@ -66,7 +66,7 @@ try{
    await page.evaluate(async()=>(await import('/js/app.js')).navigate('대시보드'));await page.waitForTimeout(80);
    const glass=await page.evaluate(id=>{const card=document.querySelector(`.student[data-student-id="${id}"]`);if(!card)return null;const s=getComputedStyle(card);return {unfinished:card.classList.contains('unfinished'),bg:s.backgroundColor,border:s.borderColor,img:s.backgroundImage};},sid);
    assert(glass,`${width}px: roster card missing after leaving student view`);
-   if(glass.unfinished){assert.equal(glass.bg,'rgba(255, 203, 213, 0.76)');assert.equal(glass.border,'rgba(199, 103, 123, 0.7)');assert.equal(glass.img,'none');}
+   if(glass.unfinished){assert.equal(glass.bg,'rgba(255, 166, 194, 0.48)');assert.equal(glass.border,'rgba(191, 81, 116, 0.72)');assert.equal(glass.img,'none');}
   }
   await page.evaluate(async()=>(await import('/js/tabs/classroom.js')).classroom());
   await state('classroom');
