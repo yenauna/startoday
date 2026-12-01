@@ -1631,6 +1631,17 @@ button.subject-color.subject-stripe:focus-visible { outline:2px solid var(--subj
 
 [data-survey-peer]{cursor:grab}.survey-peer-list .is-dragging,.survey-board .is-dragging{position:relative;z-index:10;pointer-events:auto;cursor:grabbing;box-shadow:0 6px 16px #304a3680}.survey-board .is-dragging{position:absolute}
 
+/* 두 학생이 함께 나온 기록: 마음 지도 짝 카드와 기록 탭 통계가 같은 블록을 쓴다. */
+.pair-records{margin-top:10px;padding-top:8px;border-top:1px solid var(--line);min-width:0}
+.pair-records-heading{font-size:13px;margin:0 0 6px}
+.pair-records-list{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.pair-records-item{font-size:12px;line-height:1.5;min-width:0;overflow-wrap:anywhere;color:var(--st-text)}
+.pair-records-item time{margin-right:6px;color:#667085}
+.pair-records-kind{margin-right:6px;color:#4a5578}
+.pair-records-more{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.pair-record-timeline{display:grid;gap:8px;min-width:0}
+.pair-record-timeline-item{margin:0}
+
 /* Shared semantic states: selection and unfinished work use one palette. */
 .tabs button.active,.statistics-sort button[aria-pressed=true],.statistics-subtabs .primary,.survey-rounds .primary,.quick-areas .area-chip.selected,.selected-students button,.routine-day.selected,.free-seats .seat-cell.selected,.assignment-calendar .assignment-day.selected-day,.student-calendar-day.selected,.student-home-village .student-calendar-day.selected,.period-card.selected,.village-shop .village-categories button.is-selected,.economy-student-gift-grid .is-selected,.survey-board .survey-board-chip.is-selected,.economy-assets .economy-view-switch button[aria-pressed=true],.student-home-topbar .economy-subtabs button.active,.settings-sidebar button.active{
  background:var(--st-selected-bg);color:var(--st-selected-text);border-color:var(--st-selected-border);outline-color:var(--st-selected-border)

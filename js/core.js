@@ -900,6 +900,32 @@ export function recordLabel(record) {
   }[record.kind] || record.kind;
 }
 
+// 두 학생이 함께 나온 기록 (탭에 종속되지 않는 읽기 전용 계산).
+// 기록은 이미 studentIds[]로 여러 학생을 담으므로, 두 id가 모두 들어 있는 기록이 곧
+// '두 학생이 함께 나온 기록'이다. 다만 반 전체에 한 번에 남긴 기록은 한 짝의 이야기가
+// 아니어서 빼야 한다. 판정은 그 기록 자체의 studentIds만 보고 정한다(입력 방식 추정 없음):
+//  · 한 기록에 6명 이상이면 학급 일괄로 본다.
+//  · 활성 반 인원의 절반 이상이면서 4명 이상이면 학급 일괄로 본다(최소 4명 규칙은
+//    5~6명짜리 작은 반에서 짝 기록을 통째로 잃지 않게 하는 안전선이다).
+//  · 나간 학생은 반 인원에 넣지 않는다.
+export const PAIR_RECORD_BULK_MIN = 4;
+export function isClassBulkRecord(database, record) {
+  const count = new Set(record?.studentIds || []).size;
+  if (count <= 1) return false;
+  const roster = activeStudents(database).length;
+  return count > 5 || roster >= PAIR_RECORD_BULK_MIN * 2 && count >= PAIR_RECORD_BULK_MIN && count >= roster / 2;
+}
+export function pairedRecords(database, a, b, {limit = null} = {}) {
+  if (!a || !b || a === b) return [];
+  const list = (database?.records || []).filter(r => !r.deletedAt && Array.isArray(r.studentIds) && r.studentIds.includes(a) && r.studentIds.includes(b) && !isClassBulkRecord(database, r)).sort((x, y) => String(y.date || '').localeCompare(String(x.date || '')) || String(y.createdAt || '').localeCompare(String(x.createdAt || '')) || String(x.id || '').localeCompare(String(y.id || '')));
+  return limit == null ? list : list.slice(0, Math.max(0, limit));
+}
+// 카드 한 줄에 넣을 내용 앞부분. 줄바꿈·연속 공백은 한 칸으로 접고 max자에서 자른다.
+export function pairRecordExcerpt(text, max = 40) {
+  const clean = String(text ?? '').replace(/\s+/g, ' ').trim();
+  return clean.length > max ? clean.slice(0, Math.max(0, max - 1)) + '…' : clean;
+}
+
 // Academic dates are derived from settings; manual events remain independent.
 export function calendarEvents(db) {
   const schedule = db.settings.find(s => s.id === 'main')?.academicCalendar || {};
@@ -2245,6 +2271,17 @@ export function surveyAnalysis(database,surveyId,previousId=null){
   const preferred=[...received].filter(s=>s.received).sort((a,b)=>b.positive-a.positive||b.average-a.average||tie(a,b)).slice(0,5);
   const nonpreferred=[...received].filter(s=>s.received).sort((a,b)=>b.uncomfortable-a.uncomfortable||a.averageY-b.averageY||tie(a,b)).slice(0,5);
   return {pairs,attention,changes,received,preferred,nonpreferred,submitted:rows.map(r=>r.studentId),missing:roster.filter(s=>!rows.some(r=>r.studentId===s.id))};
+}
+
+// 마음 지도 짝 신호를 화면(탭)과 떼어 낸 입구. surveyAnalysis는 이미 database와 회차 id만
+// 받는 순수 함수라 탭에 종속되지 않는다. 여기서는 어느 회차를 읽을지만 정한다:
+// surveyId가 없으면 최신 회차, 회차가 하나도 없으면 빈 결과.
+export function surveyPairSignals(database, surveyId = null) {
+ const rounds = [...(database?.surveys || [])].sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
+ const survey = rounds.find(s => s.id === surveyId) || rounds[0] || null;
+ if (!survey) return {survey: null, pairs: [], submitted: [], missing: []};
+ const report = surveyAnalysis(database, survey.id);
+ return {survey, pairs: report.pairs, submitted: report.submitted, missing: report.missing};
 }
 
 export function studentTodayProgress(snapshot){
