@@ -26,8 +26,11 @@ function praiseTargetOptions(board) {
 function reportTargetOptions(board) {
   return `<option value="" ${praiseDraft.target ? '' : 'selected'}>선택 안 함</option>${board.classmates.map(student => `<option value="${esc(student.id)}" ${praiseDraft.target === student.id ? 'selected' : ''}>${esc(student.no)}. ${esc(student.name)}${student.self ? ' (나)' : ''}</option>`).join('')}`;
 }
-function praiseAreaChips(board) {
-  return `<div class="choice-chips student-praise-areas" role="group" aria-label="분야">${board.areas.map(area => `<label class="choice-chip"><input type="checkbox" name="praiseAreas" value="${esc(area)}" ${praiseDraft.areas.includes(area) ? 'checked' : ''}><span>${esc(area)}</span></label>`).join('')}</div>`;
+// 학생 칭찬요청은 분야를 고르지 않는다. 알바 활동으로 한 일만 체크 한 번으로 표시하고,
+// 나머지는 선생님이 승인할 때 분야를 정한다(체크하면 areas ['알바'], 아니면 빈 배열).
+const PRAISE_JOB_AREA = '알바';
+function praiseJobChip() {
+  return `<div class="choice-chips student-praise-areas" role="group" aria-label="분야"><label class="choice-chip student-praise-job"><input type="checkbox" name="praiseAreas" value="${esc(PRAISE_JOB_AREA)}" ${praiseDraft.areas.includes(PRAISE_JOB_AREA) ? 'checked' : ''}><span>알바 활동이라면 체크해 주세요</span></label></div>`;
 }
 export function studentPraiseView(board, student, act, rerender) {
   if (!board) return '<section class="student-card"><h2>칭찬·신고</h2><p class="muted">정보를 불러오지 못했어요. 새로고침한 뒤 선생님께 알려 주세요.</p></section>';
@@ -66,7 +69,7 @@ export function studentPraiseView(board, student, act, rerender) {
     };
     rerender();
   };
-  const praiseForm = board.canSend ? `<div class="student-praise-form"><p class="student-praise-notice">${esc(C.PRAISE_NOTICE)}</p><label>대상 학생<select data-praise-target>${praiseTargetOptions(board)}</select></label><div class="student-praise-field"><span class="student-praise-label">분야</span>${praiseAreaChips(board)}</div><label>내용<textarea data-praise-text maxlength="${C.PRAISE_TEXT_LIMIT}" placeholder="예: 체육 시간에 넘어진 친구를 도와주었어요.">${esc(praiseDraft.text)}</textarea></label><div class="row">${btn('칭찬요청 보내기', () => run(() => submit('praise')), 'primary student-praise-submit')}</div></div>` : '<p class="student-praise-notice is-locked">오늘은 이미 칭찬요청을 보냈어요. 내일 다시 보낼 수 있어요.</p>';
+  const praiseForm = board.canSend ? `<div class="student-praise-form"><p class="student-praise-notice">${esc(C.PRAISE_NOTICE)}</p><label>대상 학생<select data-praise-target>${praiseTargetOptions(board)}</select></label><div class="student-praise-field"><span class="student-praise-label">분야</span>${praiseJobChip()}</div><label>내용<textarea data-praise-text maxlength="${C.PRAISE_TEXT_LIMIT}" placeholder="예: 체육 시간에 넘어진 친구를 도와주었어요.">${esc(praiseDraft.text)}</textarea></label><div class="row">${btn('칭찬요청 보내기', () => run(() => submit('praise')), 'primary student-praise-submit')}</div></div>` : '<p class="student-praise-notice is-locked">오늘은 이미 칭찬요청을 보냈어요. 내일 다시 보낼 수 있어요.</p>';
   const reportForm = `<div class="student-praise-form"><p class="student-praise-notice">${esc(C.REPORT_NOTICE)}</p><label>대상 학생 (선택)<select data-praise-target>${reportTargetOptions(board)}</select></label><label>내용<textarea data-praise-text maxlength="${C.PRAISE_TEXT_LIMIT}" placeholder="예: 쉬는 시간에 친구가 놀림을 받아 속상해 보여요.">${esc(praiseDraft.text)}</textarea></label><div class="row">${btn('신고 보내기', () => run(() => submit('report')), 'primary student-praise-submit')}</div></div>`;
   const requestCards = board.requests.map(row => `<article class="student-praise-entry" data-praise-request="${esc(row.id)}"><div class="student-praise-entry-head"><strong>${esc(praisedName(board, row.targetId))}</strong><span class="badge">${esc(C.PRAISE_STATUS[row.status] || row.status)}</span><small>${esc(C.formatDate(row.date))}</small></div><div class="record-content-line">${row.areas.map(area => `<span class="badge">${esc(area)}</span>`).join('')}<span class="body">${esc(row.text)}</span></div></article>`).join('') || '<p class="student-empty">보낸 칭찬요청이 아직 없어요.</p>';
   const reportCards = board.reports.map(row => `<article class="student-praise-entry" data-student-report="${esc(row.id)}"><div class="student-praise-entry-head"><strong>${esc(praisedName(board, row.targetId))}</strong><span class="badge">${esc(C.REPORT_STATUS[row.status] || row.status)}</span><small>${esc(C.formatDate(row.date))}</small></div><p class="student-praise-body">${esc(row.text)}</p></article>`).join('') || '<p class="student-empty">보낸 신고가 아직 없어요.</p>';

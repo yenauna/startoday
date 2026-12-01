@@ -62,16 +62,22 @@ test('대상·분야·내용을 검증하고 지운 학생에게는 보낼 수 �
     areas: ['관계'],
     text: '내용'
   }), /대상을 우리 반/);
-  assert.throws(() => act(d, 's1', 'praise', {
+  // 분야를 고르지 않은 칭찬요청(알바 체크 없음)은 빈 분야로 보내고, 교사가 승인할 때 분야를 정한다.
+  assert.deepEqual(act(d, 's1', 'praise', {
     targetId: 's1',
     areas: [],
-    text: '내용'
-  }), /분야를 1개 이상/);
-  assert.throws(() => act(d, 's1', 'praise', {
+    text: '분야 없이 보낸 칭찬'
+  }).praise_requests[0].areas, []);
+  assert.deepEqual(act(d, 's1', 'praise', {
     targetId: 's1',
     areas: ['없는분야'],
-    text: '내용'
-  }), /분야를 1개 이상/);
+    text: '없는 분야만 고른 칭찬'
+  }).praise_requests[0].areas, []);
+  assert.deepEqual(act(d, 's1', 'praise', {
+    targetId: 's1',
+    areas: ['알바'],
+    text: '알바 활동을 했어요'
+  }).praise_requests[0].areas, ['알바']);
   assert.throws(() => act(d, 's1', 'praise', {
     targetId: 's1',
     areas: ['관계'],
@@ -104,6 +110,24 @@ test('신고는 대상 없이도 접수되고 교사 확인 전에는 접수됨�
   assert.equal(d.student_reports[0].status, 'received');
   assert.equal(C.praiseStudentBoard(d, 's1', day).reports[0].status, 'received');
   assert.equal(C.praiseTeacherBoard(d).openReports, 1);
+});
+test('분야 없이 보낸 칭찬요청은 교사가 분야를 1개 이상 골라야 승인되고, 승인 뒤 요청·기록에 그 분야가 남는다', () => {
+  let d = act(fixture(), 's1', 'praise', {
+    targetId: 's2',
+    areas: [],
+    text: '알바 체크 없이 보낸 칭찬'
+  });
+  const id = d.praise_requests[0].id;
+  assert.deepEqual(d.praise_requests[0].areas, []);
+  assert.throws(() => review(d, 'approve', {
+    id
+  }), /분야를 1개 이상/);
+  d = review(d, 'approve', {
+    id,
+    areas: ['알바']
+  });
+  assert.deepEqual(d.records[0].areas, ['알바']);
+  assert.deepEqual(d.praise_requests[0].areas, ['알바']);
 });
 test('교사가 승인하면 수정한 문장·분야로 일반 칭찬 기록이 생기고 요청은 승인됨이 된다', () => {
   let d = send(fixture(), 's1', 's2', ['관계'], '처음 문장');

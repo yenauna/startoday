@@ -39,7 +39,7 @@ try{
  assert(!JSON.stringify(result.snapshot).includes('PRAISE001'));
  await assert.rejects(student(1,'praise',{targetId:'s1',areas:['관계'],text:'본인에게 한 번 더'}),/PRAISE_ALREADY_TODAY/);
  await assert.rejects(student(1,'praise',{targetId:'s3',areas:['관계'],text:'친구에게 한 번 더'}),/PRAISE_ALREADY_TODAY/);
- await assert.rejects(student(2,'praise',{targetId:'s3',areas:[],text:'분야 없음'}),/PRAISE_INVALID_AREAS/);
+ await assert.rejects(student(2,'praise',{targetId:'nope',areas:[],text:'없는 학생'}),/PRAISE_INVALID_TARGET/);
  await assert.rejects(student(2,'praise',{targetId:'nope',areas:['관계'],text:'없는 학생'}),/PRAISE_INVALID_TARGET/);
  await assert.rejects(student(2,'praise',{targetId:'s1',areas:['관계'],text:'   '}),/PRAISE_INVALID_TEXT/);
  await assert.rejects(student(2,'praise',{targetId:'s1',areas:['관계'],text:'ㄱ'.repeat(1001)}),/PRAISE_INVALID_TEXT/);
@@ -113,5 +113,14 @@ try{
  const preview=await teacher('refresh',{},'s1');
  assert.equal(preview.data.praiseCenter.requests.length,3);
  await assert.rejects(teacher('report_check',{id:reportId},'s1'),/PRAISE_FORBIDDEN/);
+ // 학생 칭찬요청은 분야를 비워도 보낼 수 있고(알바 체크는 선택 사항), 교사 승인은 분야가 1개 이상이어야 한다.
+ await as('anon');
+ result=await student(2,'praise',{targetId:'s1',areas:[],text:'분야 없이 보낸 칭찬'});
+ assert.deepEqual(result.snapshot.square.requests[0].areas,[]);
+ const noAreaRequest=result.snapshot.square.requests[0].id;
+ await as('authenticated',owner);
+ await assert.rejects(teacher('approve',{id:noAreaRequest}),/PRAISE_INVALID_AREAS/);
+ result=await teacher('approve',{id:noAreaRequest,areas:['알바']});
+ assert.deepEqual(result.data.praiseCenter.requests.find(r=>r.id===noAreaRequest).areas,['알바']);
  console.log('PASS 칭찬·신고: 하루 1건 제한(본인·친구 합산), 학생 인증·자기 글만 노출, 입력 검증, 교사 승인 기록 생성/상태·분야 반영, 반려·확인 완료, 원자료 테이블 차단, 학급 격리, 스키마 재실행 보존');
 }finally{await pg.close();}

@@ -29,11 +29,15 @@ export function praiseText(value) {
   if (text.length > PRAISE_TEXT_LIMIT) throw Error(`내용은 ${PRAISE_TEXT_LIMIT}자 이내로 적어 주세요.`);
   return text;
 }
-export function praiseAreas(database, values) {
-  if (!Array.isArray(values)) throw Error('분야를 1개 이상 선택해 주세요.');
+// 학생 칭찬요청은 분야 없이(빈 배열) 보낼 수 있고, 교사 승인 기록은 분야가 1개 이상이어야 한다.
+export function praiseAreas(database, values, {allowEmpty = false} = {}) {
+  if (!Array.isArray(values)) {
+    if (allowEmpty) return [];
+    throw Error('분야를 1개 이상 선택해 주세요.');
+  }
   const allowed = C.areaNames(database),
     picked = [...new Set(values.map(value => C.areaName(String(value ?? '').trim())).filter(value => allowed.includes(value)))];
-  if (!picked.length) throw Error('분야를 1개 이상 선택해 주세요.');
+  if (!picked.length && !allowEmpty) throw Error('분야를 1개 이상 선택해 주세요.');
   return picked;
 }
 // 도배 방지: 신청한 학생 기준 한국 시간 오늘 하루 칭찬요청은 1건뿐이다(본인·친구 대상 합산).
@@ -127,7 +131,7 @@ export function praiseOps(database, studentId, action, payload = {}, stamp = C.n
         id,
         studentId,
         targetId: target.id,
-        areas: praiseAreas(database, payload.areas),
+        areas: praiseAreas(database, payload.areas, {allowEmpty: true}),
         text: praiseText(payload.text),
         status: 'pending',
         date,

@@ -9,6 +9,7 @@ import { state, store } from '../shared/state.js';
 import { $, bindLater, btn, checkbox, empty, esc, hashPin, input, localTime, run, saveFile, select, textarea, toast } from '../shared/ui.js';
 import { studentDetail, studentEditor } from './students.js';
 import { schoolPickerFields, bindSchoolPicker } from '../components/school-picker.js';
+import { pcPreviewActive, togglePcPreview } from '../components/viewport-preview.js';
 import { koreanPasswordField, bindKoreanPasswordFields } from '../components/korean-password.js';
 import { validateKoreanPassword } from '../shared/student-auth.js';
 const settingsCategories = ['기본 정보', '교실화면', '학사일정', '과목·전담', '분야 종류', '칭호 관리', '학생 명단', '데이터 백업'];
@@ -18,7 +19,7 @@ export function settingsView() {
   const st = settings(),
     bytes = new Blob([JSON.stringify(db())]).size;
   const calendar = st.academicCalendar || {};
-  return `<div class="toolbar"><div><h2>설정</h2><small>학급과 기록 방식을 선생님께 맞추세요 · 체크·고르기 항목은 바꾸는 즉시 저장되고, 입력 칸은 [설정 저장]으로 저장합니다.</small></div></div><div id="settings-layout" class="settings-layout"><nav class="settings-sidebar" aria-label="설정 카테고리">${settingsCategories.map(category => btn(esc(category), () => {
+  return `<div class="toolbar"><div><h2>설정</h2><small>학급과 기록 방식을 선생님께 맞추세요 · 체크·고르기 항목은 바꾸는 즉시 저장되고, 입력 칸은 [설정 저장]으로 저장합니다.</small></div></div>${appAccountBar()}<div id="settings-layout" class="settings-layout"><nav class="settings-sidebar" aria-label="설정 카테고리">${settingsCategories.map(category => btn(esc(category), () => {
     settingsCategory = category;
     applySettingsCategory();
   }, settingsCategory === category ? 'active' : '', `data-settings-tab="${esc(category)}" aria-pressed="${settingsCategory === category}"`)).join('')}</nav><div class="settings-content"><form id="settings-form" novalidate><section class="panel" data-settings-category="기본 정보"><h3>기본 정보</h3><div class="formgrid">${input('학급 이름', 'className', st.className, 'text', 'required')}${input('학년도', 'academicYear', st.academicYear, 'number', 'min="2020" max="2100" required')}${schoolPickerFields(st.schoolName || '', st.schoolCode || '')}${input('학년', 'grade', st.grade || '', 'number', 'min="1" max="6" required')}${input('반', 'classGroup', st.classGroup || '', 'text', 'required maxlength="40"')}</div></section><section class="panel" data-settings-category="교실화면" hidden><h3>교실화면</h3><div class="formgrid">${select('교실화면에 보이는 이름 형식', 'nameDisplayMode', [['real', '번호와 이름'], ['number', '번호만'], ['masked', '이름 가림'], ['alias', '별명']], st.nameDisplayMode)}${checkbox('학생 별 개수 표시', 'classroomShowScores', !!st.classroomShowScores)}${input('화면 해제 비밀번호 · 변경할 때만 입력', 'classroomPin', '', 'password', 'minlength="4" autocomplete="new-password"')}</div></section><section class="panel" data-settings-category="기본 정보"><h3>학생 화면</h3>${select('칭찬 편지함 노출 기간', 'studentPraisePeriod', [['all', '전체 다 보이기'], ['30d', '최근 한 달치만'], ['7d', '최근 일주일만'], ['month', '이번 달만'], ['recent3', '최근 3개만']], st.studentPraisePeriod || 'all')}</section><section class="panel" data-settings-category="기본 정보"><h3>보고서</h3><div class="formgrid">${input('보고서 제목', 'reportHeader', st.reportHeader)}${select('기본 출력 방식', 'reportPrintMode', [['color', '컬러'], ['mono', '흑백']], st.reportPrintMode || 'color')}</div></section><section class="panel" data-settings-category="학사일정" hidden><h3>학사일정</h3><div class="formgrid">${select('점심시간 위치', 'lunchAfterPeriod', [[3, '3교시 후'], [4, '4교시 후'], [5, '5교시 후']], C.lunchPosition(st))}${Array.from({
@@ -47,6 +48,20 @@ export function settingsView() {
     // 체크·고르기 항목은 과목 '사용' 체크와 같은 규칙으로 바꾸는 즉시 저장한다.
     if (e.target.matches('input[type=checkbox],select[name]')) queueSettingsAutoSave();
   })}${areasSettings()}${titleSettings()}${bindLater('backup-input', 'change', e => importBackup(e.target.files[0]))}</div></div>${bindSettingsCategory()}${bindSchoolSettings()}`;
+}
+// 화면·계정 동작(PC 화면 점검, 로그아웃)은 설정 탭 맨 위 한 줄에 모아 둔다.
+// 모바일은 하단 탭 바, 넓은 화면은 설정 탭 어느 쪽에서도 같은 자리에서 찾을 수 있다.
+function appAccountBar() {
+  const active = pcPreviewActive();
+  return `<div class="settings-app-bar" role="group" aria-label="화면·계정"><span class="settings-app-label">화면·계정</span><div class="row settings-app-actions">${btn('pc화면', () => {
+    togglePcPreview();
+    render();
+  }, 'pc-viewport-toggle' + (active ? ' is-active' : ''), `aria-pressed="${active}" title="${active ? '모바일 화면으로 복귀' : 'PC 화면 점검'}"`)}${btn('로그아웃', async () => {
+    await store.logout();
+    state.selected = [];
+    state.quickComposerOpen = false;
+    render();
+  })}</div></div>`;
 }
 export function rosterPaste() {
   modal('명단 붙여넣기', `${textarea('번호 이름 · 탭/쉼표/공백 구분 모두 인식', 'roster', '')}<p class="muted">예: 1 김민준<br>51 이서연<br>이름만 붙이면 다음 번호부터 제안합니다.</p>`, async f => {
