@@ -51,16 +51,47 @@ function saveToolLayout(w) {
   }
 }
 function setToolDrawer(collapsed) {
+  closeToolSettings();
   toolRoot.classList.toggle('tools-drawer-collapsed',collapsed);
   toolRoot.querySelector('.tools-top-bar').inert=collapsed;
   toolRoot.querySelector('.tools-reveal').hidden=!collapsed;
   toolRoot.querySelector('.tools-drawer-toggle').setAttribute('aria-expanded',String(!collapsed));
+}
+// 도구 바 설정(도구 바 위치·앱 설치)은 톱니바퀴를 눌렀을 때만 연다. 메뉴는 막대 밖(보드)에 붙여
+// 막대의 가로 스크롤에 잘리지 않게 하고, 톱니바퀴 위치에 맞춰 보드 안쪽으로 밀어 넣는다.
+function closeToolSettings(){
+  const menu=toolRoot?.querySelector('.tools-settings-menu'),toggle=toolRoot?.querySelector('.tools-settings-toggle');
+  if(!menu||menu.hidden)return;
+  menu.hidden=true;
+  toggle?.setAttribute('aria-expanded','false');
+}
+function openToolSettings(){
+  const menu=toolRoot?.querySelector('.tools-settings-menu'),toggle=toolRoot?.querySelector('.tools-settings-toggle');
+  if(!menu||!toggle)return;
+  menu.hidden=false;
+  toggle.setAttribute('aria-expanded','true');
+  const board=toolRoot.getBoundingClientRect(),spot=toggle.getBoundingClientRect(),bar=toolRoot.querySelector('.tools-top-bar').getBoundingClientRect(),dock=toolRoot.dataset.dock||'top';
+  menu.style.left='0px';menu.style.top='0px';
+  const width=menu.offsetWidth,height=menu.offsetHeight,pad=8;
+  let left=Math.round(spot.left-board.left),top=Math.round(Math.max(spot.bottom,bar.bottom)-board.top+6);
+  if(dock==='left'||dock==='right'){left=Math.round(dock==='right'?spot.left-board.left-width-6:spot.right-board.left+6);top=Math.round(spot.top-board.top);}
+  if(dock==='bottom')top=Math.round(Math.min(spot.top,bar.top)-board.top-height-6);
+  if(left+width>board.width-pad)left=Math.round(board.width-pad-width);
+  if(left<pad)left=pad;
+  if(top+height>board.height-pad)top=Math.round(Math.min(spot.top,bar.top)-board.top-height-6);
+  if(top<pad)top=pad;
+  menu.style.left=left+'px';menu.style.top=top+'px';
+}
+function toggleToolSettings(){
+  const menu=toolRoot?.querySelector('.tools-settings-menu');
+  if(menu?.hidden)openToolSettings();else closeToolSettings();
 }
 function setToolDock(position,persist=true){
   const dock=['top','bottom','left','right'].includes(position)?position:'top';
   toolRoot.dataset.dock=dock;
   toolRoot.querySelectorAll('[data-tools-dock]').forEach(button=>{button.setAttribute('aria-pressed',String(button.dataset.toolsDock===dock));});
   if(persist)try{localStorage.setItem('startoday_tools_dock',dock);}catch{}
+  closeToolSettings();
 }
 async function toggleToolBoardScreen() {
   if (document.fullscreenElement === toolRoot) {
@@ -162,9 +193,24 @@ function mountToolBoard(host, overlay) {
     toolRoot.setAttribute('aria-label', '교실 수업도구 캔버스');
     const heading = toolElement('div', 'tools-top-bar');
     const actions = toolElement('div', 'tool-controls');
-    actions.append(toolButton('전체화면', toggleToolBoardScreen, 'tools-board-fullscreen'), toolButton('앱 설치', async () => {
+    const install = toolButton('앱 설치', async () => {
+      closeToolSettings();
       if (!(await requestPwaInstall())) toolRoot.querySelector('.tools-board-status').textContent = '브라우저 메뉴의 앱 설치 / 홈 화면에 추가를 이용하세요.';
-    }), toolButton('닫기', hideToolBoard, 'tools-overlay-close'));
+    }, 'tools-settings-install');
+    const docks=toolElement('div','tools-dock-options');docks.setAttribute('role','group');docks.setAttribute('aria-label','도구 바 위치');
+    for(const [key,label] of [['top','상'],['bottom','하'],['left','좌'],['right','우']]){const button=toolButton(label,()=>setToolDock(key));button.dataset.toolsDock=key;button.setAttribute('aria-label','도구 바 '+label);docks.append(button);}
+    const settingsMenu=toolElement('div','tools-settings-menu');
+    settingsMenu.hidden=true;
+    settingsMenu.setAttribute('role','group');
+    settingsMenu.setAttribute('aria-label','도구 설정');
+    settingsMenu.append(toolElement('p','tools-settings-title','도구 바 위치'),docks,install);
+    const settings=toolElement('div','tools-settings');
+    const settingsToggle=toolButton('⚙️',toggleToolSettings,'tools-settings-toggle');
+    settingsToggle.setAttribute('aria-label','도구 설정');
+    settingsToggle.setAttribute('title','도구 설정');
+    settingsToggle.setAttribute('aria-haspopup','true');
+    settingsToggle.setAttribute('aria-expanded','false');
+    settings.append(settingsToggle);
     const drawer = toolButton('도구 숨기기', () => setToolDrawer(!toolRoot.classList.contains('tools-drawer-collapsed')), 'tools-drawer-toggle');
     drawer.setAttribute('aria-expanded', 'true');
     const boardStatus = toolElement('small', 'tools-board-status');
@@ -173,13 +219,16 @@ function mountToolBoard(host, overlay) {
     for (const [type, label] of Object.entries(TOOL_TYPES)) toolbar.append(toolButton(label, () => createToolWindow(type), 'tools-add'));
     toolCanvas = toolElement('div', 'tools-canvas');
     toolCanvas.append(toolElement('p', 'tools-empty', '위에서 도구를 골라 함께 배치해 보세요.'));
-    const docks=toolElement('div','tools-dock-options');docks.setAttribute('role','group');docks.setAttribute('aria-label','도구 바 위치');
-    for(const [key,label] of [['top','상'],['bottom','하'],['left','좌'],['right','우']]){const button=toolButton(label,()=>setToolDock(key));button.dataset.toolsDock=key;button.setAttribute('aria-label','도구 바 '+label);docks.append(button);}
-    actions.insertBefore(docks,actions.lastElementChild);
+    actions.append(toolButton('전체화면', toggleToolBoardScreen, 'tools-board-fullscreen'), drawer, settings, toolButton('닫기', hideToolBoard, 'tools-overlay-close'));
     const reveal=toolButton('도구',()=>setToolDrawer(false),'tools-reveal');reveal.hidden=true;reveal.setAttribute('aria-label','도구 보이기');
-    actions.insertBefore(drawer,actions.lastElementChild);
     heading.append(toolbar,actions);
-    toolRoot.append(toolCanvas,heading,boardStatus,reveal);
+    toolRoot.append(toolCanvas,heading,boardStatus,settingsMenu,reveal);
+    toolRoot.addEventListener('pointerdown', event => {
+      if (!event.target.closest?.('.tools-settings, .tools-settings-menu')) closeToolSettings();
+    });
+    toolRoot.addEventListener('keydown', event => {
+      if (event.key === 'Escape') closeToolSettings();
+    });
     let dock='top';try{dock=localStorage.getItem('startoday_tools_dock')||'top';}catch{}setToolDock(dock,false);
     toolBoardObserver = new ResizeObserver(() => {
       if (!toolRoot?.isConnected || !toolCanvas.clientWidth) return;
@@ -201,6 +250,7 @@ function mountToolBoard(host, overlay) {
 function hideToolBoard() {
   if (document.fullscreenElement === toolRoot) document.exitFullscreen?.().catch(() => {});
   toolRoot?.classList.remove('tools-board-screen');
+  closeToolSettings();
   stopToolSpeech();
   for (const w of toolWindows.values()) {
     saveToolLayout(w);

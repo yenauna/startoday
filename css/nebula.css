@@ -704,8 +704,9 @@
  #app .constellation-date-controls .date-control{max-width:100%}
  #app .constellation-date-controls button{min-height:36px;padding:6px 12px}
  #app .constellation-hero .constellation-map{width:100%;max-height:150px;filter:none}
- #app .student-profile-header.constellation-hero{display:grid;margin:0 0 16px;border:0;border-radius:16px;background:#1E2926;grid-template-columns:minmax(0,1fr) minmax(105px,175px);width:100%;min-width:0}
- #app .student-profile-header .constellation-heading{margin-top:14px;gap:6px 12px}
+ #app .student-profile-header.constellation-hero{display:grid;margin:0 0 10px;border:0;border-radius:16px;background:#1E2926;grid-template-columns:minmax(0,1fr) minmax(105px,175px);width:100%;min-width:0;padding:14px 18px}
+ #app .student-profile-header .constellation-heading{margin-top:8px;gap:6px 12px}
+ #app .student-profile-header .constellation-map{max-height:108px}
  #app .student-profile-header .constellation-heading h2{font-size:16px}
  #app .student-profile-topline{display:flex;align-items:center;gap:8px;min-width:0;flex-wrap:nowrap}
  #app .student-profile-topline .student-profile-name{margin:4px 0;font-size:clamp(20px,2.8vw,29px);min-width:0;overflow-wrap:anywhere}
@@ -746,8 +747,8 @@
  @media(prefers-reduced-motion:reduce){#app .constellation-hero.is-all-complete .constellation-lit path{animation:none;fill:#FFE9A5}}
  @media(max-width:760px){
   #app .constellation-hero{padding:16px;grid-template-columns:minmax(0,1fr) 110px}
-  #app .student-profile-header.constellation-hero{padding:14px;grid-template-columns:minmax(0,1fr)}
-  #app .student-profile-header .constellation-map{max-height:105px;justify-self:center}
+  #app .student-profile-header.constellation-hero{padding:12px 14px;grid-template-columns:minmax(0,1fr)}
+  #app .student-profile-header .constellation-map{max-height:76px;justify-self:center}
   #app .student-profile-topline .student-profile-score strong{font-size:22px}
  }
  @media(max-width:375px){
@@ -1060,6 +1061,10 @@
  }
  #quick-modal .dialog-body { background: transparent; }
  #quick-modal :is(.dialog-head, .dialog-foot) { background: rgba(255, 255, 255, .12); border-color: rgba(255, 255, 255, .64); }
+ /* 제목 줄은 글자 높이에 맞춰 슬림하게: 위아래 여백을 줄이고 닫기 버튼 주변을 조인다. */
+ #quick-modal > .dialog-head { padding: 6px 12px 6px 16px; gap: 10px; }
+ #quick-modal > .dialog-head > h2 { margin: 0; font-size: 19px; line-height: 1.35; }
+ #quick-modal > .dialog-head > button { margin: 0; }
  #quick-modal :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not([type=hidden]), select, textarea) {
   background: rgba(255, 255, 255, .72);
   border: 1px solid rgba(148, 163, 184, .42);
@@ -1080,7 +1085,9 @@
  #quick-modal .quick-dialog-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-left: auto; }
  @media(max-width:560px) {
   #quick-modal { width: calc(100vw - 14px); max-width: calc(100vw - 14px); max-height: 92dvh; margin-block-start: clamp(6px, 2dvh, 18px); }
-  #quick-modal .dialog-body { padding: 14px 14px 4px; }
+  #quick-modal > .dialog-head { padding: 5px 8px 5px 14px; }
+  #quick-modal > .dialog-head > h2 { font-size: 18px; }
+  #quick-modal .dialog-body { padding: 12px 14px 4px; }
   #quick-modal .dialog-foot { padding: 10px 12px; }
   #quick-modal .quick-dialog-actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; width: 100%; margin: 0; }
   #quick-modal .quick-dialog-actions .record-action { min-width: 0; min-height: 42px; padding: 6px 3px; font-size: 14px; white-space: nowrap; }
@@ -1209,6 +1216,15 @@
   #app .constellation-sky .dust,#app .constellation-sky .constellation-dust,
   #app .constellation-hero.is-all-complete .star-glow,.constellation-sparkles path{animation:none!important}
   #app .constellation-hero.is-all-complete .star-glow{opacity:.45}
+ }
+}
+
+/* 학생 화면 히어로: 이름·별·칭호 정보는 그대로 두고 위아래 높이만 줄인다. */
+@media screen {
+ #app .constellation-hero.student-profile-header{--profile-hero-map:106px}
+ #app .constellation-hero.student-profile-header .constellation-map{max-height:var(--profile-hero-map)}
+ @media(max-width:760px){
+  #app .constellation-hero.student-profile-header{--profile-hero-map:82px;padding:11px 13px}
  }
 }
 
