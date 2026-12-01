@@ -84,8 +84,8 @@ export class Store {
       this.syncDirty = false;
       return;
     }
-    // Do not silently advance a modal editor's revision while it holds old form data.
-    if (this.busy || typeof document !== 'undefined' && document.querySelector?.('dialog[open]') && !document.querySelector('dialog[open]')?.querySelector?.('.group-buy-detail')) {
+    // Editors keep their original revision; read-only boards may follow saved changes.
+    if (this.busy || typeof document !== 'undefined' && document.querySelector?.('dialog[open]') && !document.querySelector('dialog[open]')?.querySelector?.('.group-buy-detail,.notice-board-text')) {
       this.syncTimer = setTimeout(() => {
         this.syncTimer = null;
         this.flushSync();

@@ -14,7 +14,7 @@ export function closeModal() {
 export function modal(title, body, onSubmit = null, save = '저장', footerStart = '', options = {}) {
   const el = $('#modal');
   const footHtml = onSubmit
-    ? `${footerStart ? `<div class="dialog-foot-start">${footerStart}</div>` : ''}${btn('취소', closeModal)}<button class="primary" type="submit">${save}</button>`
+    ? `${footerStart ? `<div class="dialog-foot-start">${footerStart}</div>` : ''}${btn('취소', options.onCancel || closeModal)}<button class="primary" type="submit">${save}</button>`
     : options.footer || '';
   const content = `<div class="dialog-body">${body}</div>${footHtml ? `<div class="dialog-foot">${footHtml}</div>` : ''}`;
   const formId = options.formId || (onSubmit ? 'modal-form' : '');

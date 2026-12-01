@@ -48,10 +48,11 @@ export function noticeMissingStudents(database,item){
 }
 export function noticeItemText(database,item){const missing=item.kind==='task'&&item.includeMissing?noticeMissingStudents(database,item):[];return item.text+(item.kind==='task'&&item.includeMissing?` (미제출: ${missing.join(', ')||'없음'})`:'');}
 export function noticeText(database,notice){
- const sections=[C.formatDate(notice.date)+' 알림장','[생활]\n'+notice.lifeText];
- if(notice.todayItems.length)sections.push('[오늘 한 일]\n'+notice.todayItems.map(i=>'• '+noticeItemText(database,i)).join('\n'));
- if(notice.futureItems.length)sections.push('[앞으로의 일정]\n'+[...notice.futureItems].sort((a,b)=>a.date.localeCompare(b.date)).map(i=>noticeFuturePrefix(i.date)+' '+noticeItemText(database,i)).join('\n'));
- if(notice.extraMemo.trim())sections.push('[추가 전달사항]\n'+notice.extraMemo);return sections.join('\n\n');
+ const sections=[C.formatDate(notice.date)+' 알림장','[생활] '+notice.lifeText];
+ if(notice.todayItems.length===1)sections.push('[오늘] '+noticeItemText(database,notice.todayItems[0]));
+ else if(notice.todayItems.length>1)sections.push('[오늘]\n'+notice.todayItems.map(i=>'• '+noticeItemText(database,i)).join('\n'));
+ if(notice.futureItems.length)sections.push([...notice.futureItems].sort((a,b)=>a.date.localeCompare(b.date)).map(i=>noticeFuturePrefix(i.date)+' '+noticeItemText(database,i)).join('\n'));
+ if(notice.extraMemo.trim())sections.push(notice.extraMemo);return sections.join('\n');
 }
 export function validateNotice(n){
  if(!n||!noticeDateValid(n.date)||n.id!=='notice:'+n.date||['lifeText','extraMemo','renderedText'].some(k=>typeof n[k]!=='string'||n[k].length>100000)||typeof n.updatedAt!=='string'||!n.updatedAt||!Number.isFinite(Date.parse(n.updatedAt))||n.deletedAt!==null&&n.deletedAt!==undefined&&!Number.isFinite(Date.parse(n.deletedAt)))throw Error('알림장 형식을 확인하세요.');
