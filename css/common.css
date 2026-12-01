@@ -2449,10 +2449,16 @@ input[type="checkbox"]:not(:where([role="switch"],.toggle,.switch,[data-custom-s
 /* 날짜 칸 높이에 맞춰 날짜 글자를 키운다: 칸은 그대로 두고 글자만 균형을 맞춘다. */
 #modal .student-range-dates > .date-control { font-size:14px; }
 #modal .student-range-dates > .date-control .date-display { font-size:15px; }
-/* 액션 버튼은 좁은 화면에서 두 열로 갈라 고르게 놓고, 한 버튼만 다음 줄에 남기지 않는다. */
-@media(max-width:440px) {
-  #modal .student-detail-actions { display:grid; grid-template-columns:repeat(2,max-content); justify-content:start; justify-items:start; align-items:center; gap:6px 8px; }
-  #modal .student-detail-actions > button { min-width:0; }
+/* 13-1) 좁은 화면의 학생 상세: 관리 4개 + 기간 2개, 모두 6개 버튼을 3×2 칸에 고르게 놓아
+      두 줄 안에 들어가고 한 칸도 비지 않게 한다. 기간 버튼 두 개는 무리(.student-range-presets)를
+      유지한 채 display:contents로 같은 격자에 참여한다. */
+@media(max-width:640px) {
+  #modal .student-detail-actions { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); align-items:stretch; gap:6px; }
+  #modal .student-detail-actions > button { width:100%; min-width:0; min-height:40px; padding:6px 5px; font-size:12.5px; line-height:1.25; white-space:normal; word-break:keep-all; }
+  /* 내보내기는 아이콘 버튼이라 마지막 칸으로 보내 두 문장 버튼이 앞줄을 고르게 채우게 한다. */
+  #modal .student-detail-actions > button.icon-button { order:9; justify-self:center; }
+  #modal .student-detail-actions > .student-range-presets { display:contents; }
+  #modal .student-detail-actions > .student-range-presets > button { width:100%; min-width:0; min-height:40px; padding:6px 5px; font-size:12.5px; }
 }
 @media(max-width:640px) {
   #modal .student-detail-range { display:grid; grid-template-columns:minmax(0,1fr); gap:8px; }
@@ -2665,3 +2671,105 @@ input[type="checkbox"]:not(:where([role="switch"],.toggle,.switch,[data-custom-s
 #notice-board-error{color:var(--st-rose-text);margin:0 0 12px}
 @media(max-width:640px){.notice-board-item-fields{flex-basis:100%}.notice-board-item-actions{margin-left:auto}.notice-board-fields{gap:14px}}
 .notice-board-fields .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
+
+/* 23) 모달 머리 두께를 한 값으로 맞춘다. 예전에는 모달마다 47·71·77px로 달랐는데,
+   빠른 기록(47px)과 같은 결로 48~56px 사이에 두어 본문이 그만큼 넓게 보이게 한다. */
+#modal > .dialog-head { min-height:52px; padding:6px 14px 6px 18px; gap:12px; }
+#modal > .dialog-head > h2 { margin:0; font-size:18px; line-height:1.3; }
+@media(max-width:640px) {
+  #modal > .dialog-head { min-height:50px; padding:5px 10px 5px 14px; }
+  #modal > .dialog-head > h2 { font-size:17px; }
+}
+
+/* 24) 모바일 하단 탭 바: 교사 주 메뉴 6개(대시보드·기록·일정·경제·광장·설정)를 한 번의 탭으로 연다.
+   좁은 화면에서는 햄버거(☰)와 드로어를 쓰지 않고, 넓은 화면에서는 지금처럼 드로어를 쓴다. */
+.mobile-tabbar { display:none; }
+@media(max-width:760px) {
+  #navigation-toggle, #navigation-drawer { display:none !important; }
+  .mobile-tabbar { position:fixed; left:0; right:0; bottom:0; z-index:90; display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:2px; padding:5px 4px calc(5px + env(safe-area-inset-bottom)); background:rgba(247,250,254,.9); border-top:1px solid rgba(255,255,255,.92); box-shadow:0 -4px 18px rgba(38,61,96,.1); -webkit-backdrop-filter:blur(18px) saturate(150%); backdrop-filter:blur(18px) saturate(150%); }
+  .mobile-tabbar > button { position:relative; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; min-width:0; min-height:50px; padding:5px 2px; border:0; background:transparent; box-shadow:none; color:#40506B; font-size:10.5px; font-weight:650; line-height:1.15; white-space:nowrap; }
+  .mobile-tabbar > button .ui-icon { width:19px; height:19px; }
+  .mobile-tabbar > button.active { background:var(--st-selected-bg); color:var(--st-selected-text); font-weight:750; }
+  .mobile-tabbar .teacher-pending-count { position:absolute; top:2px; right:calc(50% - 21px); min-width:16px; height:16px; padding:0 3px; border:1.5px solid #fff; font-size:9.5px; }
+  body .shell { padding-bottom:70px; }
+}
+@media(max-width:350px) {
+  .mobile-tabbar > button { font-size:9.5px; }
+}
+
+/* 25) 설정 탭 맨 위의 화면·계정 줄: pc화면 점검과 로그아웃을 한 자리에 둔다. */
+.settings-app-bar { display:flex; align-items:center; flex-wrap:wrap; gap:8px 14px; margin:0 0 14px; padding:10px 14px; border:1px solid var(--nebula-edge, #E3E9F2); border-radius:14px; background:var(--nebula-glass); }
+.settings-app-bar .settings-app-label { font-size:12px; font-weight:700; color:var(--st-text-muted); }
+.settings-app-bar .settings-app-actions { margin-left:auto; }
+@media(max-width:640px) {
+  .settings-app-bar { padding:8px 10px; gap:6px 10px; }
+  .settings-app-bar .settings-app-label { font-size:11px; }
+}
+
+/* 26) 전수 점검(2026-12-01)에서 잘림·찌그러짐으로 확인된 것들을 좁은 화면에서 바로잡는다. */
+
+/* 26-1) 일정 > 과제 「월간 과제 달력」: 390px에서 날짜가 '3/0'처럼 두 줄로 꺾이고
+   과제명이 두 글자만 보이던 문제. 스케줄 달력과 같은 방식으로 560px를 지키고 옆으로 넘겨 본다. */
+@media(max-width:640px) {
+  .assignment-calendar-panel { overflow-x:auto; overflow-y:hidden; -webkit-overflow-scrolling:touch; }
+  .assignment-calendar-panel .calendar.assignment-calendar { min-width:560px; }
+}
+
+/* 26-2) 학생 별빛 교실 히어로: 첫 화면을 60% 넘게 차지해 오늘 일정·과제가 화면 밖으로 밀리던 문제.
+   별자리 그림은 접고, 캐릭터 무대와 영역 줄의 높이만 줄여 이름·별·달성도가 첫 화면에 남게 한다. */
+@media(max-width:640px) {
+  #app .student-home-village .student-profile-header.constellation-hero { padding:8px 10px; }
+  #app .student-home-village .student-profile-header .constellation-map { display:none; }
+  #app .student-home-village .student-profile-header .constellation-heading { margin-top:0; }
+  #app .student-home-village .student-profile-header .constellation-progress { font-size:18px; }
+  #app .student-home-village .student-profile-header .student-profile-info { padding:4px 2px; }
+  #app .student-home-village .student-profile-header .student-profile-name { font-size:20px; }
+  #app .student-home-village .student-profile-header .student-profile-class { font-size:11px; }
+  #app .student-home-village .student-profile-header .student-profile-nickname { margin-top:2px; }
+  #app .student-home-village .student-profile-header .student-profile-nickname > span { font-size:12px; }
+  #app .student-home-village .student-profile-card .student-avatar-stage .student-character-scene { min-height:104px; }
+  #app .student-home-village .student-profile-card .student-avatar-stage .student-character-layers { padding:16px 8px 2px; }
+  #app .student-home-village .student-profile-card .student-avatar-stage .student-profile-image { height:80px; max-height:80px; }
+  #app .student-home-village .student-profile-controls { margin:0; gap:8px; }
+  #app .student-home-village .student-profile-controls .kingdom-title-button { min-height:32px; }
+  #app .student-home-village .student-profile-areas { margin-top:6px; gap:4px; }
+  #app .student-home-village .student-profile-areas > div { padding:3px 2px; gap:1px; font-size:10.5px; }
+  #app .student-home-village .student-profile-areas strong { font-size:15px; }
+}
+
+/* 넓은 화면도 같은 이유로 히어로를 낮춘다: 별자리 그림은 작게, 캐릭터 무대도 한 뼘 정도만 남긴다. */
+@media(min-width:641px) {
+  #app .student-home-village .student-profile-header.constellation-hero { padding:10px 14px; }
+  #app .student-home-village .student-profile-header .constellation-heading { margin-top:2px; }
+  #app .student-home-village .student-profile-header .constellation-progress { font-size:20px; }
+  #app .student-home-village .student-profile-header .constellation-map { max-height:62px; }
+  #app .student-home-village .student-profile-header .student-profile-nickname { margin-top:2px; }
+  #app .student-home-village .student-profile-header .student-profile-nickname > span { font-size:13px; }
+  #app .student-home-village .student-profile-card .student-avatar-stage .student-character-scene { min-height:124px; }
+  #app .student-home-village .student-profile-card .student-avatar-stage .student-character-layers { padding:26px 16px 6px; }
+  #app .student-home-village .student-profile-card .student-avatar-stage .student-profile-image { max-height:102px; }
+  #app .student-home-village .student-profile-controls { margin:0; }
+  #app .student-home-village .student-profile-areas { margin-top:8px; }
+}
+
+/* 26-3) 교사 수업도구 도구 줄: 390px에서 '🎲 랜덤뽑기'·'📱 QR코드'가 잘리던 문제.
+   좁은 화면에서는 도구 줄을 두 줄로 접어 모두 보이게 한다. */
+@media(max-width:640px) {
+  .tools-board > .tools-top-bar { flex-wrap:wrap; width:calc(100% - 16px); max-width:calc(100% - 16px); height:auto; min-height:48px; padding:6px 8px; row-gap:4px; overflow:visible; white-space:normal; }
+  .tools-top-bar .tools-toolbar { flex:1 1 100%; flex-wrap:wrap; row-gap:4px; white-space:normal; }
+  .tools-top-bar .tool-controls { flex:1 1 100%; margin-left:0; justify-content:flex-end; }
+  .tools-board[data-dock=left] > .tools-top-bar, .tools-board[data-dock=right] > .tools-top-bar { width:140px; }
+}
+
+/* 26-4) PC(1280px) 설정: 「설정 저장」이 폭 1,031px까지 늘어나고 입력 칸도 폭 제한이 없던 문제. */
+#app #settings-form > .settings-save { grid-column:1/-1; justify-self:start; width:auto; min-width:140px; max-width:240px; }
+#app #settings-form .formgrid input:not([type=checkbox]):not([type=radio]):not([type=color]),
+#app #settings-form .formgrid select { max-width:420px; }
+#app #settings-form .formgrid :is(input[name=grade], input[name=classGroup], input[name=academicYear]):not([type=checkbox]):not([type=radio]):not([type=color]) { max-width:140px; }
+
+/* 26-5) 수업도구 > 자리: 390px에서 5번째 열이 잘리던 문제. 셀 최소 폭을 낮춰 다섯 열을 화면 안에 넣는다. */
+@media(max-width:640px) {
+  #app #seat-grid { grid-template-columns:repeat(var(--seat-cols, 5), minmax(0, 1fr)) !important; min-width:0 !important; gap:4px; }
+  #app #seat-grid .seat-cell { padding:4px 3px; font-size:11.5px; gap:3px; }
+  #app #seat-grid .seat-cell small { font-size:9px; }
+}

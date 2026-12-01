@@ -67,8 +67,11 @@ export function economyView() {
 async function teacherJobsAct(action,payload={}){try{await store.jobsAction(action,payload);render();return C.jobsSnapshot(store.db,null,true);}catch(error){throw Error(jobsMessage(error));}}
 async function teacherFinanceAct(action,studentId=null,payload={}){try{await store.financeAction(action,studentId,payload);render();}catch(error){throw Error(economyMessage(error));}}
 function economyAssetsView(data, list) {
-  let mode = 'list';
-  try { mode = localStorage.getItem('startoday_economy_view_mode') === 'cards' ? 'cards' : 'list'; } catch {}
+  let mode = '';
+  try { mode = localStorage.getItem('startoday_economy_view_mode') || ''; } catch {}
+  // 저장된 선택이 없으면 좁은 화면은 카드형으로 시작한다. 목록형 표(392px)는 390px 화면에서
+  // 오른쪽 '물건' 버튼이 잘리므로, 표를 고른 경우에만 목록형으로 보여 준다.
+  if (mode !== 'cards' && mode !== 'list') mode = globalThis.matchMedia?.('(max-width:640px)').matches ? 'cards' : 'list';
   const change = value => { try { localStorage.setItem('startoday_economy_view_mode', value); } catch {} render(); };
   const actions = student => `<div class="economy-asset-actions">${btn('돈', () => economyAdjustDialog(student))}${btn('물건', () => economyGiftDialog(student))}</div>`;
   return `<section class="panel economy-assets"><div class="toolbar"><h3>자산 관리</h3><div class="row economy-assets-tools">${btn('월급 주기', () => economySalaryDialog(), 'primary economy-salary-open')}<div class="row economy-view-switch" role="group" aria-label="자산 보기 방식">${btn('⊞ 카드형', () => change('cards'), mode === 'cards' ? 'active' : '', `aria-pressed="${mode === 'cards'}"`)}${btn('☰ 엑셀 목록형', () => change('list'), mode === 'list' ? 'active' : '', `aria-pressed="${mode === 'list'}"`)}</div></div></div>${mode === 'cards' ? `<div class="economy-asset-grid">${list.map(student => `<article class="economy-student-card" data-economy-student="${esc(student.id)}"><h3>${btn(esc(student.no) + '번 ' + esc(student.name), () => economyGiftDialog(student), 'economy-student-manage')}</h3><strong class="economy-asset-balance">★ ${C.studentBalance(data, student.id)}포인트</strong><p>보유 물건 ${C.studentHoldings(data, student.id).length}개</p><div class="row">${actions(student)}</div></article>`).join('')}</div>` : `<div class="table-wrap"><table class="economy-assets-table"><thead><tr><th>번호</th><th>이름</th><th>포인트 잔액</th><th>보유 물건 수</th><th>지급/차감 액션</th></tr></thead><tbody>${list.map(student => `<tr data-economy-student="${esc(student.id)}"><td>${esc(student.no)}</td><td>${btn(esc(student.name), () => economyGiftDialog(student), 'economy-student-manage')}</td><td>★ ${C.studentBalance(data, student.id)}포인트</td><td>${C.studentHoldings(data, student.id).length}개</td><td>${actions(student)}</td></tr>`).join('')}</tbody></table></div>`}</section>`;

@@ -888,7 +888,8 @@
  .mobile-quick-fields input,.mobile-quick-fields select{width:100%;min-width:0;min-height:40px}
  .mobile-quick-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;flex:1 1 100%;width:100%;margin:0}
  .mobile-quick-actions .record-action{min-width:0;min-height:42px;padding:6px 3px;font-size:13px;white-space:nowrap}
- @media(max-width:760px){.mobile-record-bar:not([hidden]){display:flex}body.has-mobile-record-bar .shell{padding-bottom:88px}}
+ /* 하단 탭 바(60px 남짓) 위에 떠 있어야 하므로 기록 막대의 바닥 여백을 탭 바 높이만큼 올린다. */
+ @media(max-width:760px){.mobile-record-bar:not([hidden]){display:flex;inset:auto 12px calc(64px + env(safe-area-inset-bottom))}body.has-mobile-record-bar .shell{padding-bottom:150px}}
  @media(min-width:761px){.mobile-record-bar{display:none}}
 }
 

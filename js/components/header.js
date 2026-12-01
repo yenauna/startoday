@@ -2,7 +2,6 @@ import {teacherPending} from '../shared/teacher-pending.js';
 import {loginShell,bindLoginShell} from './login-shell.js';
 import {screenAction} from '../shared/lazy-screens.js';
 import {TEACHER_MENU,quickComposerVisible,quickComposerInline,quickComposerDialog} from '../shared/teacher-navigation.js';
-import {pcPreviewActive,togglePcPreview} from './viewport-preview.js';
 import {icon} from './icons.js';
 import { modal, closeModal } from './modal.js';
 import { render, navigate } from '../app.js';
@@ -28,10 +27,19 @@ export function openNavigation(){
  drawer.onclose=()=>{$('#navigation-toggle')?.setAttribute('aria-expanded','false');$('#navigation-toggle')?.focus({preventScroll:true});};
  drawer.onpointerdown=e=>{if(e.target===drawer){const r=drawer.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)closeNavigation();}};
 }
+const MENU_ICONS={'대시보드':'dashboard','기록':'records','일정':'calendar','경제':'economy','광장':'meeting','설정':'settings'};
+// 넓은 화면의 주 메뉴는 지금처럼 햄버거 드로어로 연다. pc화면·로그아웃은 설정 탭 맨 위로 옮겼다.
 function navigationDrawer(){
- const menuIcons={'대시보드':'dashboard','기록':'records','일정':'calendar','경제':'economy','광장':'meeting','설정':'settings'};
  const tabs=TEACHER_MENU,pending=teacherPending(db());
- return `<dialog id="navigation-drawer" class="navigation-drawer" aria-labelledby="navigation-title"><div class="drawer-heading"><h2 id="navigation-title">오늘의 별</h2>${btn('닫기',closeNavigation)}</div><nav class="drawer-tabs" aria-label="주 메뉴">${tabs.map(tab=>btn(icon(menuIcons[tab])+`<span>${tab}</span>`+pendingBadge(tab==='기록'?pending.records:tab==='광장'?pending.total:0),()=>{closeNavigation();navigate(tab);},state.tab===tab?'active':'',`aria-label="${tab}" aria-description="처리 대기 ${tab==='기록'?pending.records:tab==='광장'?pending.total:0}건" ${state.tab===tab?'aria-current="page"':''}`)).join('')}</nav><div class="drawer-footer">${btn('pc화면',()=>{closeNavigation();togglePcPreview();render();},'pc-viewport-toggle'+(pcPreviewActive()?' is-active':''),`aria-pressed="${pcPreviewActive()}" title="${pcPreviewActive()?'모바일 화면으로 복귀':'PC 화면 점검'}"`)}${btn('로그아웃',async()=>{closeNavigation();await store.logout();state.selected=[];state.quickComposerOpen=false;render();})}</div></dialog>`;
+ return `<dialog id="navigation-drawer" class="navigation-drawer" aria-labelledby="navigation-title"><div class="drawer-heading"><h2 id="navigation-title">오늘의 별</h2>${btn('닫기',closeNavigation)}</div><nav class="drawer-tabs" aria-label="주 메뉴">${tabs.map(tab=>btn(icon(MENU_ICONS[tab])+`<span>${tab}</span>`+pendingBadge(tab==='기록'?pending.records:tab==='광장'?pending.total:0),()=>{closeNavigation();navigate(tab);},state.tab===tab?'active':'',`aria-label="${tab}" aria-description="처리 대기 ${tab==='기록'?pending.records:tab==='광장'?pending.total:0}건" ${state.tab===tab?'aria-current="page"':''}`)).join('')}</nav></dialog>`;
+}
+// 모바일은 햄버거 대신 하단 탭 바에서 주 메뉴 6개를 한 번에 꺼낸다(대기 건수 배지 포함).
+function mobileTabBar(){
+ const pending=teacherPending(db());
+ return `<nav class="mobile-tabbar" aria-label="주 메뉴">${TEACHER_MENU.map(tab=>{
+  const count=tab==='기록'?pending.records:tab==='광장'?pending.total:0;
+  return btn(icon(MENU_ICONS[tab])+`<span>${tab}</span>`+pendingBadge(count),()=>navigate(tab),state.tab===tab?'active':'',`data-mobile-tab="${tab}" aria-label="${tab}" aria-description="처리 대기 ${count}건" ${state.tab===tab?'aria-current="page"':''}`);
+ }).join('')}</nav>`;
 }
 export function renderLogin() {
   clearInterval(state.clockTimer);
@@ -40,7 +48,7 @@ export function renderLogin() {
   bindLoginShell(root,{teacher:()=>store.login(),student:studentLoginDialog,demo:()=>{store.demo();render();},error:error=>toast(error.message)});
 }
 export function renderShell(renderTab) {
-  return `<div class="sticky-navigation">${header()}</div>${navigationDrawer()}<div class="shell">${state.tab==='기록'||state.tab==='대시보드'&&state.dashMode==='normal'?'':quickInput()}${store.mode === 'demo' ? `<div class="notice demo-banner"><span>가상 명단으로 체험 중입니다. 이 모드의 자료는 이 브라우저에만 저장됩니다. 실제 학급은 클라우드 데이터베이스 연결 후 교사 로그인으로 사용하세요.</span>${state.tab==='대시보드'?demoResetButton():''}</div>` : ''}${settings().lastBackupAt && Date.now() - new Date(settings().lastBackupAt) > 7 * 86400000 ? '<div class="notice">마지막 백업 후 7일이 지났습니다. 설정에서 백업 파일을 내려받으세요.</div>' : !settings().lastBackupAt ? '<div class="muted" style="margin-bottom:10px">아직 백업하지 않았습니다. 설정에서 전체 자료를 내보낼 수 있습니다.</div>' : ''}<main id="main">${renderTab()}</main>${mobileRecordBar()}</div>`;
+  return `<div class="sticky-navigation">${header()}</div>${navigationDrawer()}<div class="shell">${state.tab==='기록'||state.tab==='대시보드'&&state.dashMode==='normal'?'':quickInput()}${store.mode === 'demo' ? `<div class="notice demo-banner"><span>가상 명단으로 체험 중입니다. 이 모드의 자료는 이 브라우저에만 저장됩니다. 실제 학급은 클라우드 데이터베이스 연결 후 교사 로그인으로 사용하세요.</span>${state.tab==='대시보드'?demoResetButton():''}</div>` : ''}${settings().lastBackupAt && Date.now() - new Date(settings().lastBackupAt) > 7 * 86400000 ? '<div class="notice">마지막 백업 후 7일이 지났습니다. 설정에서 백업 파일을 내려받으세요.</div>' : !settings().lastBackupAt ? '<div class="muted" style="margin-bottom:10px">아직 백업하지 않았습니다. 설정에서 전체 자료를 내보낼 수 있습니다.</div>' : ''}<main id="main">${renderTab()}</main>${mobileRecordBar()}</div>${mobileTabBar()}`;
 }
 let quickWasVisible=false;
 let quickScope = '',

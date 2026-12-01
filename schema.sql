@@ -549,7 +549,7 @@ grant execute on function public.startoday_student_meeting(text,text,text,intege
 create table if not exists public.startoday_praise_requests(
  id uuid primary key,class_id uuid not null references public.startoday_classes(id),owner_id uuid not null references auth.users(id),
  student_id text not null,target_id text not null,request_date text not null check(request_date ~ '^\d{4}-\d{2}-\d{2}$'),
- areas jsonb not null check(jsonb_typeof(areas)='array' and jsonb_array_length(areas)>=1),body text not null check(length(btrim(body)) between 1 and 1000),
+ areas jsonb not null check(jsonb_typeof(areas)='array'),body text not null check(length(btrim(body)) between 1 and 1000),
  status text not null default 'pending' check(status in ('pending','approved','rejected')),created_at timestamptz not null default now(),reviewed_at timestamptz,
  unique(class_id,id),foreign key(class_id,student_id) references public.startoday_students(class_id,id),foreign key(class_id,target_id) references public.startoday_students(class_id,id)
 );
@@ -560,6 +560,10 @@ create table if not exists public.startoday_student_reports(
  status text not null default 'received' check(status in ('received','checked')),created_at timestamptz not null default now(),checked_at timestamptz,
  unique(class_id,id),foreign key(class_id,student_id) references public.startoday_students(class_id,id),foreign key(class_id,target_id) references public.startoday_students(class_id,id)
 );
+-- 학생 칭찬요청은 분야를 고르지 않으므로(알바 체크만 선택) 빈 배열 '[]'::jsonb을 저장한다.
+-- 이미 만들어진 표의 '1개 이상' 검사도 같은 이름으로 다시 걸어 빈 배열을 받게 한다.
+alter table public.startoday_praise_requests drop constraint if exists startoday_praise_requests_areas_check;
+alter table public.startoday_praise_requests add constraint startoday_praise_requests_areas_check check(jsonb_typeof(areas)='array');
 create unique index if not exists startoday_praise_one_per_day on public.startoday_praise_requests(class_id,student_id,request_date);
 create index if not exists startoday_praise_requests_class on public.startoday_praise_requests(class_id,request_date desc);
 create index if not exists startoday_student_reports_class on public.startoday_student_reports(class_id,report_date desc);
@@ -604,7 +608,7 @@ begin
    v_target:=p->>'targetId';
    if v_target is null or not exists(select 1 from public.startoday_students s where s.class_id=cid and s.id=v_target and s.data->>'deletedAt' is null) then raise exception 'PRAISE_INVALID_TARGET';end if;
    select coalesce(jsonb_agg(a.data->>'name' order by coalesce((a.data->>'sortOrder')::numeric,0),a.id),'[]'::jsonb) into v_areas from public.startoday_areas a where a.class_id=cid and a.data->>'deletedAt' is null and a.data->>'name' in (select jsonb_array_elements_text(case when jsonb_typeof(p->'areas')='array' then p->'areas' else '[]'::jsonb end));
-   if jsonb_array_length(v_areas)<1 then raise exception 'PRAISE_INVALID_AREAS';end if;
+   -- 학생 칭찬요청은 분야를 고르지 않는다. 알바 체크만 선택 사항이라 빈 배열 '[]'::jsonb을 그대로 받는다.
    begin
     insert into public.startoday_praise_requests(id,class_id,owner_id,student_id,target_id,request_date,areas,body,status) values(v_id,cid,c.owner_id,sid,v_target,v_day,v_areas,v_body,'pending');
    exception when unique_violation then raise exception 'PRAISE_ALREADY_TODAY';end;
