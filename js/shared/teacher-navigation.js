@@ -17,3 +17,13 @@ export function teacherRoute(value='대시보드') {
 export function quickComposerVisible(state) {
   return state.tab==='기록'&&(state.recordsSection||'전체 기록')==='전체 기록'||!!state.quickComposerOpen||!!state.selected?.length;
 }
+// 기록 탭 '전체 기록'은 본문 안 입력창을 그대로 쓰고, 그 밖의 화면은 팝업으로 띄운다.
+export function quickComposerInline(state) {
+  const s=state||{};
+  if(s.tab==='기록'&&(s.recordsSection||'전체 기록')==='전체 기록')return true;
+  return !s.quickComposerOpen&&!!s.selected?.length;
+}
+export function quickComposerDialog(state) {
+  const s=state||{};
+  return !!s.quickComposerOpen&&!(s.tab==='기록'&&(s.recordsSection||'전체 기록')==='전체 기록');
+}

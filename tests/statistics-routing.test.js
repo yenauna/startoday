@@ -62,6 +62,8 @@ test('통계·수업도구 탭 라우팅을 지원하고 이전 학생 주소는
     bindQuickInput() {},
     quickInput:()=>'',
     stopMobileRecordBar() {},
+    syncQuickComposerDialog() {},
+    closeQuickComposerDialog() {},
     syncViewportPreview() {},
     bindTimetableDrag() {},
     installGlobalEvents() {}
