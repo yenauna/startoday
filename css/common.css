@@ -1641,6 +1641,11 @@ button.subject-color.subject-stripe:focus-visible { outline:2px solid var(--subj
 .pair-records-more{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 .pair-record-timeline{display:grid;gap:8px;min-width:0}
 .pair-record-timeline-item{margin:0}
+/* 기록 탭 통계의 관계 구역: 학급 요약 아래, 조회 필터 위. */
+.relation-statistics{margin:0 0 14px}
+.relation-statistics h3{margin:0 0 6px}
+.relation-grid{margin-top:10px;align-items:start}
+.pair-records-empty{margin:6px 0 0}
 
 /* Shared semantic states: selection and unfinished work use one palette. */
 .tabs button.active,.statistics-sort button[aria-pressed=true],.statistics-subtabs .primary,.survey-rounds .primary,.quick-areas .area-chip.selected,.selected-students button,.routine-day.selected,.free-seats .seat-cell.selected,.assignment-calendar .assignment-day.selected-day,.student-calendar-day.selected,.student-home-village .student-calendar-day.selected,.period-card.selected,.village-shop .village-categories button.is-selected,.economy-student-gift-grid .is-selected,.survey-board .survey-board-chip.is-selected,.economy-assets .economy-view-switch button[aria-pressed=true],.student-home-topbar .economy-subtabs button.active,.settings-sidebar button.active{

@@ -166,3 +166,13 @@ test('전체 보기 모달은 짝 기록 전체를 최근 순으로 보여 주�
   none.context.pairRecordsModal(a,'s5');
   assert.match(none.opened[0].body,/함께 나온 기록이 없습니다\./);
 });
+
+test('광장 탭 마음 지도 카드는 그대로 두고 함께 나온 기록은 기록 탭 통계에만 붙인다',()=>{
+  const surveys=readFileSync(new URL('../js/tabs/surveys.js',import.meta.url),'utf8'),students=readFileSync(new URL('../js/tabs/students.js',import.meta.url),'utf8');
+  assert(!surveys.includes('pairRecords'));
+  assert(students.includes('${relationStatistics()}'));
+  assert(students.includes('pairRecordsBlock'));
+  // 관계 통계는 설문·기록을 읽기만 한다(DB 변경 없음).
+  const relation=students.slice(students.indexOf('function relationStatistics'),students.indexOf('export function studentsView'));
+  assert(!/commit\(|up\(|applyOps/.test(relation));
+});

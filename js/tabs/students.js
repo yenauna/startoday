@@ -9,6 +9,7 @@ import { $, badge, btn, checkbox, empty, esc, input, multiple, saveFile, toast, 
 import { recordImportDialog } from './import-records.js';
 import { taskStateEditor } from './assignments.js';
 import { recordCard, recordEditor } from './records.js';
+import { pairRecordsBlock } from '../components/pair-records.js';
 import { validateKoreanPassword } from '../shared/student-auth.js';
 import { previewStudent } from './student-view.js';
 let studentSort = 'number';
@@ -25,6 +26,28 @@ function selectStudentSemester(term) {
   studentRange = range;
   studentMonth = '';
   render();
+}
+// 기록 탭의 '관계 통계': 마음 지도 최신 회차의 짝 카드에 그 두 학생이 함께 나온 기록을 바로 붙인다.
+// 마음 지도 화면(광장 탭)과 달리 짝 하나를 카드 하나로 두고(갈등 → 일방적 호감 → 상호 친밀 순),
+// 기록은 `pairRecordsBlock`이 같은 순수 함수로 골라 최근 3건과 전체 보기 모달까지 그림다.
+// 설문·기록 모두 읽기만 하고 DB는 건드리지 않는다.
+function relationStatistics() {
+  const signals = C.surveyPairSignals(db());
+  const panel = body => `<section class="panel relation-statistics" aria-label="관계 통계">${body}</section>`;
+  if (!signals.survey) return panel('<h3>관계 통계 · 마음 지도</h3><p class="muted">아직 마음 지도 설문이 없습니다. 광장 탭에서 설문을 마치면 짝별 관계와 두 학생이 함께 나온 기록이 여기에 모입니다.</p>');
+  const order = ['갈등·불편 주의', '일방적 호감', '상호 친밀'],
+    rank = p => { const i = order.findIndex(type => p.types.includes(type)); return i < 0 ? order.length : i; },
+    no = id => db().students.find(s => s.id === id)?.no ?? 0,
+    pairs = signals.pairs.filter(p => p.types.length).sort((a, b) => rank(a) - rank(b) || no(a.a) - no(b.a) || no(a.b) - no(b.b));
+  const card = p => {
+    const signal = rank(p) === 0 ? 'is-warning' : rank(p) === 1 ? 'is-neutral' : 'is-positive';
+    return `<article class="survey-analysis-card ${signal} relation-pair" data-pair="${esc(p.a)}:${esc(p.b)}"><strong>${esc(name(p.a))} ↔ ${esc(name(p.b))}</strong><p>${esc(p.types.join(' · '))} · 응답 위치 차이 ${p.distance.toFixed(1)}</p>${pairRecordsBlock(p.a, p.b, {
+      database: db(),
+      renderRecord: r => recordCard(r, false, true),
+      empty: '<p class="muted pair-records-empty">함께 나온 기록 0건</p>'
+    })}</article>`;
+  };
+  return panel(`<h3>관계 통계 · ${esc(signals.survey.title)}</h3><p class="muted relation-note">마음 지도 최신 회차 · 응답 ${signals.submitted.length}/${students().length}명. 짝 아래 기록은 회차·조회 기간과 상관없이 두 학생이 함께 나온 전체 기록입니다.</p>${pairs.length ? `<div class="survey-analysis-grid relation-grid">${pairs.map(card).join('')}</div>` : '<p class="muted">이번 회차에는 확인된 짝 신호가 없습니다.</p>'}`);
 }
 export function studentsView() {
   const today = C.today(),
@@ -49,7 +72,7 @@ export function studentsView() {
   });
   rows.sort((a, b) => (studentSort === 'stars' ? b.score.total - a.score.total : studentSort === 'attention' ? b.attention - a.attention : 0) || a.student.no - b.student.no);
   const change = n => `<span class="score-change ${n > 0 ? 'positive' : n < 0 ? 'negative' : 'neutral'}">(${n > 0 ? '+' : ''}${n})</span>`;
-  return `<div class="toolbar"><div><h2>통계</h2><small>누적 별 개수 · 선택 기간 변화 ${esc(C.formatDate(range.from))} ~ ${esc(C.formatDate(range.to))}</small></div><div class="row">${btn('학생 종합 분석', () => studentAnalysis(null, range.from, range.to))}${btn('CSV 가져오기', () => recordImportDialog())}${btn('학생 선택 / 전체 내보내기', () => reportDialog(null, range.from, range.to))}</div></div><div class="statistics-summary" aria-label="이번 달 학급 요약"><span class="badge tone-yellow">이번 달 별 ${summary.total}개</span><span class="badge tone-praise">칭찬 ${summary.praise} : 조언 ${summary.advice} · 칭찬 ${summary.praisePercent}%</span><span class="badge tone-mint">칭찬 영역 TOP 1 · ${summary.topArea ? esc(summary.topArea) + ' ' + summary.topCount + '건' : '아직 없음'}</span></div><div class="statistics-filters"><div class="statistics-sort row"><label class="sort-control">${icon('sort')}<select id="student-sort" aria-label="학생 정렬 기준">${opts([['number','번호순'],['stars','별 개수 많은 순'],['attention','관심 필요']],studentSort)}</select></label></div><div class="student-period-controls row"><input type="month" id="student-month" aria-label="학생 조회 월" value="${esc(studentMonth)}">${btn('이번 달', () => {
+  return `<div class="toolbar"><div><h2>통계</h2><small>누적 별 개수 · 선택 기간 변화 ${esc(C.formatDate(range.from))} ~ ${esc(C.formatDate(range.to))}</small></div><div class="row">${btn('학생 종합 분석', () => studentAnalysis(null, range.from, range.to))}${btn('CSV 가져오기', () => recordImportDialog())}${btn('학생 선택 / 전체 내보내기', () => reportDialog(null, range.from, range.to))}</div></div><div class="statistics-summary" aria-label="이번 달 학급 요약"><span class="badge tone-yellow">이번 달 별 ${summary.total}개</span><span class="badge tone-praise">칭찬 ${summary.praise} : 조언 ${summary.advice} · 칭찬 ${summary.praisePercent}%</span><span class="badge tone-mint">칭찬 영역 TOP 1 · ${summary.topArea ? esc(summary.topArea) + ' ' + summary.topCount + '건' : '아직 없음'}</span></div>${relationStatistics()}<div class="statistics-filters"><div class="statistics-sort row"><label class="sort-control">${icon('sort')}<select id="student-sort" aria-label="학생 정렬 기준">${opts([['number','번호순'],['stars','별 개수 많은 순'],['attention','관심 필요']],studentSort)}</select></label></div><div class="student-period-controls row"><input type="month" id="student-month" aria-label="학생 조회 월" value="${esc(studentMonth)}">${btn('이번 달', () => {
     selectStudentMonth(C.today().slice(0, 7));
     render();
   })}${btn('지난 달', () => {
