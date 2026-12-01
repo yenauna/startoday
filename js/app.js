@@ -8,6 +8,7 @@ import {financeSettleOps} from './finance.js';
 import {syncFinanceTimer} from './components/finance-view.js';
 import {syncViewportPreview} from './components/viewport-preview.js';
 import {dismissDateRange} from './components/date-range.js';
+import {dismissDatePicker} from './components/date-picker.js';
 import { captureSelectionMotion, animateSelectionMotion, clearSelectionMotion } from './shared/selection-motion.js';
 import { clearTitleUnlock, syncTitleUnlock } from './components/title-unlock.js';
 import { setupPwa } from './shared/pwa.js';
@@ -77,6 +78,7 @@ export function render() {
   stopMobileRecordBar();
   syncViewportPreview(!!db()&&!(state.studentPasswordPending||state.viewMode==='student'||state.studentUser||state.impersonatingStudentId));
   dismissDateRange();
+  dismissDatePicker();
   loadedScreen('tools')?.syncToolsVisibility();
   // 잠금이 걸린 화면은 새로고침 뒤에도 풀리지 않는다.
   if (state.locked) {clearSelectionMotion();closeQuickComposerDialog();return;}
