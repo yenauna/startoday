@@ -194,7 +194,8 @@ try {
   assert.equal(await page.locator('.student-profile-main > .student-profile-areas').count(), 1);
   assert.equal(await page.locator('.student-home-topbar .economy-subtabs').count(), 1);
   assert.equal(await page.locator('.student-avatar-stage [data-character-slot=background]').count(), 1);
-  assert.equal(await page.locator('.student-character-scene').evaluate(el => el.getBoundingClientRect().height >= 240), true);
+  // 히어로를 compact하게 줄이면서도 아바타는 잘리지 않고 장면 안에 들어와야 한다.
+  assert.equal(await page.locator('.student-character-scene').evaluate(el => { const s = el.getBoundingClientRect(), i = el.querySelector('.student-profile-image').getBoundingClientRect(); return s.height >= 200 && i.top >= s.top - 1 && i.bottom <= s.bottom + 1; }), true);
   assert.equal(await page.locator('.student-profile-score strong').innerText(), String(expected.total));
   assert.ok((await page.locator('.student-profile-name').innerText()).includes('이름이아주긴우리반가온'));
   assert.ok((await page.locator('.student-profile-card .kingdom-badge').innerText()).includes('든든한 수호자'));

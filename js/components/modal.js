@@ -18,7 +18,8 @@ export function modal(title, body, onSubmit = null, save = '저장', footerStart
     : options.footer || '';
   const content = `<div class="dialog-body">${body}</div>${footHtml ? `<div class="dialog-foot">${footHtml}</div>` : ''}`;
   const formId = options.formId || (onSubmit ? 'modal-form' : '');
-  el.innerHTML = `<div class="dialog-head"><h2>${esc(title)}</h2>${btn('닫기', closeModal)}</div>${formId ? `<form id="${formId}" class="dialog-form">${content}</form>` : content}`;
+  const titleAction = options.titleAction || '';
+  el.innerHTML = `<div class="dialog-head"><h2><span class="dialog-head-title">${esc(title)}</span>${titleAction}</h2>${btn('닫기', closeModal)}</div>${formId ? `<form id="${formId}" class="dialog-form">${content}</form>` : content}`;
   if (!el.open) el.showModal();
   if (onSubmit) {
     const form = document.getElementById(formId);
