@@ -542,15 +542,44 @@
  #app .date-range-trigger span{overflow-wrap:anywhere}
  #app .sort-control{display:inline-flex;gap:8px;align-items:center}
  #app .sort-control select{min-height:40px;padding:8px 30px 8px 10px;max-width:220px}
- .date-range-popover{inset:auto;margin:0;width:328px;max-width:calc(100vw - 16px);border:1px solid #C5D2E4;border-radius:16px;padding:14px;background:#F7FAFEF5;color:#1C2B42;box-shadow:0 12px 36px #263D6022;backdrop-filter:blur(20px);z-index:100}
- .range-heading,.range-footer{display:flex;justify-content:space-between;align-items:center;gap:8px}
- .range-heading button{min-width:40px;min-height:40px}
- .range-hint{font-size:12px;margin:10px 0;color:#53647B}
- .range-days,.range-weekdays{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;text-align:center}
- .range-weekdays{font-size:12px;color:#53647B;margin-bottom:6px}
- .range-day{min-height:40px;padding:5px 0;background:transparent;border-color:transparent;box-shadow:none;font-variant-numeric:tabular-nums}
- .range-day.is-selected{background:#D3DEED;color:#193452;border-color:#6D8DB4}
- .range-footer{margin-top:12px;padding-top:10px;border-top:1px solid #C9D5E5}
+ /* 날짜 달력: 앱의 맑은 파스텔 유리 위에 뜨는 공통 달력(한 날짜·기간 조회 공용). */
+ .date-popover{position:fixed;inset:auto;margin:0;z-index:140;width:340px;max-width:calc(100vw - 16px);padding:14px 14px 12px;border:1px solid var(--nebula-edge);border-radius:18px;background:var(--nebula-glass);background-color:rgba(247,251,255,.62);color:var(--nebula-ink);box-shadow:var(--glass-bevel),0 18px 48px rgba(20,38,62,.22);-webkit-backdrop-filter:blur(26px) saturate(150%);backdrop-filter:blur(26px) saturate(150%)}
+ .date-popover::backdrop{background:transparent}
+ @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.date-popover{background:var(--nebula-reading-glass)}}
+ .date-pop-head{display:flex;align-items:center;justify-content:space-between;gap:6px}
+ .date-pop-head>button{flex:0 0 auto}
+ .date-pop-title{flex:1 1 auto;min-width:0;min-height:34px;padding:4px 8px;background:transparent;border-color:transparent;box-shadow:none;color:var(--nebula-ink);font-weight:600;letter-spacing:-.01em;white-space:nowrap}
+ .date-pop-title strong{font-weight:700}
+ .date-pop-title:hover{background:rgba(255,255,255,.48)}
+ .date-pop-title[aria-expanded=true]{background:rgba(255,255,255,.56);border-color:var(--nebula-edge)}
+ .date-pop-weekdays,.date-pop-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}
+ .date-pop-weekdays{margin:8px 0 4px;text-align:center;font-size:12px;font-weight:600;color:var(--nebula-muted)}
+ .date-pop-weekdays .is-sun{color:#B85C71}
+ .date-pop-weekdays .is-sat{color:#5E7FA8}
+ .date-pop-grid{text-align:center}
+ .date-day{min-height:36px;padding:0;border-radius:10px;border-color:transparent;background:transparent;box-shadow:none;color:var(--nebula-ink);font-variant-numeric:tabular-nums;font-size:14px}
+ .date-day:hover:not(:disabled){background:rgba(255,255,255,.62);border-color:var(--nebula-edge)}
+ .date-day.is-outside{opacity:.4}
+ .date-day.is-today:not(.is-selected){box-shadow:inset 0 0 0 1.5px rgba(109,141,180,.55);color:#274866;font-weight:700}
+ .date-day.is-range{background:rgba(211,222,237,.5);border-radius:8px}
+ .date-day.is-selected,.date-day.is-start,.date-day.is-end{background:linear-gradient(150deg,#DCE7F5,#C7D8EC);border-color:#B5CBE3;color:#193452;font-weight:700;box-shadow:inset 0 1px 0 rgba(255,255,255,.8)}
+ .date-day:disabled,.date-day.is-disabled{opacity:.26;cursor:not-allowed}
+ .date-pop-jump{padding:6px 0 2px}
+ .date-pop-years{display:flex;align-items:center;justify-content:center;gap:10px;margin:2px 0 8px;font-size:14px;color:var(--nebula-ink)}
+ .date-pop-months{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+ .date-month{min-height:36px;padding:4px 0;font-size:13px;background:rgba(255,255,255,.34);border-color:var(--nebula-edge);box-shadow:none;color:var(--nebula-ink)}
+ .date-month:hover{background:rgba(255,255,255,.58)}
+ .date-month.is-current{background:linear-gradient(150deg,#DCE7F5,#C7D8EC);border-color:#B5CBE3;color:#193452;font-weight:700}
+ .date-pop-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:10px;padding-top:10px;border-top:1px solid rgba(255,255,255,.72)}
+ .date-pop-foot button{flex:0 0 auto}
+ .range-hint{font-size:12px;line-height:1.45;margin:8px 0 0;color:var(--nebula-muted)}
+ .date-range-popover .range-footer{margin-top:10px}
+ @media(max-width:640px){
+  .date-popover.date-sheet{left:50%!important;right:auto!important;top:auto!important;bottom:calc(env(safe-area-inset-bottom,0px) + 14px)!important;transform:translateX(-50%);width:min(360px,calc(100vw - 24px));padding:14px 12px 12px}
+  .date-popover.date-sheet::backdrop{background:rgba(24,40,64,.18)}
+  .date-day{min-height:38px}
+  .date-month{min-height:38px}
+ }
  .field-error{font-size:13px;color:#9f2345;line-height:1.5;margin:5px 0 0;grid-column:1/-1}
  .field-error[hidden]{display:none}
  [aria-invalid=true]{border-color:#b52e50!important}
@@ -836,7 +865,8 @@
  #app .constellation-summary{flex-wrap:wrap;justify-content:flex-start;gap:6px 12px;align-items:center}
  #app .constellation-summary>.constellation-date-controls{display:inline-flex;flex:none;margin:0}
  #app .constellation-date-controls .date-control{min-width:0;width:auto;flex:0 0 auto;height:28px;min-height:28px;padding:0 21px 0 0}
- #app .constellation-date-controls .date-control::after{font-size:11px;right:6px}
+ #app .constellation-date-controls .date-control .date-icon{right:6px}
+ #app .constellation-date-controls .date-control .date-icon svg{width:12px;height:12px}
  #app .constellation-date-controls .date-display{padding:4px 7px;min-height:0;font-size:12px;line-height:20px}
  #app .constellation-date-controls input{min-height:0;height:100%;padding:0}
 }

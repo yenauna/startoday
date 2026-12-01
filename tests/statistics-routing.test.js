@@ -24,6 +24,7 @@ test('통계·수업도구 탭 라우팅을 지원하고 이전 학생 주소는
     setTeacherSquareTab:key=>{state.squareTab=key;},
     noticesView:()=>'알림장',
     dismissDateRange:()=>{},
+    dismissDatePicker:()=>{},
     initNebulaParallax() {},
     syncToolsVisibility:()=>{},
     syncGroupBuyDialog:()=>{},

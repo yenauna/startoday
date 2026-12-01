@@ -1,8 +1,10 @@
 import {observeControls} from './control-shapes.js';
+import {installDatePickers} from '../components/date-picker.js';
 import { state } from './state.js';
 import { run, triggerToastUndo } from './ui.js';
 export function installGlobalEvents() {
   observeControls();
+  installDatePickers();
   document.addEventListener('click', e => {
     const b = e.target.closest('[data-action]');
     if (b) {
