@@ -1,7 +1,7 @@
 import {teacherPending} from '../shared/teacher-pending.js';
 import {loginShell,bindLoginShell} from './login-shell.js';
 import {screenAction} from '../shared/lazy-screens.js';
-import {TEACHER_MENU,quickComposerVisible} from '../shared/teacher-navigation.js';
+import {TEACHER_MENU,quickComposerVisible,quickComposerInline,quickComposerDialog} from '../shared/teacher-navigation.js';
 import {pcPreviewActive,togglePcPreview} from './viewport-preview.js';
 import {icon} from './icons.js';
 import { modal, closeModal } from './modal.js';
@@ -58,9 +58,7 @@ export function toggleQuickComposer(){
   state.quickComposerOpen=true;render();
   document.querySelector('#quick-text')?.focus({preventScroll:true});
 }
-export function quickInput() {
-  const visible=quickComposerVisible(state),revealing=visible&&!quickWasVisible;quickWasVisible=visible;
-  if(!visible)return '';
+function syncQuickDraft(){
   const scope = `${store.mode}:${store.classId}:${settings().academicYear}:${state.date}`;
   if (scope !== quickScope) {
     quickScope = scope;
@@ -72,10 +70,58 @@ export function quickInput() {
     quickDate = state.date;
   }
   quickAreas = quickAreas.filter(a => C.areaNames(db()).includes(a));
-  return `<div class="quick-wrap quick-composer-card ${revealing?'is-revealing':''} ${state.selected.length ? 'selection-composer' : ''}" ${state.selected.length ? 'role="region" aria-label="선택 학생 기록"' : ''}><div class="quick-composer-heading"><strong>빠른 기록</strong>${btn(icon('close'),resetQuickDraft,'icon-button quick-close','aria-label="기록창 닫기" title="기록창 닫기"')}</div><form class="quick" id="quick-form"><div class="quick-main"><div class="quick-entry-fields">${quickStudentsField()}<textarea id="quick-text" rows="1" aria-label="빠른 기록 입력" placeholder="내용">${esc(quickText)}</textarea></div><div class="chips quick-areas" role="group" aria-label="빠른 기록 분야">${C.areaNames(db()).map(a => btn(esc(a), () => {
+}
+function quickFieldsHtml(){
+  return `<div class="quick-main"><div class="quick-entry-fields">${quickStudentsField()}<textarea id="quick-text" rows="1" aria-label="빠른 기록 입력" placeholder="내용">${esc(quickText)}</textarea></div><div class="chips quick-areas" role="group" aria-label="빠른 기록 분야">${C.areaNames(db()).map(a => btn(esc(a), () => {
     quickAreas = quickAreas.includes(a) ? quickAreas.filter(x => x !== a) : [...quickAreas, a];
     render();
-  }, 'area-chip' + (quickAreas.includes(a) ? ' selected' : ''), `aria-pressed="${quickAreas.includes(a)}"`)).join('')}</div></div><div class="quick-controls"><label class="quick-date" title="기록 날짜 선택"><span>📅 ${quickDate === C.today() ? '오늘' : esc(C.formatDate(quickDate))}</span><input type="date" id="quick-date" aria-label="빠른 기록 날짜" value="${esc(quickDate)}" required></label>${btn(quickPeriodLabel(), openQuickPeriod, 'quick-period-toggle', `id="quick-period" value="${esc(quickPeriod)}" aria-haspopup="dialog" aria-label="시간·교시 선택"`)}${btn('추가 옵션',()=>{quickOptions=!quickOptions;render();},'quick-options-toggle',`aria-expanded="${quickOptions}"`)}${btn('메모',()=>quickMemoDialog(),'quick-memo-open')}<div class="quick-extra-options" ${quickOptions?'':'hidden'}><select id="quick-incident" aria-label="사건 연결">${opts([['','사건 연결 안 함'],...db().incidents.map(i=>[i.id,i.title])],quickIncident)}</select><label class="quick-private"><input type="checkbox" id="quick-private" ${quickPrivate?'checked':''}>비공개</label><label class="quick-private"><input type="checkbox" id="quick-counseling" ${quickCounseling?'checked':''}>상담</label><input id="quick-counsel-text" aria-label="상담 정보" placeholder="전화·대면, 참석자 등" value="${esc(quickCounselText)}" ${quickCounseling?'':'hidden'}></div><div class="record-actions">${recordButtons(saveQuick)}</div></div></form></div>`;
+  }, 'area-chip' + (quickAreas.includes(a) ? ' selected' : ''), `aria-pressed="${quickAreas.includes(a)}"`)).join('')}</div></div>`;
+}
+function quickControlsHtml(){
+  return `<label class="quick-date" title="기록 날짜 선택"><span>📅 ${quickDate === C.today() ? '오늘' : esc(C.formatDate(quickDate))}</span><input type="date" id="quick-date" aria-label="빠른 기록 날짜" value="${esc(quickDate)}" required></label>${btn(quickPeriodLabel(), openQuickPeriod, 'quick-period-toggle', `id="quick-period" value="${esc(quickPeriod)}" aria-haspopup="dialog" aria-label="시간·교시 선택"`)}${btn('추가 옵션',()=>{quickOptions=!quickOptions;render();},'quick-options-toggle',`aria-expanded="${quickOptions}"`)}${btn('메모',()=>quickMemoDialog(),'quick-memo-open')}<div class="quick-extra-options" ${quickOptions?'':'hidden'}><select id="quick-incident" aria-label="사건 연결">${opts([['','사건 연결 안 함'],...db().incidents.map(i=>[i.id,i.title])],quickIncident)}</select><label class="quick-private"><input type="checkbox" id="quick-private" ${quickPrivate?'checked':''}>비공개</label><label class="quick-private"><input type="checkbox" id="quick-counseling" ${quickCounseling?'checked':''}>상담</label><input id="quick-counsel-text" aria-label="상담 정보" placeholder="전화·대면, 참석자 등" value="${esc(quickCounselText)}" ${quickCounseling?'':'hidden'}></div>`;
+}
+export function quickInput() {
+  const visible=quickComposerInline(state),revealing=visible&&!quickWasVisible;quickWasVisible=visible;
+  if(!visible)return '';
+  syncQuickDraft();
+  return `<div class="quick-wrap quick-composer-card ${revealing?'is-revealing':''} ${state.selected.length ? 'selection-composer' : ''}" ${state.selected.length ? 'role="region" aria-label="선택 학생 기록"' : ''}><div class="quick-composer-heading"><strong>빠른 기록</strong>${btn(icon('close'),resetQuickDraft,'icon-button quick-close','aria-label="기록창 닫기" title="기록창 닫기"')}</div><form class="quick" id="quick-form">${quickFieldsHtml()}<div class="quick-controls">${quickControlsHtml()}<div class="record-actions">${recordButtons(saveQuick)}</div></div></form></div>`;
+}
+let quickDialogBound=false,quickDialogEscape=false;
+// 상단 기록 버튼으로 여는 빠른 기록창은 본문을 밀어내지 않고 화면 위 팝업(#quick-modal)으로 띄운다.
+export function syncQuickComposerDialog(){
+  const el=$('#quick-modal');if(!el)return;
+  if(!quickDialogBound){quickDialogBound=true;
+    el.addEventListener('cancel',()=>{quickDialogEscape=true;});
+    el.addEventListener('close',()=>{
+      el.innerHTML='';
+      if(!quickDialogEscape)return;
+      quickDialogEscape=false;
+      state.quickComposerOpen=false;
+      if(!quickComposerInline(state))state.selected=[];
+      render();
+    });
+  }
+  if(!quickComposerDialog(state)){
+    closeQuickComposerDialog(el);
+    if(state.quickComposerOpen)state.quickComposerOpen=false;
+    return;
+  }
+  drawQuickComposerDialog(el);
+}
+export function closeQuickComposerDialog(el=$('#quick-modal')){
+  if(!el)return;
+  if(el.open)el.close();
+  el.innerHTML='';
+}
+function drawQuickComposerDialog(el){
+  syncQuickDraft();
+  const active=document.activeElement,inside=el.contains(active),focusId=inside?active.id:'';
+  const start=inside&&typeof active.selectionStart==='number'?active.selectionStart:null,end=inside?active.selectionEnd:null;
+  const scroll=el.querySelector('.dialog-body')?.scrollTop||0;
+  el.innerHTML=`<div class="dialog-head"><h2 id="quick-modal-title">빠른 기록</h2>${btn('닫기',resetQuickDraft)}</div><form class="dialog-form quick quick-dialog-form" id="quick-form" aria-labelledby="quick-modal-title"><div class="dialog-body">${quickFieldsHtml()}<div class="quick-controls">${quickControlsHtml()}</div></div><div class="dialog-foot"><div class="record-actions quick-dialog-actions">${recordButtons(saveQuick)}</div></div></form>`;
+  if(!el.open)el.showModal();
+  if(focusId){const next=el.querySelector('#'+focusId);if(next){next.focus({preventScroll:true});try{if(start!=null)next.setSelectionRange(start,end);}catch{}}}
+  const body=el.querySelector('.dialog-body');if(body)body.scrollTop=scroll;
 }
 export function bindQuickInput() {
   const form = $('#quick-form');
@@ -110,9 +156,11 @@ export function bindQuickInput() {
   const field = $('#quick-text');
   const resize = () => {
     field.style.height = 'auto';
-    field.style.height = field.scrollHeight + 'px';
+    const dialog = form.closest('.quick-dialog-form');
+    field.style.height = Math.min(field.scrollHeight, dialog ? 180 : field.scrollHeight) + 'px';
     // A tall mobile draft must scroll with the page instead of covering cards.
-    form.closest('.quick-wrap').classList.toggle('quick-expanded', form.closest('.quick-wrap').scrollHeight > window.innerHeight * 0.65);
+    const card = form.closest('.quick-wrap');
+    if (card) card.classList.toggle('quick-expanded', card.scrollHeight > window.innerHeight * 0.65);
   };
   field.oninput = () => {
     quickText = field.value;

@@ -12,7 +12,7 @@ import { captureSelectionMotion, animateSelectionMotion, clearSelectionMotion } 
 import { clearTitleUnlock, syncTitleUnlock } from './components/title-unlock.js';
 import { setupPwa } from './shared/pwa.js';
 import { initNebulaParallax } from './shared/nebula-parallax.js';
-import { bindQuickInput, quickInput, renderLogin, renderShell, stopMobileRecordBar } from './components/header.js';
+import { bindQuickInput, quickInput, renderLogin, renderShell, stopMobileRecordBar, syncQuickComposerDialog, closeQuickComposerDialog } from './components/header.js';
 import { db } from './shared/data.js';
 import { installGlobalEvents } from './shared/events.js';
 import { state, store } from './shared/state.js';
@@ -79,9 +79,11 @@ export function render() {
   dismissDateRange();
   loadedScreen('tools')?.syncToolsVisibility();
   // 잠금이 걸린 화면은 새로고침 뒤에도 풀리지 않는다.
-  if (state.locked) {clearSelectionMotion();return;}
+  if (state.locked) {clearSelectionMotion();closeQuickComposerDialog();return;}
   if (state.studentPasswordPending || state.viewMode === 'student' || state.studentUser || state.impersonatingStudentId) {
     clearSelectionMotion();
+    state.quickComposerOpen = false;
+    closeQuickComposerDialog();
     document.title = '학생 화면 · 오늘의 별';
     state.actions.clear();
     document.querySelector('.print-root')?.remove();
@@ -109,6 +111,7 @@ export function render() {
   document.body.classList.remove('report-open');
   if (!db()) {
     clearSelectionMotion();
+    closeQuickComposerDialog();
     document.title = '오늘의 별';
     renderLogin();
     return;
@@ -123,6 +126,7 @@ export function render() {
   const shell=renderShell(renderTab);
   $('#app').innerHTML=store.partial?`<aside class="boot-status" role="status"><span>${store.hydrationError?'과거 자료를 이어 받지 못했습니다. 연결을 확인해 주세요.':'기본 화면이 준비되었습니다. 과거 자료를 이어 불러오는 중…'}</span>${store.hydrationError?btn('다시 시도',()=>{store.ensureFullSnapshot().catch(()=>{});render();}):''}${btn('로그아웃',async()=>{await store.logout();render();})}</aside><div class="boot-preview" inert aria-busy="true">${shell}</div>`:shell;
   if(store.partial&&!store.hydrationError&&!store.fullLoad&&!hydrationScheduled){hydrationScheduled=true;requestAnimationFrame(()=>{hydrationScheduled=false;store.ensureFullSnapshot().catch(()=>{});});}
+  syncQuickComposerDialog();
   bindQuickInput();
   animateSelectionMotion(selectionBefore);
   bindTimetableDrag();
