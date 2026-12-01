@@ -2604,3 +2604,19 @@ input[type="checkbox"]:not(:where([role="switch"],.toggle,.switch,[data-custom-s
    글자 폭 + 여백만큼만 차지하고 왼쪽부터 놓이며, 자리가 모자라면 줄을 바꾼다.
    (폼 맨 아래 단일 저장·확인 버튼, 탭·칩·달력·자리표처럼 칸 자체가 버튼인 경우는 예외) */
 #modal .dialog-body .row > button { flex:0 0 auto; justify-self:start; }
+
+/* The presentation board edits the same dated notice without leaving the dialog. */
+#modal.notice-board-editing{width:min(960px,calc(100vw - 24px))}
+.notice-board-date{margin:0 0 12px;color:var(--nebula-muted)}
+.notice-board-fields{display:grid;gap:18px;min-width:0;margin:0;padding:0;border:0}
+.notice-board-fields>label{margin:0}.notice-board-fields textarea{min-height:90px;resize:vertical}
+.notice-board-item-section{min-width:0}.notice-board-item-section h3{margin:0;font-size:16px}
+.notice-board-item-row{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-top:10px;padding-bottom:10px;border-bottom:1px solid var(--nebula-table-line)}
+.notice-board-item-fields{display:flex;align-items:center;flex-wrap:wrap;gap:8px;flex:1 1 260px;min-width:0}
+.notice-board-item-fields>label{flex:1 1 180px;min-width:0;margin:0}.notice-board-item-fields>label:has(input[type=date]){flex:0 1 180px}
+.notice-board-item-fields :is(input[type=text],input[type=date]){min-width:0;width:100%}
+.notice-board-item-fields .notice-missing-toggle{flex-basis:100%;font-size:12px}
+.notice-board-item-actions{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+#notice-board-error{color:var(--st-rose-text);margin:0 0 12px}
+@media(max-width:640px){.notice-board-item-fields{flex-basis:100%}.notice-board-item-actions{margin-left:auto}.notice-board-fields{gap:14px}}
+.notice-board-fields .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}

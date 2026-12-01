@@ -51,3 +51,25 @@ test('모든 후보를 사용하면 전체 후보로 되돌리되 현재 문구�
  const date='2026-02-12',pool=C.noticeRandomPool(date),current=pool[0].text,database={notices:pool.map(i=>({date,lifeText:i.text}))};const result=C.noticeRandomPhrase(database,date,current,()=>0);assert.equal(result.exhausted,true);assert.notEqual(result.text,current);assert.equal(result.text,pool[1].text);
  for(const patch of [{date:C.addDays(date,-366)},{date:C.addDays(date,1)},{deletedAt:C.now()}]){const source={notices:database.notices.map(n=>({...n,...patch}))};assert.equal(C.noticeRandomPhrase(source,date,' '+current+' ',()=>0).exhausted,false);assert.notEqual(C.noticeRandomPhrase(source,date,current,()=>0).text,current);}
 });
+
+test('알림장 출력은 생활을 같은 줄에 쓰고 오늘 0·1·여러 항목 및 말머리 없는 미래·전달사항을 간결하게 잇는다',()=>{
+ const d=noticeFixture(),n=C.noticeDraft(d,day);n.lifeText='친구를 배려해요.';n.extraMemo='준비물을 확인해요.';
+ n.futureItems=[{key:'b',sourceId:'b',kind:'event',date:'2026-03-06',text:'평가'},{key:'a',sourceId:'a',kind:'event',date:'2026-03-05',text:'준비'}];
+ const head=C.formatDate(day)+' 알림장\n[생활] 친구를 배려해요.',tail='[3.5.목] 준비\n[3.6.금] 평가\n준비물을 확인해요.';
+ n.renderedText='[오늘 한 일]\n이전 저장 형식';
+ assert.equal(C.noticeText(d,n),head+'\n'+tail);
+ n.todayItems=[C.noticeDayItems(d,day).find(i=>i.kind==='task')];n.todayItems[0].includeMissing=true;
+ assert.equal(C.noticeText(d,n),head+'\n[오늘] 독서록 (미제출: 학생0, 학생1)\n'+tail);
+ n.todayItems.push(C.noticeDayItems(d,day).find(i=>i.kind==='event'));
+ const text=C.noticeText(d,n);assert.equal(text,head+'\n[오늘]\n• 독서록 (미제출: 학생0, 학생1)\n• 학급 사진\n'+tail);
+ assert(!text.includes('\n\n'));assert(!/앞으로의 일정|추가 전달사항|오늘 한 일/.test(text));
+ assert.equal(C.noticeSaveOps(d,n)[0].data.renderedText,text);
+ n.todayItems=[];n.futureItems=[];n.extraMemo='  ';assert.equal(C.noticeText(d,n),head);
+});
+
+test('클라우드 알림장 저장은 기존 commit RPC로 새 포맷과 수동 항목을 원자적으로 보존한다',async()=>{
+ const store=new Store();store.mode='cloud';store.db=noticeFixture();store.classId='class';store.revision=4;
+ const draft=C.noticeDraft(store.db,day);draft.lifeText='수정한 생활';draft.todayItems=[{key:'manual:new',sourceId:'new',kind:'event',date:day,text:'직접 입력'}];let call;
+ store.client={rpc:async(name,args)=>{call={name,args};return{data:5,error:null};}};
+ await store.commit(current=>C.noticeSaveOps(current,draft));assert.equal(call.name,'startoday_commit');assert.equal(call.args.p_class_id,'class');assert.equal(call.args.p_revision,4);assert.equal(call.args.p_ops[0].table,'notices');assert.equal(store.revision,5);assert.equal(store.db.notices[0].todayItems[0].sourceId,'new');assert.equal(store.db.notices[0].renderedText,C.formatDate(day)+' 알림장\n[생활] 수정한 생활\n[오늘] 직접 입력');
+});
