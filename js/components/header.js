@@ -1,5 +1,5 @@
 import {teacherPending} from '../shared/teacher-pending.js';
-import {loginShell,bindLoginShell} from './login-shell.js';
+import {loginShell,loadingShell,bindLoginShell,savedLoginTrace} from './login-shell.js';
 import {screenAction} from '../shared/lazy-screens.js';
 import {TEACHER_MENU,quickComposerVisible,quickComposerInline,quickComposerDialog} from '../shared/teacher-navigation.js';
 import {icon} from './icons.js';
@@ -44,7 +44,10 @@ function mobileTabBar(){
 export function renderLogin() {
   clearInterval(state.clockTimer);
   const root=$('#app');
-  root.innerHTML=loginShell({ready:!!store.client,connecting:!!(store.connecting&&window.STARTODAY_CONFIG?.supabaseUrl)});
+  const connecting=!!(store.connecting&&window.STARTODAY_CONFIG?.supabaseUrl);
+  // 로그인 유지 중이면 로그인 버튼 화면 대신 준비 화면만 보여 주고, 세션·자료가 준비되면 render()가 대시보드를 그린다.
+  if(connecting&&savedLoginTrace()){root.innerHTML=loadingShell();return;}
+  root.innerHTML=loginShell({ready:!!store.client,connecting});
   bindLoginShell(root,{teacher:()=>store.login(),student:studentLoginDialog,demo:()=>{store.demo();render();},error:error=>toast(error.message)});
 }
 export function renderShell(renderTab) {

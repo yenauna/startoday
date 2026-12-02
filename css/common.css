@@ -94,6 +94,10 @@ td button{padding:4px 8px;min-height:30px}
 .login h1{font-size:32px}
 .login p{color:var(--muted);line-height:1.8}
 .login button{width:100%;margin:6px 0;min-height:46px}
+.login-boot .login-boot-status{display:flex;align-items:center;gap:9px;margin:0;color:var(--st-text-muted,var(--muted))}
+.login-boot .login-boot-dot{width:7px;height:7px;border-radius:50%;background:var(--st-text-muted,var(--muted));opacity:.7;animation:login-boot-pulse 1.4s ease-in-out infinite}
+@keyframes login-boot-pulse{0%,100%{opacity:.3}50%{opacity:.9}}
+@media (prefers-reduced-motion: reduce){.login-boot .login-boot-dot{animation:none;opacity:.7}}
 dialog{border:1px solid var(--line);border-radius:13px;padding:0;width:min(780px,94vw);max-height:90dvh;color:var(--ink)}
 .dialog-head{display:flex;align-items:center;justify-content:space-between;padding:18px 22px;border-bottom:1px solid var(--line);position:sticky;top:0;background:white;z-index:5}
 .dialog-body{padding:20px 22px}
