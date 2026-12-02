@@ -2692,11 +2692,12 @@ input[type="checkbox"]:not(:where([role="switch"],.toggle,.switch,[data-custom-s
 
 /* 24) 교사 주 메뉴의 3단계 내비게이션.
    넓은 PC(1100px 이상)는 학급명 옆 상단 인라인 메뉴, 중간 너비(761~1099px)는 햄버거 드로어,
-   모바일(760px 이하)은 하단 탭 바를 쓴다. */
+   모바일(760px 이하)은 하단 탭 바를 쓴다. 학급명과 주 메뉴는 gap 8px + margin-left 14px로
+   22px 벌려 로고·학급명 덩어리와 메뉴가 한 덩어리로 붙어 보이지 않게 한다. */
 .header-menu { display:none; }
 @media(min-width:1100px) {
   .sticky-navigation #navigation-toggle { display:none !important; }
-  .sticky-navigation .header-menu { display:flex; align-items:center; gap:2px; flex:0 0 auto; min-width:0; margin-left:2px; }
+  .sticky-navigation .header-menu { display:flex; align-items:center; gap:2px; flex:0 0 auto; min-width:0; margin-left:14px; }
   .header-menu > .header-menu-tab { position:relative; display:inline-flex; align-items:center; justify-content:center; gap:6px; min-height:34px; padding:5px 9px; border:0; background:transparent; box-shadow:none; color:#40506B; font-size:13px; font-weight:650; line-height:1.15; white-space:nowrap; word-break:keep-all; flex:0 0 auto; }
   .header-menu > .header-menu-tab .ui-icon { width:17px; height:17px; flex:none; }
   .header-menu > .header-menu-tab:hover { background:rgba(255,255,255,.55); }

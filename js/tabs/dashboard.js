@@ -2,7 +2,6 @@ import {registerReloadGuard} from '../shared/pwa.js';
 import {teacherPending} from '../shared/teacher-pending.js';
 import {screenAction} from '../shared/lazy-screens.js';
 import {quickInput} from '../components/header.js';
-import {constellationHero} from '../components/constellation.js';
 import { createFormatCards } from '../components/format-cards.js';
 import { render, navigate } from '../app.js';
 import * as C from '../core.js';
@@ -38,10 +37,13 @@ export function dashboard() {
   const absent=list.filter(s=>C.excluded(db(),s.id,state.date)).length;
   const heroControls=`<div class="constellation-date-controls"><span class="date-control"><span class="date-display" aria-hidden="true">${state.date===C.today()?'오늘':esc(C.formatDate(state.date))}</span><input aria-label="대시보드 날짜" type="date" value="${state.date}" id="dash-date"></span></div>`;
   const heroSummary=`<div class="constellation-summary" aria-label="오늘 학급 요약">${heroControls}<span>오늘 함께하는 학생 ${list.length-absent}명 (결석 ${absent}명)</span><span>오늘 남긴 기록 ${db().records.filter(r=>r.date===state.date).length}건</span></div>`;
+  // 교사 대시보드 히어로는 큰 별자리 그림 대신 날짜·함께하는 학생·남긴 기록만 남긴 한 줄 요약 바다.
+  // 그래서 아래 알림장·일정과 학생 카드가 화면 위로 올라와 한눈에 들어온다.
+  const heroBar=`<section class="constellation-hero dashboard-hero-bar" aria-label="오늘 학급 요약 바" data-progress-done="${completed}" data-progress-total="${list.length}">${heroSummary}</section>`;
   const composer=quickInput();
   const pending=teacherPending(db());
   const alerts=pending.total?`<nav class="dashboard-pending" aria-label="처리 대기 알림"><strong>처리 대기 ${pending.total}건</strong>${[[pending.praise,'칭찬요청','광장/칭찬·신고'],[pending.reports,'신고','광장/칭찬·신고'],[pending.songs,'노래 신청','광장/노래 신청']].filter(([count])=>count).map(([count,label,route])=>btn(`${label} ${count}`,()=>navigate(route),'pending-review-chip')).join('')}</nav>`:'';
-  return `${alerts}<div class="dashboard-top-grid ${composer?'has-quick-composer':''}">${constellationHero('오늘 우리 반의 별자리',completed,list.length,'명',{top:heroSummary})}${composer}${announcementEditor()}<section class="panel dashboard-schedule"><div class="row between"><div class="row dashboard-today-events"><strong>오늘 일정</strong>${C.calendarEvents(db()).filter(e => e.date === state.date && C.eventTimePeriod(e) == null).map(e => btn(esc(e.title) + (e.description ? `<small class="event-description">${esc(e.description)}</small>` : ''), () => dayEditor(state.date, '일정', null, e), 'event')).join('') || '<small class="muted today-events-empty">종일 일정이 없습니다.</small>'}${C.calendarEvents(db()).filter(e => e.isDday).sort((a, b) => a.date.localeCompare(b.date)).map(e => badge(e.title + ' ' + C.dday(e.date, state.date))).join('')}</div>${btn('+ 일정', () => dayEditor(state.date))}</div><div class="schedule registered-schedule" style="margin-top:12px">${timeSlots(state.date, false, false)}</div>${weekSummary() ? `<div class="ticker">${esc(weekSummary())}</div>` : ''}</section></div><div class="toolbar"><strong>우리 반 학생 <span class="muted">${list.length}명</span></strong><div class="row dashboard-student-controls">${btn(state.compact ? '자세히' : '간단히', () => {
+  return `${alerts}<div class="dashboard-top-grid ${composer?'has-quick-composer':''}">${heroBar}${composer}${announcementEditor()}<section class="panel dashboard-schedule"><div class="row between"><div class="row dashboard-today-events"><strong>오늘 일정</strong>${C.calendarEvents(db()).filter(e => e.date === state.date && C.eventTimePeriod(e) == null).map(e => btn(esc(e.title) + (e.description ? `<small class="event-description">${esc(e.description)}</small>` : ''), () => dayEditor(state.date, '일정', null, e), 'event')).join('') || '<small class="muted today-events-empty">종일 일정이 없습니다.</small>'}${C.calendarEvents(db()).filter(e => e.isDday).sort((a, b) => a.date.localeCompare(b.date)).map(e => badge(e.title + ' ' + C.dday(e.date, state.date))).join('')}</div>${btn('+ 일정', () => dayEditor(state.date))}</div><div class="schedule registered-schedule" style="margin-top:12px">${timeSlots(state.date, false, false)}</div>${weekSummary() ? `<div class="ticker">${esc(weekSummary())}</div>` : ''}</section></div><div class="toolbar"><strong>우리 반 학생 <span class="muted">${list.length}명</span></strong><div class="row dashboard-student-controls">${btn(state.compact ? '자세히' : '간단히', () => {
     state.compact = !state.compact;
     render();
   })}${btn('체크', () => {
