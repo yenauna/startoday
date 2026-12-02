@@ -2,7 +2,11 @@
 
 ## 로딩 구조
 
-배포는 `npm ci && npm run build:site`로 `dist/`를 생성한다. 개발용 소스 진입점과 기존 `npm run build` 단일 체험 HTML은 유지한다. 배포 진입점은 작은 로그인 화면을 먼저 표시하고 인증된 세션이나 사용자 동작이 있을 때 앱을 가져온다. 첫 대시보드 외 화면은 동적 모듈로 나누며 CSS는 하나의 배포 파일로 합친다. 파일명에는 내용 해시를 포함한다.
+배포는 `npm ci && npm run build:site`로 `dist/`를 생성한다. 개발용 소스 진입점과 기존 `npm run build` 단일 체험 HTML은 유지한다. 배포 진입점은 작은 진입 화면을 먼저 표시하고 인증된 세션이나 사용자 동작이 있을 때 앱을 가져온다. 첫 대시보드 외 화면은 동적 모듈로 나누며 CSS는 하나의 배포 파일로 합친다. 파일명에는 내용 해시를 포함한다.
+
+## 로그인 유지 상태의 진입
+
+브라우저에 Supabase 세션 키(`sb-<ref>-auth-token`, 조각 저장 `.0`/`.1` 포함)가 남아 있으면 진입 화면으로 로그인 카드(`선생님 로그인`·`학생 로그인`·`가상 명단`)를 그리지 않는다. 로고·제목과 `학급을 준비하고 있습니다…`만 있는 준비 화면을 보여 주고, `getSession()`·`startoday_boot_snapshot()`이 끝나면 곧장 대시보드(또는 학생 화면)로 넘어간다. 저장된 세션이 만료되어 세션 조회 결과가 비면 그때 로그인 카드로 바꾼다. 세션 흔적이 없는 첫 방문은 기존처럼 로그인 카드를 즉시 보여 준다. `js/bootstrap.js`와 `js/app.js`의 `boot()` 모두 `js/components/login-shell.js`의 `savedLoginTrace()`와 `loadingShell()`을 같은 기준으로 쓴다.
 
 초기 SDK는 문서의 defer 스크립트로 병렬 다운로드한다. 이미 준비된 런타임은 재사용하고, 이전 문서에서는 로드 이벤트/제한 시간 대기를 거쳐 호환한다. 폰트는 로컬 정적 자산으로 제공한다.
 
@@ -23,6 +27,7 @@
 - `npm test`, `npm run check`, `npm run build`, `npm run build:site`
 - `npm run test:sql` (경량 조회 권한, 비밀번호 제외, 반복 과제/출결/별 집계와 기존 조회의 일치 포함)
 - `node tests/deferred-loading.browser.mjs` (배포 결과의 경량 로그인, 부분 자료 저장 차단, 재시도, 지연 화면, 정적 캐시, 로그아웃 경합)
+- `node tests/login-restore.browser.mjs` (로그인 유지 상태의 로그인 카드 미노출·준비 화면, 만료 세션의 로그인 화면 복귀, 첫 방문 로그인 화면, 소스 진입 동일 동작)
 - `node tests/responsive-widths.browser.mjs`, `npm run test:responsive`
 - `PERF_BASELINE=/path/to/unchanged/main node tests/startup-performance.browser.mjs`
 
