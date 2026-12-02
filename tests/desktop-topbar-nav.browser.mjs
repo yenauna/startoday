@@ -54,7 +54,8 @@ try{
   assert.deepEqual(layout.items.map(i=>i.text),['대시보드','기록','일정','경제','광장','설정'],`menu labels ${width}`);
   assert.equal(layout.items.length,6);
   // 학급명 바로 옆에서 시작하고, 6개가 한 줄(같은 top/bottom)로 놓인다.
-  assert(layout.menu.x-layout.brand.right>=2&&layout.menu.x-layout.brand.right<=16,`menu next to brand ${width}`);
+  // 학급명 덩어리와 주 메뉴는 2026-12-02부터 gap 8px + margin 14px = 22px 벌려 둔다.
+  assert(layout.menu.x-layout.brand.right>=18&&layout.menu.x-layout.brand.right<=28,`menu spaced from brand ${width}`);
   assert.equal(new Set(layout.items.map(i=>i.top)).size,1,`single row ${width}`);
   assert.equal(new Set(layout.items.map(i=>i.bottom)).size,1,`single row ${width}`);
   assert(layout.items.every(i=>i.bottom-i.top<=40),`compact row ${width}`);
