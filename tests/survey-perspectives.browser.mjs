@@ -34,7 +34,7 @@ try{
   d.survey_responses=[...rs.values()].filter(r=>r.placements.length);store.db=d;window.surveyBefore=JSON.stringify(d.survey_responses);(await import('/js/app.js')).navigate('설문');
  });
  
- assert.equal(await page.locator('.survey-network-node').count(),20);assert.equal(await page.locator('.survey-network-group').count(),2);assert.equal(await page.locator('.survey-sparse-zone').count(),1);
+ await page.locator('.survey-network-node').first().waitFor();assert.equal(await page.locator('.survey-network-node').count(),20);assert.equal(await page.locator('.survey-network-group').count(),2);assert.equal(await page.locator('.survey-sparse-zone').count(),1);
  assert.equal(await page.locator('.survey-network-node.is-sparse').count(),14);assert.equal(await page.locator('.survey-grid-guide').count(),6);assert.equal(await page.locator('.survey-grid-axis').count(),1);
  for(const kind of ['positive','asymmetric','warning']){const line=page.locator('.survey-network-edge.'+kind).first();assert(await line.count());const style=await line.evaluate(e=>({stroke:getComputedStyle(e).stroke,dash:getComputedStyle(e).strokeDasharray,width:getComputedStyle(e).strokeWidth}));assert.equal(style.stroke,{positive:'rgb(47, 125, 74)',asymmetric:'rgb(167, 122, 8)',warning:'rgb(180, 56, 75)'}[kind]);if(kind==='positive')assert.equal(style.dash,'none');else assert.notEqual(style.dash,'none');if(kind==='warning')assert.equal(style.width,'3px');}
  assert.equal(await page.locator('[data-map-peer=s6]').getAttribute('data-view-split'),'false');assert.equal(await page.locator('[data-map-peer=s6] .survey-reverse-dot').count(),0);

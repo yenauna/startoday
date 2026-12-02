@@ -33,7 +33,7 @@ try{
  const cell=d=>page.locator(`[data-schedule-date="${d}"]`),close=()=>page.locator('#modal .dialog-head').getByRole('button',{name:'닫기',exact:true}).click();
  const selected=()=>page.evaluate(async()=>(await import('/js/shared/state.js')).state.date);
  const slots=()=>page.evaluate(async()=>(await import('/js/shared/state.js')).store.db.timetables);
- assert.equal(await page.locator('.schedule-calendar-panel .weekday').count(),5);assert.equal(await page.locator('[data-schedule-date]').count(),30);assert.equal(await page.locator('.calendar-quest').count(),0);
+ await page.locator('.schedule-calendar-panel .weekday').first().waitFor();assert.equal(await page.locator('.schedule-calendar-panel .weekday').count(),5);assert.equal(await page.locator('[data-schedule-date]').count(),30);assert.equal(await page.locator('.calendar-quest').count(),0);
  assert.equal(await page.locator('[data-schedule-date]').evaluateAll(es=>es.every(e=>![0,6].includes(new Date(e.dataset.scheduleDate+'T12:00Z').getUTCDay()))),true);
  await cell('2026-11-24').click({position:{x:5,y:70}});assert.equal(await selected(),'2026-11-24');
  await cell('2026-11-23').locator('.slot-main').click();assert.equal(await selected(),'2026-11-23');await page.getByRole('heading',{name:/2교시 시간표/}).waitFor();await close();
@@ -67,7 +67,7 @@ try{
  for(const width of [320,375,414,768,1024,1280,1440,1920]){
   await page.setViewportSize({width,height:1000});await page.evaluate(async()=>(await import('/js/app.js')).navigate('일정'));
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false,`${width} page overflow`);assert.equal(await page.locator('.schedule-calendar-panel .calendar').evaluate(e=>getComputedStyle(e).gridTemplateColumns.split(' ').length),5);
-  await page.screenshot({path:`/workspace/work/weekday-calendar-${width}.png`,fullPage:false});
+  await page.screenshot({timeout:30000,path:`/workspace/work/weekday-calendar-${width}.png`,fullPage:false});
   await page.evaluate(async()=>(await import('/js/tabs/timetable.js')).timetableEditor('2026-11-24',4));await page.locator('#modal .subject-choice[data-subject-code=국어]').click();const box=await page.getByRole('button',{name:'저장 및 닫기',exact:true}).boundingBox();assert(box&&box.x>=0&&box.x+box.width<=width&&box.y>=0&&box.y+box.height<=1000,`${width} floating save bounds`);await close();
  }
  assert.deepEqual(errors,[]);console.log('PASS weekday calendar, real button drag/drop, date selection, weekend cleanup, dashboard six periods, nearby save, purchase-only teacher refund, eight widths');

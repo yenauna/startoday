@@ -1,3 +1,4 @@
+import {registerReloadGuard} from '../shared/pwa.js';
 import {teacherPending} from '../shared/teacher-pending.js';
 import {screenAction} from '../shared/lazy-screens.js';
 import {quickInput} from '../components/header.js';
@@ -181,6 +182,7 @@ const noticeSizes = {
 function noticeKey() {
   return `${store.mode}:${store.classId}:${settings().academicYear}`;
 }
+registerReloadGuard(()=>!!store.db&&!!(noticeDrafts.get(noticeKey())?.dirty||noticeDrafts.get(noticeKey())?.saving));
 function noticeMarkup(note) {
   return C.normalizeAnnouncement(note).runs.map(r => `<span data-note-size="${r.size}" data-note-color="${r.color}" style="font-size:${noticeSizes[r.size]}px;color:${noticeColors[r.color]};${r.color === 'yellow' ? 'background:#0F172A;' : ''}">${esc(r.text)}</span>`).join('');
 }
@@ -226,7 +228,7 @@ export function announcementEditor() {
       })
     }));
   }, 0);
-  return `<section class="panel notice-panel"><div id="notice-toolbar" class="row compact-notice-toolbar" role="toolbar" aria-label="알림 서식"><span id="notice-format-cards"></span><small id="notice-status" role="status">${draft.error ? '저장 실패 · 입력하면 다시 시도합니다.' : draft.dirty ? '자동 저장 대기 중' : '자동 저장됨'}</small></div><div id="notice-editor" contenteditable="true" role="textbox" aria-label="알림 내용" aria-multiline="true" spellcheck="false">${noticeMarkup(draft.note)}</div></section>`;
+  return `<section class="panel notice-panel"><div id="notice-toolbar" class="row compact-notice-toolbar" role="toolbar" aria-label="알림 서식"><span id="notice-format-cards"></span><small id="notice-status" role="status">${draft.error ? '저장 실패 · 입력하면 다시 시도합니다.' : draft.dirty ? '자동 저장 대기 중' : '자동 저장됨'}</small></div><div id="notice-editor" data-pwa-managed contenteditable="true" role="textbox" aria-label="알림 내용" aria-multiline="true" spellcheck="false">${noticeMarkup(draft.note)}</div></section>`;
 }
 // Delegate editor events once, so repeated renders cannot duplicate input handlers.
 for (const type of ['input', 'mouseup', 'keyup', 'pointerdown', 'paste', 'drop']) {

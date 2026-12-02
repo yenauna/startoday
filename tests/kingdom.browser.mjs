@@ -110,6 +110,7 @@ try {
     state.tab = '대시보드';
     render();
   });
+  await page.locator('.header-record-toggle').click();
   await page.locator('#quick-text').fill('도서관 반납 독서 청소');
   assert.equal(await page.locator('#quick-kingdom').count(), 0);
   await page.locator('.quick-areas .area-chip').filter({

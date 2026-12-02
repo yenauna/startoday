@@ -1,3 +1,4 @@
+import {registerReloadGuard} from '../shared/pwa.js';
 import {teacherPending} from '../shared/teacher-pending.js';
 import {loginShell,loadingShell,bindLoginShell,savedLoginTrace} from './login-shell.js';
 import {screenAction} from '../shared/lazy-screens.js';
@@ -72,6 +73,7 @@ let quickScope = '',
   quickPrivate = false,
   quickCounseling = false, quickCounselText = '', quickOptions = false, quickIncident = '',
   saving = false;
+registerReloadGuard(()=>!!store.db&&quickScope===`${store.mode}:${store.classId}:${settings().academicYear}:${state.date}`&&!!(quickText||quickStudentQuery||state.selected.length||quickCounselText||quickAreas.length||quickIncident||quickPrivate||quickCounseling||quickPeriod!=='자동'||quickDate&&quickDate!==state.date));
 export function toggleQuickComposer(){
   if(state.tab==='기록'&&(state.recordsSection||'전체 기록')==='전체 기록'){document.querySelector('#quick-text')?.focus();return;}
   if(quickComposerVisible(state)){resetQuickDraft();return;}
@@ -92,7 +94,7 @@ function syncQuickDraft(){
   quickAreas = quickAreas.filter(a => C.areaNames(db()).includes(a));
 }
 function quickFieldsHtml(){
-  return `<div class="quick-main"><div class="quick-entry-fields">${quickStudentsField()}<textarea id="quick-text" rows="1" aria-label="빠른 기록 입력" placeholder="내용">${esc(quickText)}</textarea></div><div class="chips quick-areas" role="group" aria-label="빠른 기록 분야">${C.areaNames(db()).map(a => btn(esc(a), () => {
+  return `<div class="quick-main"><div class="quick-entry-fields" data-pwa-managed>${quickStudentsField()}<textarea id="quick-text" rows="1" aria-label="빠른 기록 입력" placeholder="내용">${esc(quickText)}</textarea></div><div class="chips quick-areas" role="group" aria-label="빠른 기록 분야">${C.areaNames(db()).map(a => btn(esc(a), () => {
     quickAreas = quickAreas.includes(a) ? quickAreas.filter(x => x !== a) : [...quickAreas, a];
     render();
   }, 'area-chip' + (quickAreas.includes(a) ? ' selected' : ''), `aria-pressed="${quickAreas.includes(a)}"`)).join('')}</div></div>`;

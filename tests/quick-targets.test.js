@@ -40,6 +40,7 @@ function quickFixture() {
   };
   let saved;
   const context = {
+    registerReloadGuard() {},
     C,
     state,
     store: {

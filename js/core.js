@@ -607,8 +607,19 @@ export function quickRecordOptions(kind, privateRecord = false) {
 export function reportRecords(db, s, a, b) {
   return db.records.filter(r => r.date >= a && r.date <= b && r.studentIds.includes(s) && r.printIncluded !== false && (r.kind !== '추가기록' || r.printIncluded === true)).sort((x, y) => x.date.localeCompare(y.date) || x.createdAt.localeCompare(y.createdAt));
 }
+// Shared by anonymous analysis exports and student-facing report text.
+export function maskContactNumbers(value) {
+  const digit='[0-9０-９]',sep='[\\p{Zs}\\t.．()（）\\-－‐‑‒–—―]*';
+  const mobile='[1１][0０1１6６7７8８9９]',region='(?:[2２]|[3３4４5５6６][1１2２3３4４5５]|[5５7７8８][0０]|[5５][0０][1１2２3３4４5５6６7７8８9９])';
+  const prefix=`(?:[+＋]?[8８][2２]${sep}(?:[0０]${sep})?|[0０]${sep})`;
+  const korean=new RegExp(`(?<![A-Za-z\\p{N}])${prefix}(?:${mobile}|${region})${sep}${digit}{3,4}${sep}${digit}{4}(?![\\p{N}])`,'gu');
+  const international=new RegExp(`(?<![A-Za-z\\p{N}])[+＋]${digit}{1,3}(?:${sep}${digit}){7,12}(?![\\p{N}])`,'gu');
+  return String(value??'').replace(korean,'[연락처]').replace(international,number=>{
+    const digits=number.normalize('NFKC').replace(/\D/g,'');return digits.length>=8&&digits.length<=15?'[연락처]':number;
+  });
+}
 export function redact(text, db, s) {
-  let out = String(text || '');
+  let out = maskContactNumbers(text);
   for (const x of [...db.students].sort((a, b) => b.name.length - a.name.length)) if (x.id !== s && x.name && x.name !== db.students.find(v => v.id === s)?.name) out = out.split(x.name).join('다른 학생');
   const own = db.students.find(x => x.id === s);
   out = out.replace(/(\d{1,3})\s*번/g, (m, n) => Number(n) !== own?.no && db.students.some(x => x.no === Number(n)) ? '다른 학생' : m);
@@ -2154,10 +2165,10 @@ export function behaviorDraft(summary) {
   return sentences.join(' ');
 }
 export function anonymizeBehaviorText(database, value) {
-  let text=String(value||'');
+  let text=maskContactNumbers(value);
   const terms=[...(database.students||[]).flatMap(s=>[s.name,s.nickname,s.alias,s.id?.length>=8?s.id:null]),...(database.settings||[]).flatMap(s=>[s.teacherName,s.schoolName,s.className])].filter(Boolean).sort((a,b)=>b.length-a.length);
   for(const term of new Set(terms))text=text.split(String(term)).join('학생');
-  return text.replace(/[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}/g,'[이메일]').replace(/(?:\+82[- .]?)?0\d{1,2}[- .]?\d{3,4}[- .]?\d{4}/g,'[연락처]').replace(/\b\d{1,3}\s*[.·]\s*(?=학생)/g,'').replace(/\d{1,3}\s*번/g,'학생').replace(/(?:학번|번호)\s*[:：]?\s*\d{1,4}/g,'학생').replace(/\d{6}\s*[-–]\s*[1-4]\d{6}/g,'[개인정보]');
+  return text.replace(/[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}/g,'[이메일]').replace(/\b\d{1,3}\s*[.·]\s*(?=학생)/g,'').replace(/\d{1,3}\s*번/g,'학생').replace(/(?:학번|번호)\s*[:：]?\s*\d{1,4}/g,'학생').replace(/\d{6}\s*[-–]\s*[1-4]\d{6}/g,'[개인정보]');
 }
 function behaviorAlias(index) {
   let n=index+1,label='';while(n){n--;label=String.fromCharCode(65+n%26)+label;n=Math.floor(n/26);}return '학생 '+label;
