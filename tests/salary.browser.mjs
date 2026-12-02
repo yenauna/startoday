@@ -68,6 +68,10 @@ try {
   });
 
   const openMenu = async name => {
+    if (await page.evaluate(() => matchMedia('(min-width:1100px)').matches)) {
+      await page.locator(`#header-menu [data-header-tab="${name}"]`).click();
+      return;
+    }
     await page.getByRole('button', { name: '메뉴 열기', exact: true }).click();
     await page.locator('#navigation-drawer').getByRole('button', { name, exact: true }).click();
   };

@@ -37,12 +37,11 @@ try{
   (await import('/js/app.js')).navigate('일정');
   return {date,tomorrow};
  });
- // 주 메뉴: 일정 하나로 통합, 과제·루틴은 없다.
- await page.locator('#navigation-toggle').click();
- const menu=await page.locator('#navigation-drawer .drawer-tabs button span').allInnerTexts();
- assert(!menu.includes('과제')&&!menu.includes('루틴'),menu.join(','));
- assert(menu.includes('일정')&&menu.includes('디자인'),menu.join(','));
- await page.locator('#navigation-drawer').getByRole('button',{name:'닫기',exact:true}).click();
+ // 주 메뉴: 6개(대시보드·기록·일정·경제·광장·설정), 과제·루틴·디자인은 없다. 넓은 PC는 상단 인라인 메뉴.
+ assert.equal(await page.locator('#navigation-toggle').isVisible(),false);
+ const menu=await page.locator('#header-menu .header-menu-tab>span:first-of-type').allInnerTexts();
+ assert.deepEqual(menu,['대시보드','기록','일정','경제','광장','설정'],menu.join(','));
+ assert.equal(await page.locator('#header-menu .header-menu-tab.active').innerText(),'일정');
  // 2컬럼: 왼쪽 통합 달력, 오른쪽 일정·과제·루틴 카드 3개
  assert.equal(await page.locator('.schedule-unified .schedule-calendar-panel').count(),1);
  assert.equal(await page.locator('.schedule-side > .schedule-card').count(),3);

@@ -36,7 +36,7 @@
 - 모양을 유지하는 예외: `.brand-home`, `.slot-main`, `.seat-card`, `.tool-box`, `.tool-draw-card`, `.tool-roulette`, `.survey-board-chip`, `.student-character-layers`. `tests/control-audit.js`가 같은 목록으로 예외를 판정한다.
 - 모달: `#modal .dialog-head`는 `align-items:center; gap:12px`, 닫기 버튼은 `margin:0; align-self:flex-start; flex-shrink:0`. 모달 안 `input`(체크박스·라디오 제외)·`select`·`textarea`도 `10px`.
 - `css/nebula.css`에 남은 `11px`·`--st-radius-pill` 같은 옛 둥글기는 `common.css` 토큰 규칙이 `!important`로 덮는다. 옛 값을 새 규칙의 근거로 삼지 않는다.
-- 교사 메뉴의 원본은 `js/shared/teacher-navigation.js`의 `TEACHER_MENU = ['대시보드','기록','일정','경제','광장','설정']` 하나다. `수업도구`는 상단 버튼으로만 열고 메뉴에 넣지 않는다. 임시 `디자인` 탭은 메뉴·라우팅에서 뺐고, 모르는 값(`디자인` 등)은 `대시보드`로 떨어진다. 시안 파일(`design-preview.html`·`js/tabs/design-preview.js`·`assets/design-*`)은 2026-12-01 정리에서 삭제했으므로 되살리지 않는다.
+- 교사 메뉴의 원본은 `js/shared/teacher-navigation.js`의 `TEACHER_MENU = ['대시보드','기록','일정','경제','광장','설정']` 하나다. 같은 메뉴를 3단계로 연다: 1100px 이상은 상단바 학급명 옆 인라인 메뉴(`#header-menu`), 761~1099px은 햄버거(`#navigation-toggle`)와 드로어(`#navigation-drawer`), 760px 이하는 하단 탭 바(`.mobile-tabbar`). 넓은 화면에서 상단 메뉴는 로고·학급명·6개 메뉴·오른쪽 액션 4개가 한 줄에 들어가야 하므로 `tests/desktop-topbar-nav.browser.mjs`로 1100~1920px 한 줄·겹침 없음과 1100/1099/761/760px 경계를 검사한다. `수업도구`는 상단 버튼으로만 열고 메뉴에 넣지 않는다. 임시 `디자인` 탭은 메뉴·라우팅에서 뺐고, 모르는 값(`디자인` 등)은 `대시보드`로 떨어진다. 시안 파일(`design-preview.html`·`js/tabs/design-preview.js`·`assets/design-*`)은 2026-12-01 정리에서 삭제했으므로 되살리지 않는다.
 - 검증: `node tests/eight-width-responsive.browser.mjs`가 `tests/control-audit.js`로 8개 폭에서 원형 버튼(정사각·`border-radius:50%`)과 그 밖의 버튼(`10px`)을 검사하고, `tests/compact-controls.test.js`가 기호 버튼의 이름·분류와 일반 문구 오인 방지를 검사한다.
 
 ## 학생 카드 상태 색상
