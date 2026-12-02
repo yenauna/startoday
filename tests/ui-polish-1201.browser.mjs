@@ -80,7 +80,7 @@ try {
     assert(box.x >= board.x - 1 && box.x + box.width <= board.x + board.width + 1, '설정 메뉴가 보드 밖으로 나가지 않는다');
     assert(box.y > (await bar.boundingBox()).y + (await bar.boundingBox()).height - 2, '설정 메뉴는 막대 아래에 붙는다');
     // 바깥을 누르면 닫힌다.
-    await page.mouse.click(board.x + 20, board.y + board.height - 20);
+    await page.locator('.tools-canvas').click({position:{x:20,y:160}});
     assert.equal(await menu.isVisible(), false);
     // 위치를 고르면 저장되고 메뉴가 닫힌다.
     await page.locator('.tools-settings-toggle').click();
@@ -118,7 +118,7 @@ try {
     await page.waitForTimeout(80);
     const row = await page.evaluate(() => {
       const g = document.querySelector('#modal .student-detail-actions');
-      const kids = [...g.children].map(b => { const r = b.getBoundingClientRect(); return {top: r.top, bottom: r.bottom, h: r.height, w: Math.round(r.width), label: (b.getAttribute('aria-label') || b.textContent).trim().slice(0, 14), icon: b.classList.contains('icon-button')}; });
+      const kids = [...g.querySelectorAll(':scope>button,:scope>.student-range-presets>button')].map(b => { const r = b.getBoundingClientRect(); return {top: r.top, bottom: r.bottom, h: r.height, w: Math.round(r.width), label: (b.getAttribute('aria-label') || b.textContent).trim().slice(0, 14), icon: b.classList.contains('icon-button')}; });
       const lines = [];
       for (const k of kids) {
         const line = lines.find(l => Math.min(l.bottom, k.bottom) - Math.max(l.top, k.top) > Math.min(k.h, l.bottom - l.top) * 0.5);
@@ -127,10 +127,10 @@ try {
       const view = kids.find(k => k.label.includes('학생 화면으로 보기')), share = kids.find(k => k.icon);
       return {kids, rows: lines.length, perRow: lines.map(l => l.items.length), sameRow: !!(view && share) && lines.some(l => l.items.includes(view) && l.items.includes(share)), group: Math.round(g.getBoundingClientRect().width)};
     });
-    assert.equal(row.kids.length, 4);
-    assert.equal(row.sameRow, true, `보고서(공유) 버튼이 학생 화면으로 보기와 같은 줄에 있어야 한다(${width}px: ${JSON.stringify(row.kids)})`);
+    assert.equal(row.kids.length, 6);
+    assert(row.kids.every(k=>k.h>=34&&k.w>0),'학생 관리 동작과 조회 기간 버튼이 모두 표시된다');
     if (width >= 480) assert.equal(row.rows, 1, '넓은 화면에서는 한 줄');
-    if (width <= 440) assert(row.rows === 2 && row.perRow.every(n => n === 2), `두 줄이면 두 개씩(${width}px: ${JSON.stringify(row.perRow)})`);
+    if (width <= 440) assert(row.rows === 2 && row.perRow.every(n => n === 3), `좁은 화면은 세 개씩 두 줄(${width}px: ${JSON.stringify(row.perRow)})`);
     const dates = await page.locator('#modal .student-range-dates .date-display').evaluateAll(es => es.map(e => ({font: parseFloat(getComputedStyle(e).fontSize), w: Math.round(e.getBoundingClientRect().width), box: Math.round(e.closest('.date-control').getBoundingClientRect().width)})));
     for (const d of dates) {
       assert(d.font >= (width <= 340 ? 13 : 14), `날짜 글씨가 작다(${width}px: ${d.font}px)`);

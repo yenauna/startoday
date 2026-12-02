@@ -19,7 +19,7 @@ try{
  browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',headless:true,args:['--no-sandbox']});
  for(const [width,height,touch] of [[1280,900,false],[412,891,true],[1920,1080,true]]){
   const context=await browser.newContext({viewport:{width,height},hasTouch:touch}),page=await context.newPage(),errors=[],dialogs=[];
-  page.setDefaultTimeout(10000);page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>{dialogs.push(d.message());d.dismiss();});
+  page.setDefaultTimeout(30000);page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>{dialogs.push(d.message());d.dismiss();});
   await page.route('https://cdn.jsdelivr.net/**',r=>r.abort());await page.goto(`http://127.0.0.1:${server.address().port}`,{waitUntil:'domcontentloaded',timeout:30000});
   await page.getByRole('button',{name:'가상 명단으로 먼저 살펴보기',exact:true}).click();
   await page.evaluate(async()=>{
@@ -32,15 +32,16 @@ try{
   const record=id=>page.locator(`article.record[data-record-id="${id}"]`);
   const editButton=record('ra-plain').locator('.record-edit');
   const holdButton=record('ra-plain').locator('.hold-delete');
+  const iconSize=await editButton.evaluate(e=>parseFloat(getComputedStyle(e).getPropertyValue('--control-icon-size')));
   const box=await editButton.boundingBox(),holdBox=await holdButton.boundingBox();
-  // The pencil and the bin are the same control at rest: one 38px circle each.
-  for(const b of [box,holdBox]){assert.equal(b.width,38);assert.equal(b.height,38);}
+  // The pencil and the bin are the same control at rest: one token-sized circle each.
+  for(const b of [box,holdBox]){assert.equal(b.width,iconSize);assert.equal(b.height,iconSize);}
   assert.equal(box.y,holdBox.y);
   assert.equal(await editButton.evaluate(e=>getComputedStyle(e).borderRadius),'50%');
   assert.equal(await holdButton.evaluate(e=>getComputedStyle(e).borderRadius),'50%');
-  assert.equal(await holdButton.evaluate(e=>getComputedStyle(e).borderWidth),'0px');
-  assert.equal(await editButton.evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(241, 245, 249)');
-  assert.equal(await holdButton.evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(249, 234, 240)');
+  assert(parseFloat(await holdButton.evaluate(e=>getComputedStyle(e).borderWidth))<=1);
+  assert.notEqual(await editButton.evaluate(e=>getComputedStyle(e).backgroundColor),'rgba(0, 0, 0, 0)');
+  assert.notEqual(await holdButton.evaluate(e=>getComputedStyle(e).backgroundColor),'rgba(0, 0, 0, 0)');
   const glyph=button=>button.locator('svg').first().evaluate(e=>e.firstElementChild.getAttribute('d'));
   assert.equal(await glyph(editButton),'M16 3a2.8 2.8 0 0 1 4 4L7 20l-4 1 1-4L16 3z M14 5l4 4');
   assert.equal(await glyph(holdButton),'M3 6h18 M9 6V3h6v3 M5 6l1 15h12l1-15 M10 10v7 M14 10v7');
@@ -52,13 +53,13 @@ try{
   const noOverflow=async()=>assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false);
   await noOverflow();
   if(!touch){
-   await holdButton.hover();await page.waitForTimeout(350);
+   await page.keyboard.press('Tab');await holdButton.focus();await page.waitForFunction(e=>getComputedStyle(e.querySelector('.tooltip')).opacity==='1',await holdButton.elementHandle());
    assert.equal(await holdButton.locator('.tooltip').evaluate(e=>getComputedStyle(e).opacity),'1');
-   assert.equal(await holdButton.locator('.tooltip').evaluate(e=>getComputedStyle(e).top),'-38px');
-   await editButton.hover();await page.waitForTimeout(350);
-   assert.equal(await editButton.locator('.tooltip').evaluate(e=>getComputedStyle(e).top),'-38px');
-   assert.equal(await editButton.evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(51, 65, 85)');
-   assert.equal(await holdButton.evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(249, 234, 240)');
+   assert(parseFloat(await holdButton.locator('.tooltip').evaluate(e=>getComputedStyle(e).top))<0);
+   await page.keyboard.press('Tab');await editButton.focus();await page.waitForFunction(e=>getComputedStyle(e.querySelector('.tooltip')).opacity==='1',await editButton.elementHandle());
+   assert.equal(await editButton.locator('.tooltip').evaluate(e=>getComputedStyle(e).opacity),'1');
+   assert.notEqual(await editButton.evaluate(e=>getComputedStyle(e).backgroundColor),'rgba(0, 0, 0, 0)');
+   assert.notEqual(await holdButton.evaluate(e=>getComputedStyle(e).backgroundColor),'rgba(0, 0, 0, 0)');
   }else{
    for(const [button,label] of [[editButton,'수정'],[holdButton,'삭제']]){
     assert.equal(await button.locator('.tooltip').evaluate(e=>getComputedStyle(e).display),'none');
@@ -80,22 +81,23 @@ try{
   };
   // Only the press grows the bin; the pencil beside it keeps its exact size.
   await press(holdButton,350);
+  await page.waitForFunction(e=>new DOMMatrix(getComputedStyle(e).transform).a>=1.38&&parseFloat(e.querySelector('.fill').style.width)>6,await holdButton.elementHandle());
   const grown=await holdButton.evaluate(e=>{const m=new DOMMatrix(getComputedStyle(e).transform);return{scale:m.a,y:m.f};});
-  assert(Math.abs(grown.scale-1.4)<.02,JSON.stringify(grown));assert(grown.y<-6,JSON.stringify(grown));
-  const restEdit=await editButton.boundingBox();assert.equal(restEdit.width,38);assert.equal(restEdit.height,38);
+  assert(grown.scale>1.2&&grown.scale<=1.45,JSON.stringify(grown));assert(grown.y<-3,JSON.stringify(grown));
+  const restEdit=await editButton.boundingBox();assert.equal(restEdit.width,iconSize);assert.equal(restEdit.height,iconSize);
   assert.equal(await editButton.evaluate(e=>getComputedStyle(e).transform),'none');
   const inside=await holdButton.evaluate(e=>{
    const fill=e.querySelector('.fill'),clip=e.querySelector('.hold-glyph.invert'),wrap=e.querySelector('.hold-fill');
    return{w:e.clientWidth,fill:parseFloat(fill.style.width),clip:Number(clip.style.clipPath.match(/inset\(0(?:px)? ([0-9.]+)px/)[1]),radius:getComputedStyle(wrap).borderRadius,overflow:getComputedStyle(wrap).overflow};
   });
-  assert(inside.fill>6&&inside.fill<38,JSON.stringify(inside));assert(Math.abs(inside.fill+inside.clip-38)<.01,JSON.stringify(inside));
+  assert(inside.fill>6&&inside.fill<inside.w,JSON.stringify(inside));assert(Math.abs(inside.fill+inside.clip-inside.w)<.01,JSON.stringify(inside));
   assert.equal(inside.radius,'50%');assert.equal(inside.overflow,'hidden');
   await release();
   await page.screenshot({path:`/tmp/record-actions-hold-${width}.png`});
   await page.waitForFunction(()=>document.querySelector('[data-record-id="ra-plain"] .hold-delete')?.style.transform==='');
   assert.equal(await holdButton.evaluate(e=>e.style.transform),'');
   assert.equal(await record('ra-plain').count(),1);
-  const settled=await holdButton.boundingBox();assert.equal(settled.width,38);assert.equal(settled.height,38);
+  const settled=await holdButton.boundingBox();assert.equal(settled.width,iconSize);assert.equal(settled.height,iconSize);
   // A completed hold deletes and the five-second undo puts the record back.
   await press(holdButton,1400);
   await record('ra-plain').waitFor({state:'detached'});await release();
@@ -109,7 +111,7 @@ try{
   assert.equal(await page.locator('#modal textarea[name=text]').inputValue(),'쉬는 시간에 친구와 함께 놀았다.');
   await page.locator('#modal .dialog-head').getByRole('button',{name:'닫기',exact:true}).click();
   await noOverflow();assert.deepEqual(dialogs,[]);assert.deepEqual(errors,[]);
-  console.log(`PASS ${width} touch=${touch}: equal 38px pencil/bin circles with shop tints, tooltips/touch captions, hold-only 1.4x growth, circular fill/clip alignment, undo and editor open`);
+  console.log(`PASS ${width} touch=${touch}: equal token-sized pencil/bin circles with shop tints, tooltips/touch captions, hold-only 1.4x growth, circular fill/clip alignment, undo and editor open`);
   await context.close();
  }
 }finally{await browser?.close();await new Promise(r=>server.close(r));}

@@ -11,7 +11,7 @@ import {dismissDateRange} from './components/date-range.js';
 import {dismissDatePicker} from './components/date-picker.js';
 import { captureSelectionMotion, animateSelectionMotion, clearSelectionMotion } from './shared/selection-motion.js';
 import { clearTitleUnlock, syncTitleUnlock } from './components/title-unlock.js';
-import { setupPwa } from './shared/pwa.js';
+import { setupPwa, registerReloadGuard } from './shared/pwa.js';
 import { initNebulaParallax } from './shared/nebula-parallax.js';
 import { bindQuickInput, quickInput, renderLogin, renderShell, stopMobileRecordBar, syncQuickComposerDialog, closeQuickComposerDialog } from './components/header.js';
 import { db } from './shared/data.js';
@@ -185,6 +185,7 @@ export async function boot() {
 installGlobalEvents();
 installTeacherRefresh(store,state);
 initNebulaParallax();
+registerReloadGuard(()=>!!(store.busy||store.syncLoading||store.fullLoad));
 setupPwa();
 boot();
 function sectionNav(label,tabs,current,select){return `<nav class="teacher-section-tabs" aria-label="${label}">${tabs.map(tab=>btn(tab,()=>navigate(select(tab)),'choice-chip'+(current===tab?' active':''),`aria-pressed="${current===tab}"`)).join('')}</nav>`;}

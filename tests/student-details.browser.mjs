@@ -115,6 +115,7 @@ try {
       id: item.id,
       remove: true
     });
+    ops.push(...C.teacherBalanceAdjustOps(store.db,sid,100,'테스트 구매 자금'));
     window.mathItem = C.uid();
     window.writingItem = C.uid();
     ops.push({

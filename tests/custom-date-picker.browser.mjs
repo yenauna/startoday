@@ -68,7 +68,7 @@ try{
  // 4) 모달 안 날짜 칸: 모달 위에 떠서 실제로 눌린다.
  await page.evaluate(async()=>{const {store}=await import('/js/shared/state.js');const s=store.db.students[0];(await import('/js/tabs/students.js')).studentDetail(s.id,'2026-11-01','2026-12-02');});
  await page.locator('#modal[open] #student-from').waitFor();
- await page.locator('#modal .student-range-dates .date-control').first().click();
+ await page.locator('#student-from').press('Enter');
  await pop.waitFor();
  const aboveModal=await page.evaluate(()=>{const day=document.querySelector('.date-popover .date-day');const r=day.getBoundingClientRect();return Boolean(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2)?.closest('.date-popover'));});
  assert.equal(aboveModal,true,'열린 모달 위에서도 달력이 눌린다');
