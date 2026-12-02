@@ -278,8 +278,7 @@ try {
     name: '교사 화면으로 돌아가기',
     exact: true
   }).click();
-  await page.locator('#navigation-toggle').click();
-  await page.locator('.drawer-tabs').getByRole('button',{name:'경제',exact:true}).click();
+  await page.locator('#header-menu [data-header-tab="경제"]').click();
   await page.getByRole('button', {
     name: '상점 관리',
     exact: true

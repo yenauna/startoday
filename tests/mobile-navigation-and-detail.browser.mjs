@@ -141,7 +141,7 @@ try {
     assert.deepEqual(errors, []);
     await page.close();
   }
-  // ── 넓은 화면(1280): 드로어 유지, 설정 맨 위 화면·계정, 저장 버튼 폭 제한 ──
+  // ── 넓은 화면(1280): 상단 인라인 메뉴, 중간(900): 드로어, 설정 맨 위 화면·계정, 저장 버튼 폭 제한 ──
   {
     const page = await browser.newPage({viewport: {width: 1280, height: 900}, reducedMotion: 'reduce'});
     const errors = []; page.on('pageerror', e => errors.push(e.message)); page.setDefaultTimeout(9000);
@@ -149,11 +149,23 @@ try {
     await page.getByRole('button', {name: '가상 명단으로 먼저 살펴보기', exact: true}).click();
     await page.locator('.student[data-student-id]').first().waitFor();
     assert.equal(await page.locator('.mobile-tabbar').isVisible(), false);
-    assert.equal(await page.locator('#navigation-toggle').isVisible(), true, '넓은 화면은 햄버거 드로어');
+    assert.equal(await page.locator('#navigation-toggle').isVisible(), false, '넓은 화면은 상단 인라인 메뉴');
+    assert.equal(await page.locator('#header-menu').isVisible(), true, '넓은 화면은 상단 인라인 메뉴');
+    assert.equal(await page.locator('#header-menu .header-menu-tab').count(), 6);
+    assert.equal(await page.locator('#navigation-toggle').getAttribute('aria-expanded'), 'false');
+    await page.locator('#header-menu [data-header-tab="일정"]').click();
+    await page.locator('.calendar').waitFor();
+    assert.equal(await page.locator('#header-menu .header-menu-tab.active').innerText(), '일정');
+    // 중간 너비(900px)는 햄버거 드로어로 같은 메뉴를 연다.
+    await page.setViewportSize({width: 900, height: 900});
+    assert.equal(await page.locator('#header-menu').isVisible(), false);
+    assert.equal(await page.locator('#navigation-toggle').isVisible(), true, '중간 화면은 햄버거 드로어');
     await page.locator('#navigation-toggle').click();
     assert.equal(await page.locator('.drawer-tabs button').count(), 6);
     assert.equal(await page.locator('.drawer-footer').count(), 0, '드로어에는 pc화면·로그아웃이 없다');
-    await page.keyboard.press('Escape');
+    await page.locator('#navigation-drawer').getByRole('button', {name: '대시보드', exact: true}).click();
+    await page.locator('.student[data-student-id]').first().waitFor();
+    await page.setViewportSize({width: 1280, height: 900});
     await page.evaluate(async () => (await import('/js/app.js')).navigate('설정'));
     await page.locator('#settings-form').waitFor();
     assert.deepEqual(await page.locator('.settings-app-bar button').allTextContents(), ['pc화면', '로그아웃']);

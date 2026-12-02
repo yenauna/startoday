@@ -2690,8 +2690,23 @@ input[type="checkbox"]:not(:where([role="switch"],.toggle,.switch,[data-custom-s
   #modal > .dialog-head > h2 { font-size:17px; }
 }
 
-/* 24) 모바일 하단 탭 바: 교사 주 메뉴 6개(대시보드·기록·일정·경제·광장·설정)를 한 번의 탭으로 연다.
-   좁은 화면에서는 햄버거(☰)와 드로어를 쓰지 않고, 넓은 화면에서는 지금처럼 드로어를 쓴다. */
+/* 24) 교사 주 메뉴의 3단계 내비게이션.
+   넓은 PC(1100px 이상)는 학급명 옆 상단 인라인 메뉴, 중간 너비(761~1099px)는 햄버거 드로어,
+   모바일(760px 이하)은 하단 탭 바를 쓴다. */
+.header-menu { display:none; }
+@media(min-width:1100px) {
+  .sticky-navigation #navigation-toggle { display:none !important; }
+  .sticky-navigation .header-menu { display:flex; align-items:center; gap:2px; flex:0 0 auto; min-width:0; margin-left:2px; }
+  .header-menu > .header-menu-tab { position:relative; display:inline-flex; align-items:center; justify-content:center; gap:6px; min-height:34px; padding:5px 9px; border:0; background:transparent; box-shadow:none; color:#40506B; font-size:13px; font-weight:650; line-height:1.15; white-space:nowrap; word-break:keep-all; flex:0 0 auto; }
+  .header-menu > .header-menu-tab .ui-icon { width:17px; height:17px; flex:none; }
+  .header-menu > .header-menu-tab:hover { background:rgba(255,255,255,.55); }
+  .header-menu > .header-menu-tab.active { background:var(--st-selected-bg); color:var(--st-selected-text); font-weight:750; }
+  .header-menu .teacher-pending-count { min-width:18px; height:18px; padding:0 4px; font-size:10.5px; }
+}
+@media(min-width:1100px) and (max-width:1199px) {
+  .sticky-navigation .brand-home small { max-width:9ch; }
+  .header-menu > .header-menu-tab { padding-inline:7px; font-size:12.5px; gap:5px; }
+}
 .mobile-tabbar { display:none; }
 @media(max-width:760px) {
   #navigation-toggle, #navigation-drawer { display:none !important; }

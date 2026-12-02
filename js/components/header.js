@@ -14,7 +14,7 @@ import { recordButtons, saveDirectRecords, demoResetButton } from '../tabs/dashb
 const studentLoginDialog=(...args)=>screenAction('student','studentLoginDialog',...args);
 export function header() {
  const pending=teacherPending(db());
- return `<header class="top"><div class="header-leading">${btn(icon('menu')+pendingBadge(pending.total),openNavigation,'navigation-toggle icon-button',`id="navigation-toggle" aria-label="메뉴 열기" title="메뉴 열기" aria-haspopup="dialog" aria-controls="navigation-drawer" aria-expanded="false" aria-description="처리 대기 ${pending.total}건"`)}${btn('<img src="assets/logo-icon.jpg" class="logo" data-logo-slot alt=""><strong>오늘의 별</strong><small>'+esc(settings().className)+'</small>',()=>{state.dashMode='normal';navigate('대시보드');},'brand brand-home','aria-label="오늘의 별 홈"')}</div><div class="row teacher-header-actions">${btn('즐겨찾기',()=>screenAction('favorites','favoritesDialog'),'header-favorites')}${btn('기록',toggleQuickComposer,'header-record-toggle',`aria-pressed="${quickComposerVisible(state)}" aria-controls="quick-form"`)}${btn('수업도구',()=>navigate('수업도구'))}${btn('교실화면',classroom)}</div></header>`;
+ return `<header class="top"><div class="header-leading">${btn(icon('menu')+pendingBadge(pending.total),openNavigation,'navigation-toggle icon-button',`id="navigation-toggle" aria-label="메뉴 열기" title="메뉴 열기" aria-haspopup="dialog" aria-controls="navigation-drawer" aria-expanded="false" aria-description="처리 대기 ${pending.total}건"`)}${btn('<img src="assets/logo-icon.jpg" class="logo" data-logo-slot alt=""><strong>오늘의 별</strong><small>'+esc(settings().className)+'</small>',()=>{state.dashMode='normal';navigate('대시보드');},'brand brand-home','aria-label="오늘의 별 홈"')}${headerMenu()}</div><div class="row teacher-header-actions">${btn('즐겨찾기',()=>screenAction('favorites','favoritesDialog'),'header-favorites')}${btn('기록',toggleQuickComposer,'header-record-toggle',`aria-pressed="${quickComposerVisible(state)}" aria-controls="quick-form"`)}${btn('수업도구',()=>navigate('수업도구'))}${btn('교실화면',classroom)}</div></header>`;
 }
 function pendingBadge(count){return count?`<span class="teacher-pending-count" aria-label="처리 대기 ${count}건">${count}</span>`:'';}
 export function closeNavigation(){
@@ -28,7 +28,16 @@ export function openNavigation(){
  drawer.onpointerdown=e=>{if(e.target===drawer){const r=drawer.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)closeNavigation();}};
 }
 const MENU_ICONS={'대시보드':'dashboard','기록':'records','일정':'calendar','경제':'economy','광장':'meeting','설정':'settings'};
-// 넓은 화면의 주 메뉴는 지금처럼 햄버거 드로어로 연다. pc화면·로그아웃은 설정 탭 맨 위로 옮겼다.
+// 넓은 PC 화면은 주 메뉴 6개를 상단바 안(학급명 바로 옆)에 인라인으로 펼치고,
+// 중간 너비는 햄버거 드로어, 모바일은 하단 탭 바를 쓴다.
+function headerMenu(){
+ const pending=teacherPending(db());
+ return `<nav id="header-menu" class="header-menu" aria-label="주 메뉴">${TEACHER_MENU.map(tab=>{
+  const count=tab==='기록'?pending.records:tab==='광장'?pending.total:0;
+  return btn(icon(MENU_ICONS[tab])+`<span>${tab}</span>`+pendingBadge(count),()=>navigate(tab),'header-menu-tab'+(state.tab===tab?' active':''),`data-header-tab="${tab}" aria-label="${tab}" aria-description="처리 대기 ${count}건" ${state.tab===tab?'aria-current="page"':''}`);
+ }).join('')}</nav>`;
+}
+// 중간 너비(761~1099px)의 주 메뉴는 햄버거 드로어로 연다. pc화면·로그아웃은 설정 탭 맨 위로 옮겼다.
 function navigationDrawer(){
  const tabs=TEACHER_MENU,pending=teacherPending(db());
  return `<dialog id="navigation-drawer" class="navigation-drawer" aria-labelledby="navigation-title"><div class="drawer-heading"><h2 id="navigation-title">오늘의 별</h2>${btn('닫기',closeNavigation)}</div><nav class="drawer-tabs" aria-label="주 메뉴">${tabs.map(tab=>btn(icon(MENU_ICONS[tab])+`<span>${tab}</span>`+pendingBadge(tab==='기록'?pending.records:tab==='광장'?pending.total:0),()=>{closeNavigation();navigate(tab);},state.tab===tab?'active':'',`aria-label="${tab}" aria-description="처리 대기 ${tab==='기록'?pending.records:tab==='광장'?pending.total:0}건" ${state.tab===tab?'aria-current="page"':''}`)).join('')}</nav></dialog>`;
