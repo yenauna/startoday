@@ -21,7 +21,7 @@ const url = `http://127.0.0.1:${server.address().port}`;
 let browser;
 try {
   browser = await chromium.launch({executablePath: process.env.CHROMIUM_EXECUTABLE_PATH || process.env.CHROMIUM_PATH || '/usr/bin/chromium', headless: true, args: ['--no-sandbox']});
-  // ── 좁은 화면(390): 하단 탭 바 7개(임시 디자인 포함), 햄버거 없음, 설정 맨 위 화면·계정 ──
+  // ── 좁은 화면(390): 하단 탭 바 6개, 햄버거 없음, 설정 맨 위 화면·계정 ──
   {
     const page = await browser.newPage({viewport: {width: 390, height: 780}, isMobile: true, hasTouch: true, reducedMotion: 'reduce'});
     const errors = []; page.on('pageerror', e => errors.push(e.message)); page.setDefaultTimeout(9000);
@@ -29,8 +29,8 @@ try {
     await page.getByRole('button', {name: '가상 명단으로 먼저 살펴보기', exact: true}).click();
     await page.locator('.student[data-student-id]').first().waitFor();
     const tabs = page.locator('.mobile-tabbar > button');
-    assert.equal(await tabs.count(), 7, '하단 탭 바는 주 메뉴 7개');
-    assert.deepEqual(await tabs.allInnerTexts(), ['대시보드', '기록', '일정', '경제', '광장', '설정', '디자인']);
+    assert.equal(await tabs.count(), 6, '하단 탭 바는 주 메뉴 6개');
+    assert.deepEqual(await tabs.allInnerTexts(), ['대시보드', '기록', '일정', '경제', '광장', '설정']);
     assert.equal(await page.locator('#navigation-toggle').isVisible(), false, '모바일에는 햄버거가 없다');
     assert.equal(await page.locator('#navigation-drawer').isVisible(), false);
     assert.equal(await page.locator('.mobile-tabbar').evaluate(e => getComputedStyle(e).position), 'fixed');
@@ -151,7 +151,7 @@ try {
     assert.equal(await page.locator('.mobile-tabbar').isVisible(), false);
     assert.equal(await page.locator('#navigation-toggle').isVisible(), false, '넓은 화면은 상단 인라인 메뉴');
     assert.equal(await page.locator('#header-menu').isVisible(), true, '넓은 화면은 상단 인라인 메뉴');
-    assert.equal(await page.locator('#header-menu .header-menu-tab').count(), 7);
+    assert.equal(await page.locator('#header-menu .header-menu-tab').count(), 6);
     assert.equal(await page.locator('#navigation-toggle').getAttribute('aria-expanded'), 'false');
     await page.locator('#header-menu [data-header-tab="일정"]').click();
     await page.locator('.calendar').waitFor();
@@ -161,7 +161,7 @@ try {
     assert.equal(await page.locator('#header-menu').isVisible(), false);
     assert.equal(await page.locator('#navigation-toggle').isVisible(), true, '중간 화면은 햄버거 드로어');
     await page.locator('#navigation-toggle').click();
-    assert.equal(await page.locator('.drawer-tabs button').count(), 7);
+    assert.equal(await page.locator('.drawer-tabs button').count(), 6);
     assert.equal(await page.locator('.drawer-footer').count(), 0, '드로어에는 pc화면·로그아웃이 없다');
     await page.locator('#navigation-drawer').getByRole('button', {name: '대시보드', exact: true}).click();
     await page.locator('.student[data-student-id]').first().waitFor();

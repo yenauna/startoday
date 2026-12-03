@@ -48,3 +48,9 @@ DB·`schema.sql` 변경은 없다.
 8. `tests/design-preview.test.js`·`tests/design-preview.browser.mjs` 삭제, 메뉴 개수를 6으로
    기대하던 테스트(`teacher-navigation`, `desktop-topbar-nav`, `compact-ui`, `pending-controls`,
    `unified-schedule`, `mobile-navigation-and-detail`)를 원래 값으로 되돌림
+
+## 결과 (2026-12-03)
+
+예나 님이 1안(맑은 하늘 · 블루 화이트)을 골라 실제 앱 배경으로 옮기고, 위 '지울 때' 순서대로
+탭·파일·테스트를 되돌렸다. 밤하늘(2안)은 색이 진해 유리 카드가 배경을 먹는 문제가 있어 뺐다.
+적용한 배경·정리 내역·검증은 [sky-background-2026-12-03.md](sky-background-2026-12-03.md)에 있다.

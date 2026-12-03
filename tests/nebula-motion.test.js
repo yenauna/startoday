@@ -5,92 +5,61 @@ import {fileURLToPath} from 'node:url';
 import path from 'node:path';
 const root = path.resolve(fileURLToPath(new URL('..', import.meta.url)));
 const css = readFileSync(path.join(root, 'css/nebula.css'), 'utf8');
+const sky = css.slice(css.indexOf('  .sky-light {'), css.indexOf('Neutral reading surfaces'));
 
-const skyAnimations = [...css.matchAll(/animation:\s*(sky-[a-z-]+)\s+(\d+(?:\.\d+)?)s/g)]
-  .map(([, name, seconds]) => ({name, seconds: Number(seconds)}));
-
-test('배경 하늘 레이어가 10~15초 고리 애니메이션으로 눈에 보이게 흐른다', () => {
-  // 기준층·라벤더·로즈·빛무리·빛무리 층·꽃무리 3개가 모두 움직인다
-  const names = new Set(skyAnimations.map(a => a.name));
-  for (const name of ['sky-breathe', 'sky-drift-lavender', 'sky-drift-rose', 'sky-drift-glow', 'sky-orbits-drift',
-    'sky-bloom-drift-a', 'sky-bloom-drift-b', 'sky-bloom-drift-c']) {
-    assert.ok(names.has(name), name);
-  }
-  // 21~29초처럼 다시 정지 화면처럼 느껴질 만큼 느리지 않게 10~15초로 당긴다
-  for (const {name, seconds} of skyAnimations) {
-    assert.ok(seconds >= 10 && seconds <= 15, `${name} ${seconds}s`);
-  }
+test('배경 하늘은 시안 1(맑은 하늘·블루 화이트)로 고정되고 애니메이션이 없다', () => {
+  assert.match(sky, /background-color: #F4F8FF;/);
+  for (const color of ['#D2E8FF', '#E0F0FF', '#FFFFFF']) assert.ok(sky.includes(color), color);
+  // 시안 비교 탭의 호흡·표류·꽃무리와 스크롤 패럴랙스는 실제 배경에 넣지 않는다
+  assert.equal(sky.match(/animation:/g), null, 'sky animation');
+  assert.equal(css.match(/@keyframes sky-/g), null, 'sky keyframes');
+  assert.doesNotMatch(css, /sky-bloom|sky-orbits|sky-breathe|sky-drift/);
+  const html = readFileSync(path.join(root, 'index.html'), 'utf8');
+  assert.equal(html.match(/data-speed/g), null, 'parallax speeds');
+  assert.doesNotMatch(readFileSync(path.join(root, 'js/app.js'), 'utf8'), /initNebulaParallax/);
 });
 
-test('배경 애니메이션은 끊김 없이 이어지고 레이아웃이 아닌 합성 값만 움직인다', () => {
-  const keyframes = [...css.matchAll(/@keyframes (sky-[a-z-]+)\s*\{([\s\S]*?)\n  \}/g)];
-  assert.ok(keyframes.length >= 8, String(keyframes.length));
-  for (const [, name, body] of keyframes) {
-    // 0%와 100%를 같은 값으로 두어 다시 시작할 때 튀지 않는다
-    assert.match(body, /0%, 100%\s*\{/, name);
-    // background-position·left·top을 애니메이션하면 레이아웃/페인트를 다시 하게 된다
-    assert.ok(!/background-position/.test(body), `${name} background-position`);
-    assert.ok(!/(?:^|[;{\s])(?:left|top|width|height)\s*:/.test(body), `${name} layout property`);
-    // transform·translate·scale만 쓴다
-    assert.ok(/transform:|translate:/.test(body), name);
-  }
+test('하늘은 화면 전체에 고정되고 색 경계가 보이지 않게 투명으로 흘린다', () => {
+  assert.match(css, /\.sky-parallax \{\n    position: fixed;\n    inset: 0;\n    z-index: -1;/);
+  // 확대·이동 값 없이 한 장으로 고정한다
+  assert.equal(sky.match(/scale:|translate:/g), null);
+  const radial = sky.match(/radial-gradient\([^;]+?\)/g) || [];
+  assert.equal(radial.length, 5, 'five radial layers');
+  for (const layer of radial) assert.match(layer, /00 7\d%\)/, layer);
+  assert.match(sky, /linear-gradient\(176deg, #EAF3FF 0%, #F7FAFF 52%, #F1F7FF 100%\)/);
 });
 
-test('움직임을 줄이기 설정에서는 하늘 배경이 완전히 멈춘다', () => {
-  const reduce = css.match(/@media \(prefers-reduced-motion: reduce\) \{([\s\S]*?)\n  \}/)[1];
-  for (const selector of ['.sky-light', '.sky-orbits', '.sky-light::before', '.sky-orbits::before', '.sky-orbits::after', '.sky-bloom:nth-child(n)']) {
-    assert.ok(reduce.includes(selector), selector);
-  }
-  assert.match(reduce, /animation: none;/);
+test('움직임을 줄이기 설정에서는 하늘 레이어가 이동하지 않는다', () => {
+  const reduce = css.match(/@media \(prefers-reduced-motion: reduce\) \{\n    \.sky-layer[\s\S]*?\n  \}/)[0];
+  assert.match(reduce, /\.sky-layer \{ transform: none; \}/);
 });
 
-test('하늘 팔레트는 밝은 맑은 파스텔로, 회색기 도는 회청색은 남기지 않는다', () => {
-  // 맑은 바탕과 라벤더·하늘·로즈·페리윙클·피치가 함께 있다
-  for (const color of ['#F0F6FD', '#D8CBF3', '#D3E6FB', '#F8D7E3', '#D6D6F5', '#FBDCD4', '#D2CBF2', '#FBDCCF']) {
-    assert.ok(css.includes(color), color);
-  }
-  // 먹구름처럼 보이던 어두운 더스티 블루·회청색은 걷어냈다
-  for (const color of ['#9BAFCB', '#B8C9DF', '#C4D2E3', '#C2D1E5', '#CDD3E7']) {
+test('하늘 팔레트는 분홍·보라 없이 하늘빛과 흰빛만 쓴다', () => {
+  const colors = sky.match(/#[0-9A-F]{6}/gi) || [];
+  assert.ok(colors.length >= 8, String(colors.length));
+  // 옛 라벤더·로즈·피치 덩어리는 남기지 않는다
+  for (const color of ['#D8CBF3', '#F8D7E3', '#D6D6F5', '#FBDCD4', '#D2CBF2', '#FBDCCF', '#D3C5F0',
+    '#CEBFEC', '#DACFF5', '#E2D9F7', '#F8CAD9', '#F5C9C4', '#F9DCE8', '#D8D4F4', '#FFF4EC']) {
     assert.ok(!css.includes(color), color);
   }
-  // 원색·다크 테마로 흐르지 않게 하늘 레이어는 모두 아주 밝은 톤만 쓴다(평균 205 이상)
-  const sky = css.slice(css.indexOf('  .sky-light {'), css.indexOf('Neutral reading surfaces'));
-  const colors = sky.match(/#[0-9A-F]{6}/gi) || [];
-  assert.ok(colors.length >= 20, String(colors.length));
-  for (const hex of colors) {
-    const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
-    assert.ok((r + g + b) / 3 >= 205, `${hex} is too dark or murky for the clear daylight sky`);
-  }
-  // 색상(hue)이 보라·파랑·분홍 세 갈래로 나뉘어 파란빛만 가득해 보이지 않는다
-  const hue = hex => {
-    const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255);
+  const rgb = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
+  const hue = ([r, g, b]) => {
+    [r, g, b] = [r / 255, g / 255, b / 255];
     const max = Math.max(r, g, b), min = Math.min(r, g, b), d = max - min;
-    if (!d) return 0;
+    if (!d) return null;
     const h = max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
     return (h * 60 + 360) % 360;
   };
-  const hues = colors.map(hue);
-  assert.ok(hues.some(h => h >= 240 && h <= 285), 'lavender/periwinkle hue');
-  assert.ok(hues.some(h => h >= 195 && h <= 235), 'sky blue hue');
-  assert.ok(hues.some(h => h >= 320 || h <= 20), 'rose/peach hue');
-});
-
-test('하늘 색 덩어리는 화면보다 넓게 깔려 움직여도 경계가 보이지 않는다', () => {
-  const lavender = css.match(/\.sky-light::before \{([\s\S]*?)\n  \}/)[1];
-  const rose = css.match(/\.sky-orbits::before \{([\s\S]*?)\n  \}/)[1];
-  const light = css.match(/\.sky-light \{([\s\S]*?)\n  \}/)[1];
-  for (const [name, block] of [['lavender', lavender], ['rose', rose]]) {
-    // 안쪽으로 줄이지 않고 바깥으로 넓게 잡는다
-    assert.match(block, /inset: -\d+% -\d+%;/, name);
-    // 가장자리는 투명으로 흘린다
-    assert.match(block, /radial-gradient/, name);
-    assert.match(block, /00 7\d%\)/, `${name} fade to transparent`);
-    // 화면 가운데도 비지 않도록 안쪽을 지나는 덩어리를 하나 더 둔다
-    assert.ok((block.match(/radial-gradient/g) || []).length >= 4, `${name} inner blob`);
+  for (const hex of colors) {
+    const [r, g, b] = rgb(hex);
+    // 아주 밝은 톤만 쓴다
+    assert.ok((r + g + b) / 3 >= 205, `${hex} is too dark for the clear sky`);
+    // 흰빛을 뺀 색은 모두 하늘빛(195~240)이고, 분홍·보라(270~350)는 없다
+    const h = hue([r, g, b]);
+    if (h !== null && Math.max(r, g, b) - Math.min(r, g, b) > 6) {
+      assert.ok(h >= 195 && h <= 240, `${hex} hue ${Math.round(h)}`);
+    }
   }
-  // 기준층은 12% 넓혀 고정해 두어 옆으로 흘러도 가장자리가 비지 않는다
-  assert.match(light, /scale: 1\.12;/);
-  assert.ok(!/scale/.test(css.match(/@keyframes sky-breathe \{([\s\S]*?)\n  \}/)[1]), 'scale should stay static');
 });
 
 test('필름 그레인은 맑은 하늘을 흐리지 않게 아주 옅게만 남는다', () => {
