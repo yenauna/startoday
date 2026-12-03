@@ -15,6 +15,11 @@ export const DEFAULT_AREAS = ['학습', '과제', '관계', '도전', '생활', 
 export const KINDS = ['칭찬', '지도', '관찰', '추가기록'];
 export const STATUSES = ['진행중', '완료', '늦게완료', '안함', '면제'];
 export const TABLES = ['students', 'incidents', 'records', 'assignments', 'assignmentStates', 'events', 'routines', 'routineStates', 'subject_rules', 'timetables', 'quests', 'settings', 'attendance', 'areas', 'shop_items', 'economy_tx', 'group_buy_contribs', 'surveys', 'survey_responses', 'notices', 'job_posts', 'job_applications'];
+// '자료 모두 지우기'에서 남기는 표: 학급 설정과 그 기준값(분야·과목·칭호 기준)만 남긴다.
+export const RESET_KEEP_TABLES = ['settings', 'areas', 'subject_rules'];
+// 자료로 보는 표 전체(설정 표 포함). 지우기는 RESET_KEEP_TABLES만 남기고 전부 지운다.
+// 순환 import 순서에 기대지 않도록 함수로 둔다.
+export const allTables = () => [...TABLES, ...FINANCE_TABLES, ...MEETING_TABLES, ...PRAISE_TABLES, ...SONG_TABLES];
 export const uid = () => {
   if (crypto.randomUUID) return crypto.randomUUID();
   const b = crypto.getRandomValues(new Uint8Array(16));
@@ -406,6 +411,30 @@ export function applyOps(db, ops) {
     }
   }
   return copy;
+}
+// '자료 모두 지우기'가 보낼 삭제 작업. 학급 설정(settings·areas·subject_rules)만 남깁니다.
+export function resetClassOps(database) {
+  const ops = [];
+  for (const table of allTables()) {
+    if (RESET_KEEP_TABLES.includes(table)) continue;
+    for (const row of database[table] || []) if (row && typeof row.id === 'string' && row.id) ops.push({
+      table,
+      id: row.id,
+      remove: true
+    });
+  }
+  return ops;
+}
+// 확인 창에 보여 줄 현재 자료 수. 지우기 전에 무엇이 사라지는지 한 줄로 알린다.
+export function resetClassSummary(database) {
+  const count = table => (database[table] || []).length;
+  return {
+    students: activeStudents(database).length,
+    records: count('records'),
+    assignments: count('assignments'),
+    notices: count('notices'),
+    attendance: count('attendance')
+  };
 }
 export function parseRoster(text, start = 1) {
   return text.split(/\r?\n/).filter(x => x.trim()).map(line => {

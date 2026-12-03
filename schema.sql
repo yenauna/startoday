@@ -969,6 +969,29 @@ begin
  update public.startoday_classes set revision=revision+1 where id=c.id returning revision into n;
  return n;
 end $$;
+-- 테스트용 '자료 모두 지우기': 학급 자료만 지우고 학급 설정(settings·areas·subject_rules),
+-- 교사 계정(startoday_classes), 클라우드 백업(startoday_backups)은 남깁니다.
+create or replace function public.startoday_reset_class(p_class_id uuid,p_revision bigint) returns bigint language plpgsql security definer set search_path=public as $$
+declare c public.startoday_classes; t text; n bigint;
+begin
+ if auth.uid() is null then raise exception 'AUTH_REQUIRED'; end if;
+ select * into c from public.startoday_classes where id=p_class_id and owner_id=auth.uid() for update;
+ if c.id is null then raise exception 'FORBIDDEN'; end if;
+ if c.revision<>p_revision then raise exception 'REVISION_CONFLICT'; end if;
+ -- 학생을 참조하는 표(주문·예금·투표·칭찬·신고·신청곡·공동구매)부터 지운 뒤 학생을 지웁니다.
+ foreach t in array array['stock_orders','stock_holdings','bank_deposits','meeting_ballots','meeting_topics','meeting_minutes','meeting_officers','praise_requests','student_reports','song_requests','group_buy_contribs','shop_items','economy_tx','assignmentStates','routineStates','records','attendance','assignments','routines','incidents','events','timetables','quests','survey_responses','surveys','notices','job_applications','job_posts','students'] loop
+  if to_regclass(format('public.%I','startoday_'||t)) is not null then
+   execute format('delete from public.%I where class_id=$1','startoday_'||t) using c.id;
+  end if;
+ end loop;
+ -- 비밀번호 해시·로그인 실패 기록도 함께 지웁니다(학생 행 삭제 뒤 남는 값이 없게).
+ if to_regclass('public.startoday_student_secrets') is not null then delete from public.startoday_student_secrets where class_id=c.id; end if;
+ if to_regclass('public.startoday_student_login_attempts') is not null then delete from public.startoday_student_login_attempts where class_id=c.id; end if;
+ -- 이 학급이 직접 넣은 시세만 지우고, 시장 공용 시세(class_id 없음)는 남깁니다.
+ if to_regclass('public.startoday_stock_quotes') is not null then delete from public.startoday_stock_quotes where class_id=c.id; end if;
+ update public.startoday_classes set revision=revision+1 where id=c.id returning revision into n;
+ return n;
+end $$;
 create or replace function public.startoday_backup(p_class_id uuid) returns void language plpgsql security definer set search_path=public as $$
 declare snap jsonb;
 begin
@@ -979,8 +1002,8 @@ begin
 end $$;
 revoke all on public.startoday_classes,public.startoday_backups,public.startoday_audit from anon,authenticated;
 grant select on public.startoday_classes,public.startoday_backups,public.startoday_audit to authenticated;
-revoke all on function public.startoday_snapshot(),public.startoday_commit(uuid,bigint,jsonb),public.startoday_backup(uuid) from public,anon;
-grant execute on function public.startoday_snapshot(),public.startoday_commit(uuid,bigint,jsonb),public.startoday_backup(uuid) to authenticated;
+revoke all on function public.startoday_snapshot(),public.startoday_commit(uuid,bigint,jsonb),public.startoday_backup(uuid),public.startoday_reset_class(uuid,bigint) from public,anon;
+grant execute on function public.startoday_snapshot(),public.startoday_commit(uuid,bigint,jsonb),public.startoday_backup(uuid),public.startoday_reset_class(uuid,bigint) to authenticated;
 -- Existing tag rows are retained as inaccessible legacy data; no current API uses them.
 do $$ begin if to_regclass('public.startoday_tags') is not null then execute 'revoke all on public.startoday_tags from public,anon,authenticated';end if;end $$;
 -- Occurrence test reused by the narrowly scoped peer-checker RPCs.

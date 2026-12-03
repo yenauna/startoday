@@ -4,7 +4,7 @@ import {meetingOps} from './meetings.js';
 import {praiseOps,praiseReviewOps} from './praise.js';
 import {songOps,songReviewOps} from './songs.js';
 import {financeOrderOps,financeSettleOps,validSymbol} from './finance.js';
-import { surveySubmitOps, TABLES, normalizeDB, initialDB, applyOps, uid, now, assignmentPolicyOps, areaMigrationOps, mergeRewardTitles, demoDB, DEMO_INITIAL_PASSWORD, shopBuyOps, shopRefundOps, shopUseOps, teacherGiftOps, teacherBalanceAdjustOps, shopFundGroupBuyOps, shopUseGroupBuyOps, teacherReclaimOps, teacherUndoGiftOps } from './core.js';
+import { surveySubmitOps, TABLES, normalizeDB, initialDB, applyOps, uid, now, assignmentPolicyOps, areaMigrationOps, mergeRewardTitles, demoDB, DEMO_INITIAL_PASSWORD, shopBuyOps, shopRefundOps, shopUseOps, teacherGiftOps, teacherBalanceAdjustOps, shopFundGroupBuyOps, shopUseGroupBuyOps, teacherReclaimOps, teacherUndoGiftOps, resetClassOps, allTables, RESET_KEEP_TABLES } from './core.js';
 export class Store {
   async submitLocalSurvey(studentId,surveyId,placements){
     if(!['demo','local'].includes(this.mode))throw Error('로컬 모드가 아닙니다.');
@@ -495,6 +495,39 @@ export class Store {
     // Same-origin tabs serialize read/check/write; cloud transactions lock the class row.
     if (typeof navigator !== 'undefined' && navigator.locks) return navigator.locks.request('startoday-economy:' + this.mode + ':' + this.classId, execute);
     return execute();
+  }
+  // 테스트용 '자료 모두 지우기'. 체험·로컬은 전체 삭제 작업을 한 번에 저장하고,
+  // 클라우드는 서버 함수(startoday_reset_class)가 한 트랜잭션으로 지운 뒤 최신 스냅샷을 다시 받는다.
+  async resetClass() {
+    this.assertComplete();
+    if (!['cloud', 'demo', 'local'].includes(this.mode)) throw Error('로그인이 필요합니다.');
+    if (this.busy) throw Error('저장 중입니다. 잠시 후 다시 시도하세요.');
+    const cleared = allTables().filter(table => !RESET_KEEP_TABLES.includes(table));
+    if (this.mode === 'cloud') {
+      this.busy = true;
+      try {
+        const {data,error} = await this.client.rpc('startoday_reset_class',{p_class_id:this.classId,p_revision:this.revision});
+        if (error) {
+          if (['PGRST202','42883'].includes(error.code) || /could not find the function/i.test(error.message || '')) throw Error('자료 모두 지우기를 쓰려면 Supabase SQL Editor에서 최신 schema.sql의 startoday_reset_class 함수를 먼저 실행해 주세요.');
+          if (error.message.includes('REVISION_CONFLICT')) {
+            await this.load();
+            throw Error('다른 기기에서 변경했습니다. 최신 자료를 불러왔으니 내용을 확인한 뒤 다시 시도하세요.');
+          }
+          throw error;
+        }
+        this.revision = Number(data);
+      } finally {
+        this.busy = false;
+      }
+      await this.load();
+      const left = cleared.filter(table => (this.db[table] || []).length);
+      if (left.length) throw Error('일부 자료가 남아 있습니다(' + left.join(', ') + '). 새로고침한 뒤 다시 시도하세요.');
+      return this.db;
+    }
+    const ops = resetClassOps(this.db);
+    if (ops.length) await this.commit(ops);
+    this.db = normalizeDB(this.db);
+    return this.db;
   }
   async cloudBackup() {
     this.assertComplete();
