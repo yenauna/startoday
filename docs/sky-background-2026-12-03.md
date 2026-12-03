@@ -27,7 +27,7 @@
 
 ## 임시 `디자인` 탭 정리
 
-`docs/design-tab-backgrounds-2026-12-03.md`(삭제됨)의 순서대로 되돌렸다.
+[design-tab-backgrounds-2026-12-03.md](design-tab-backgrounds-2026-12-03.md)의 순서대로 되돌렸다.
 
 - `js/tabs/design-preview.js`, `tests/design-preview.test.js`, `tests/design-preview.browser.mjs` 삭제
 - `js/shared/teacher-navigation.js`의 `TEACHER_MENU`을 6개(`대시보드·기록·일정·경제·광장·설정`)로 복원
