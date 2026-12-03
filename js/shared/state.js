@@ -16,6 +16,8 @@ export const state = {
   date: C.today(),
   selected: [],
   dashMode: 'normal',
+  // 임시 '디자인' 탭의 배경 시안 선택. clear(1안) | night(2안) | blue(3안).
+  designTheme: 'clear',
   checks: new Set(),
   compact: false,
   calendarMode: 'month',
