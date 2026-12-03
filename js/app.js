@@ -20,6 +20,7 @@ import { state, store } from './shared/state.js';
 import { classroomLocked } from './shared/classroom-lock.js';
 import { $, toast, btn } from './shared/ui.js';
 import { dashboard } from './tabs/dashboard.js';
+import { designView } from './tabs/design-preview.js';
 if (window.top !== window.self) {
   document.documentElement.innerHTML = '';
   location.replace('about:blank');
@@ -194,5 +195,5 @@ function scheduleWorkspace(){return sectionNav('일정 구역',['일정','알림
 function toolsWorkspace(){return sectionNav('수업도구 구역',['도구','자리'],state.toolsSection,tab=>tab==='도구'?'수업도구':'수업도구/자리')+`<div class="tools-notice-action">${btn('알림장 보기',()=>openNoticeBoard(db()))}</div>`+(state.toolsSection==='자리'?lazyView('seats','seatsView'):lazyView('tools','toolsView'));}
 function renderTab() {
   if(store.partial&&state.tab!=='대시보드')return '<section class="panel" role="status">전체 자료를 이어 불러오고 있습니다…</section>';
-  return ({'대시보드':dashboard,'기록':recordsWorkspace,'광장':()=>{const module=loadedScreen('square');if(module&&state.squareSection){module.setTeacherSquareTab(state.squareSection);state.squareSection='';}return lazyView('square','teacherSquareView');},'일정':scheduleWorkspace,'경제':()=>lazyView('economy','economyView'),'수업도구':toolsWorkspace,'설정':()=>lazyView('settings','settingsView')}[state.tab]||dashboard)();
+  return ({'대시보드':dashboard,'기록':recordsWorkspace,'광장':()=>{const module=loadedScreen('square');if(module&&state.squareSection){module.setTeacherSquareTab(state.squareSection);state.squareSection='';}return lazyView('square','teacherSquareView');},'일정':scheduleWorkspace,'경제':()=>lazyView('economy','economyView'),'수업도구':toolsWorkspace,'설정':()=>lazyView('settings','settingsView'),'디자인':designView}[state.tab]||dashboard)();
 }
