@@ -22,6 +22,7 @@
 - 완료/미완료 구분, 글자 대비, 간단히(`.compact`) 보정을 이유로도 유리 불투명도를 `0.70`(70%) 이상으로 올리지 않는다. `0.84`·`0.76`처럼 카드를 불투명하게 만드는 값은 금지다.
 - 대시보드·교실화면 학생 카드: 완료는 색을 뺀 맑은 흰 유리(`--nebula-glass` 그라데이션)를 유지하고 알약 배지·체크 아이콘을 덧붙이지 않는다. 미완료는 단색 채우기가 아니라 같은 유리 위의 맑은 핑크 유리 그라데이션(예: `rgba(255,224,238,.54)`→`rgba(255,196,218,.40)`→`rgba(255,184,210,.48)`)으로 구분하고, 테두리는 진한 자줏빛이 아니라 맑은 흰 유리(`--student-pending-edge`)를 쓴다.
 - 더 불투명한 유리를 쓰는 예외는 읽기 전용 표면뿐이다: 상단바·로그인 패널의 `--nebula-readable`(`.74`), 표·설정·모달 바탕의 `--nebula-reading-glass`(`#FFFFFFF0`/`#F4F9FFD9`). 이 예외를 카드로 넓히지 않는다.
+- 배경은 2026-12-03에 확정한 시안 1 `.sky-light` 하나다: `#F4F8FF` 바탕에 `#D2E8FF`·`#E0F0FF`·`#FFFFFF` 방사형과 맑은 바탕 선형만 두고, 분홍·보라 덩어리(`::before`·`.sky-bloom`), 애니메이션, 스크롤 패럴랙스(`data-speed`)를 다시 넣지 않는다. 배경 위 완료(흰 유리)·미완료(분홍 유리) 구분은 `tests/nebula-motion.test.js`가 지킨다.
 - 유리 불투명도를 바꾸는 일은 기능·상태 색 변경에 섞지 않는다. 디자인 지시가 있으면 토큰 한 곳(`css/nebula.css` `:root`)에서 바꾸고, `tests/nebula-motion.test.js`의 유리 단언을 같은 커밋에서 함께 고친다. 테스트가 옛 고불투명 값을 요구하면 이 규칙에 맞게 테스트를 되돌린다 — 테스트가 이 규칙보다 우선하지 않는다.
 
 ## 버튼·컨트롤 규격 (PR #67에서 확정)
@@ -36,7 +37,7 @@
 - 모양을 유지하는 예외: `.brand-home`, `.slot-main`, `.seat-card`, `.tool-box`, `.tool-draw-card`, `.tool-roulette`, `.survey-board-chip`, `.student-character-layers`. `tests/control-audit.js`가 같은 목록으로 예외를 판정한다.
 - 모달: `#modal .dialog-head`는 `align-items:center; gap:12px`, 닫기 버튼은 `margin:0; align-self:flex-start; flex-shrink:0`. 모달 안 `input`(체크박스·라디오 제외)·`select`·`textarea`도 `10px`.
 - `css/nebula.css`에 남은 `11px`·`--st-radius-pill` 같은 옛 둥글기는 `common.css` 토큰 규칙이 `!important`로 덮는다. 옛 값을 새 규칙의 근거로 삼지 않는다.
-- 교사 메뉴의 원본은 `js/shared/teacher-navigation.js`의 `TEACHER_MENU = ['대시보드','기록','일정','경제','광장','설정']` 하나다. 같은 메뉴를 3단계로 연다: 1100px 이상은 상단바 학급명 옆 인라인 메뉴(`#header-menu`), 761~1099px은 햄버거(`#navigation-toggle`)와 드로어(`#navigation-drawer`), 760px 이하는 하단 탭 바(`.mobile-tabbar`). 넓은 화면에서 상단 메뉴는 로고·학급명·6개 메뉴·오른쪽 액션 4개가 한 줄에 들어가야 하므로 `tests/desktop-topbar-nav.browser.mjs`로 1100~1920px 한 줄·겹침 없음과 1100/1099/761/760px 경계를 검사한다. `수업도구`는 상단 버튼으로만 열고 메뉴에 넣지 않는다. 2026-12-01 정리에서 뺐던 임시 `디자인` 탭은 2026-12-03 배경 시안 3안 비교를 위해 `TEACHER_MENU` 끝에 다시 넣었고(하단 탭 바는 7칸), 라우팅도 `#디자인`을 연다. 모르는 값은 여전히 `대시보드`로 떨어진다. 이 탭은 임시이므로 시안 검토가 끝나면 `docs/design-tab-backgrounds-2026-12-03.md`의 '지울 때' 순서대로 메뉴·파일·테스트를 함께 되돌린다.
+- 교사 메뉴의 원본은 `js/shared/teacher-navigation.js`의 `TEACHER_MENU = ['대시보드','기록','일정','경제','광장','설정']` 하나다. 같은 메뉴를 3단계로 연다: 1100px 이상은 상단바 학급명 옆 인라인 메뉴(`#header-menu`), 761~1099px은 햄버거(`#navigation-toggle`)와 드로어(`#navigation-drawer`), 760px 이하는 하단 탭 바(`.mobile-tabbar`). 넓은 화면에서 상단 메뉴는 로고·학급명·6개 메뉴·오른쪽 액션 4개가 한 줄에 들어가야 하므로 `tests/desktop-topbar-nav.browser.mjs`로 1100~1920px 한 줄·겹침 없음과 1100/1099/761/760px 경계를 검사한다. `수업도구`는 상단 버튼으로만 열고 메뉴에 넣지 않는다. 2026-12-03에 시안 1 배경을 실제 앱에 넣은 뒤 임시 `디자인` 탭을 메뉴·라우팅·파일에서 다시 지웠으므로(`docs/sky-background-2026-12-03.md`), 모르는 값(`디자인` 등)은 이전처럼 `대시보드`로 떨어진다. 시안 파일(`design-preview.html`·`js/tabs/design-preview.js`·`assets/design-*`)은 되살리지 않는다.
 - 검증: `node tests/eight-width-responsive.browser.mjs`가 `tests/control-audit.js`로 8개 폭에서 원형 버튼(정사각·`border-radius:50%`)과 그 밖의 버튼(`10px`)을 검사하고, `tests/compact-controls.test.js`가 기호 버튼의 이름·분류와 일반 문구 오인 방지를 검사한다.
 
 ## 학생 카드 상태 색상
@@ -47,5 +48,5 @@
 
 ## 학생 화면 공통 재질
 
-- 별빛 교실·시장·광장과 각 하위 화면은 교사 화면과 동일한 Misty Blue 파스텔 배경 및 `--nebula-glass` / `--nebula-reading-glass` 패널을 사용한다. 돌벽·플라스터·목재 간판·천막·양피지 같은 별도 상점가 테마를 다시 추가하지 않는다.
+- 별빛 교실·시장·광장과 각 하위 화면은 교사 화면과 동일한 맑은 하늘(`.sky-light` 시안 1) 배경 및 `--nebula-glass` / `--nebula-reading-glass` 패널을 사용한다. 돌벽·플라스터·목재 간판·천막·양피지 같은 별도 상점가 테마를 다시 추가하지 않는다.
 - 아바타 장착 배경·상품 이미지 등 기능적 이미지는 유지한다. 버튼·탭은 위 공통 컨트롤 토큰과 선택 상태 규칙을 그대로 따른다.
