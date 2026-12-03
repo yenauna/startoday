@@ -1,6 +1,6 @@
 @media screen {
   :root {
-    --nebula-page: #F0F6FD;
+    --nebula-page: #F4F8FF;
     /* 학생 카드 상태 색: 단색이 아니라 뒤의 파스텔 하늘이 비치는 맑은 유리 그라데이션이다.
        완료는 무색 흰 유리(24~48%), 미완료는 같은 유리 위에 맑은 핑크 틴트만 얹는다. */
     --student-complete-glass: var(--nebula-glass);
@@ -57,107 +57,18 @@
     transform: translate3d(0, var(--sky-offset, 0px), 0);
   }
 
+  /* 2026-12-03 확정 배경: 시안 1 '맑은 하늘 · 블루 화이트'.
+     #F4F8FF 바탕 위에 하늘빛(#D2E8FF)·옅은 하늘빛(#E0F0FF)·흰빛(#FFFFFF) 방사형만 얹어
+     분홍·보라 기운을 걷어낸 하늘이다. 움직임 없이 화면 전체에 고정한다. */
   .sky-light {
-    background-color: #F0F6FD;
-    /* 여러 radial-gradient를 넓게 겹쳐 경계가 보이지 않는 맑은 파스텔 하늘을 만든다.
-       회색기가 도는 더스티 블루·회청색은 걷어내고 #E7F0FE~#FDF4F8 대역의 밝은 바탕 위에
-       라벤더(좌상단)·하늘빛(상단 중앙)·로즈(우상단)·페리윙클(좌하단)·피치(우하단)가
-       화면 가장자리를 한 바퀴 감싸도록 두어 파란빛만 가득해 보이지 않게 한다. */
+    background-color: #F4F8FF;
     background-image:
-      radial-gradient(ellipse 60% 54% at -2% -6%, #D8CBF3E6 0%, #D8CBF37D 32%, #D8CBF300 72%),
-      radial-gradient(ellipse 56% 50% at 46% -12%, #D3E6FBE0 0%, #D3E6FB7A 32%, #D3E6FB00 74%),
-      radial-gradient(ellipse 56% 52% at 104% -8%, #F8D7E3E6 0%, #F8D7E37A 32%, #F8D7E300 72%),
-      radial-gradient(ellipse 54% 52% at 4% 48%, #D6D6F5D9 0%, #D6D6F570 36%, #D6D6F500 76%),
-      radial-gradient(ellipse 52% 50% at 98% 52%, #FBDCD4D1 0%, #FBDCD46B 36%, #FBDCD400 76%),
-      radial-gradient(ellipse 86% 66% at 50% 46%, #F6FAFFA6 0%, #F6FAFF5C 42%, #F6FAFF00 80%),
-      radial-gradient(ellipse 60% 50% at -6% 104%, #D2CBF2E0 0%, #D2CBF278 32%, #D2CBF200 72%),
-      radial-gradient(ellipse 58% 50% at 104% 102%, #FBDCCFE0 0%, #FBDCCF78 32%, #FBDCCF00 72%),
-      linear-gradient(176deg, #E7F0FE 0%, #F5F9FF 50%, #FDF4F8 100%);
-    /* 하늘 전체가 숨쉬듯 흐르도록 기준층도 14초에 한 번씩 옆으로 흐른다.
-       카메라보다 12% 넓게 고정해 두고 옆으로만 움직여 가장자리가 비지 않는다. */
-    scale: 1.12;
-    animation: sky-breathe 14s ease-in-out infinite;
-  }
-
-  @keyframes sky-breathe {
-    0%, 100% { translate: -4% 0; }
-    38% { translate: 4.2% 0; }
-    70% { translate: 1.2% 0; }
-  }
-
-  /* 하늘 색 덩어리를 눈에 보이게 흐르게 한다.
-     라벤더·라일락 한 겹이 좌상단에서, 로즈·피치 한 겹이 우하단에서 서로 반대 방향으로 10·11초에 걸쳐
-     한 바퀴 도는 고리 애니메이션이라 다시 시작할 때 끊기지 않는다. 두 겹 모두 화면보다 넓게 깔고
-     가장자리를 투명으로 흘려 색 경계나 레이어 테두리가 드러나지 않는다.
-     가운데도 비지 않도록 각 겹에 화면 안쪽을 지나가는 덩어리를 하나씩 더 두었다. */
-  .sky-light::before {
-    content: "";
-    position: absolute;
-    inset: -18% -20%;
-    pointer-events: none;
-    background-image:
-      radial-gradient(ellipse 52% 46% at 12% 2%, #D3C5F0D1 0%, #D3C5F075 34%, #D3C5F000 78%),
-      radial-gradient(ellipse 44% 40% at 44% 26%, #DACFF5B3 0%, #DACFF55C 38%, #DACFF500 76%),
-      radial-gradient(ellipse 40% 36% at 2% 72%, #CEBFECD1 0%, #CEBFEC70 38%, #CEBFEC00 76%),
-      radial-gradient(ellipse 36% 32% at 62% 78%, #E2D9F7A8 0%, #E2D9F752 38%, #E2D9F700 78%);
-    animation: sky-drift-lavender 10s ease-in-out infinite;
-  }
-
-  .sky-orbits::before {
-    content: "";
-    position: absolute;
-    inset: -18% -20%;
-    pointer-events: none;
-    background-image:
-      radial-gradient(ellipse 54% 48% at 94% 98%, #F8CAD9CC 0%, #F8CAD974 34%, #F8CAD900 78%),
-      radial-gradient(ellipse 44% 40% at 106% 40%, #F5C9C4C4 0%, #F5C9C46B 38%, #F5C9C400 76%),
-      radial-gradient(ellipse 40% 36% at 70% 58%, #F9DCE89E 0%, #F9DCE84E 38%, #F9DCE800 76%),
-      radial-gradient(ellipse 38% 34% at 30% 100%, #D8D4F4A8 0%, #D8D4F452 38%, #D8D4F400 78%);
-    animation: sky-drift-rose 11s ease-in-out infinite;
-  }
-
-  @keyframes sky-drift-lavender {
-    0%, 100% { transform: translate3d(-18%, 9%, 0) scale(1.05); }
-    40% { transform: translate3d(16%, -8%, 0) scale(1.13); }
-    72% { transform: translate3d(5%, 12%, 0) scale(1.07); }
-  }
-
-  @keyframes sky-drift-rose {
-    0%, 100% { transform: translate3d(16%, -9%, 0) scale(1.07); }
-    45% { transform: translate3d(-16%, 9%, 0) scale(1.15); }
-    76% { transform: translate3d(-4%, -10%, 0) scale(1.09); }
-  }
-
-  .sky-orbits {
-    /* 빛무리 층도 기준층과 다른 박자로 떠돌아 깊이감을 준다. */
-    scale: 1.05;
-    animation: sky-orbits-drift 15s ease-in-out infinite;
-  }
-
-  @keyframes sky-orbits-drift {
-    0%, 100% { translate: 3% 0; }
-    46% { translate: -3.4% 0; }
-    74% { translate: -0.8% 0; }
-  }
-
-  /* 가장 위에는 아주 옅은 빛무리 두 덩이를 한 겹 더 띄운다. 색이 아니라 빛이라 경계 없이 스며들고,
-     12초에 걸쳐 화면을 가로지르며 지나가기 때문에 하늘이 살아 움직이는 느낌을 만든다. */
-  .sky-orbits::after {
-    content: "";
-    position: absolute;
-    inset: -22% -30%;
-    pointer-events: none;
-    background-image:
-      radial-gradient(ellipse 40% 34% at 26% 26%, #FFFFFFC9 0%, #FFFFFF66 44%, #FFFFFF00 82%),
-      radial-gradient(ellipse 34% 30% at 74% 64%, #FFF4ECB8 0%, #FFF4EC5C 44%, #FFF4EC00 82%);
-    opacity: .55;
-    animation: sky-drift-glow 12s ease-in-out infinite;
-  }
-
-  @keyframes sky-drift-glow {
-    0%, 100% { transform: translate3d(-14%, 5%, 0) scale(1.04); }
-    46% { transform: translate3d(13%, -7%, 0) scale(1.11); }
-    76% { transform: translate3d(4%, 8%, 0) scale(1.05); }
+      radial-gradient(ellipse 68% 58% at 6% 0%, #D2E8FFD9 0%, #D2E8FF00 72%),
+      radial-gradient(ellipse 64% 56% at 96% 8%, #E0F0FFE6 0%, #E0F0FF00 72%),
+      radial-gradient(ellipse 80% 65% at 50% 48%, #FFFFFFD9 0%, #FFFFFF00 76%),
+      radial-gradient(ellipse 62% 54% at 12% 100%, #D8EBFEC7 0%, #D8EBFE00 72%),
+      radial-gradient(ellipse 60% 52% at 92% 96%, #E4F2FFD1 0%, #E4F2FF00 72%),
+      linear-gradient(176deg, #EAF3FF 0%, #F7FAFF 52%, #F1F7FF 100%);
   }
 
   /* 배경 레이어에만 얇고 고른 필름 그레인을 3%로 아주 옅게 깔아 맑은 하늘에 미세한 질감만 남긴다. */
@@ -170,39 +81,6 @@
     background-image: url('data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="160" height="160"%3E%3Cfilter id="n"%3E%3CfeTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="3" stitchTiles="stitch"/%3E%3CfeColorMatrix type="saturate" values="0"/%3E%3C/filter%3E%3Crect width="100%25" height="100%25" filter="url(%23n)"/%3E%3C/svg%3E');
     background-size: 160px 160px;
     background-repeat: repeat;
-  }
-
-  .sky-bloom {
-    position: absolute;
-    width: clamp(140px, 26vw, 350px);
-    aspect-ratio: 1;
-    border-radius: 50%;
-    filter: blur(clamp(40px, 6vw, 84px));
-    transform: translate(-50%, -50%);
-    opacity: .56;
-  }
-
-  /* 은은한 빛무리도 저마다 다른 주기로 조금씩 떠돌아 색이 살아 있게 한다. */
-  .sky-bloom:nth-child(1) { top: 21%; left: 74%; background: #FFFFFF6B; animation: sky-bloom-drift-a 10s ease-in-out infinite; }
-  .sky-bloom:nth-child(2) { top: 52%; left: 26%; background: #E2D8F76B; animation: sky-bloom-drift-b 12s ease-in-out infinite; }
-  .sky-bloom:nth-child(3) { top: 78%; left: 65%; background: #FBDDD266; animation: sky-bloom-drift-c 14s ease-in-out infinite; }
-
-  @keyframes sky-bloom-drift-a {
-    0%, 100% { transform: translate(calc(-50% - 110px), calc(-50% + 44px)); }
-    48% { transform: translate(calc(-50% + 124px), calc(-50% - 64px)); }
-    74% { transform: translate(calc(-50% + 30px), calc(-50% + 82px)); }
-  }
-
-  @keyframes sky-bloom-drift-b {
-    0%, 100% { transform: translate(calc(-50% + 88px), calc(-50% + 56px)); }
-    40% { transform: translate(calc(-50% - 112px), calc(-50% - 36px)); }
-    70% { transform: translate(calc(-50% - 24px), calc(-50% + 94px)); }
-  }
-
-  @keyframes sky-bloom-drift-c {
-    0%, 100% { transform: translate(calc(-50% + 46px), calc(-50% - 88px)); }
-    52% { transform: translate(calc(-50% - 98px), calc(-50% + 64px)); }
-    78% { transform: translate(calc(-50% + 70px), calc(-50% + 14px)); }
   }
 
   /* Neutral reading surfaces; task status and subject accents have their own glass tints. */
@@ -463,12 +341,6 @@
 
   @media (prefers-reduced-motion: reduce) {
     .sky-layer { transform: none; }
-    .sky-light::before,
-    .sky-orbits::before,
-    .sky-orbits::after,
-    .sky-light,
-    .sky-orbits,
-    .sky-bloom:nth-child(n) { animation: none; }
     body { --nebula-sheen-duration: 0s; }
   }
 }
@@ -1453,97 +1325,4 @@ body > .tools-board .tools-window-grip { color: #8FA3BD; }
  #app .shell .student[data-student-id]:not(.unfinished):not(.excluded) .score::before,
  #app .lockscreen .classroom-student:not(.unfinished):not(.excluded) .score::before,
  #app .student-shell .student-profile-header.is-all-complete .student-profile-star::after{animation:none;opacity:1;transform:none}
-}
-
-/* 2026-12-03 임시 '디자인' 탭: 교사 화면 배경 시안 3안 비교.
-   1안은 움직임 없는 맑은 하늘, 2안은 로고 톤 밤하늘의 잔별, 3안은 지금 빛무리 구조를
-   파랑 계열로 바꿔 천천히 흐르게 한다. 배경은 화면 전체(fixed)에 깔리고, 그 위에 실제
-   대시보드와 같은 완료(흰 유리 + 금빛 별빛)·미완료(분홍 유리) 학생 카드를 세운다.
-   시안 검토가 끝나면 js/tabs/design-preview.js와 이 블록을 함께 지운다. */
-@media screen {
- #app .design-preview{position:relative;display:grid;gap:14px;align-content:start;min-height:calc(100vh - 140px);min-height:calc(100dvh - 140px);padding:4px 0 30px}
- #app .design-sky{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none;background-repeat:no-repeat;background-size:cover}
- /* 1안: 분홍·보라 없이 맑은 하늘과 흰색만. 애니메이션 없음. */
- #app .design-sky[data-theme="clear"]{background-color:#F4F8FF;background-image:radial-gradient(ellipse 68% 58% at 6% 0%,rgba(210,232,255,.85) 0%,rgba(210,232,255,0) 72%),radial-gradient(ellipse 64% 56% at 96% 8%,rgba(224,240,255,.9) 0%,rgba(224,240,255,0) 72%),radial-gradient(ellipse 80% 65% at 50% 48%,rgba(255,255,255,.85) 0%,rgba(255,255,255,0) 76%),radial-gradient(ellipse 62% 54% at 12% 100%,rgba(216,235,254,.78) 0%,rgba(216,235,254,0) 72%),radial-gradient(ellipse 60% 52% at 92% 96%,rgba(228,242,255,.82) 0%,rgba(228,242,255,0) 72%),linear-gradient(176deg,#EAF3FF 0%,#F7FAFF 52%,#F1F7FF 100%)}
- /* 2안: 로고와 같은 짙은 남색 밤하늘(#13233E~#1D3458). */
- #app .design-sky[data-theme="night"]{background-color:#152642;background-image:radial-gradient(ellipse 65% 55% at 12% 8%,rgba(44,77,128,.72) 0%,rgba(44,77,128,0) 72%),radial-gradient(ellipse 60% 52% at 90% 14%,rgba(36,65,112,.68) 0%,rgba(36,65,112,0) 72%),radial-gradient(ellipse 70% 58% at 52% 88%,rgba(30,56,98,.65) 0%,rgba(30,56,98,0) 74%),linear-gradient(176deg,#13233E 0%,#182B49 52%,#1D3458 100%)}
- /* 3안: 지금 배경과 같은 빛무리 구조를 파랑·하늘·아이스블루·민트블루로. */
- #app .design-sky[data-theme="blue"]{background-color:#ECF4FD;background-image:radial-gradient(ellipse 60% 54% at -2% -6%,rgba(176,208,250,.95) 0%,rgba(176,208,250,.5) 34%,rgba(186,214,250,0) 72%),radial-gradient(ellipse 56% 50% at 48% -10%,rgba(198,228,254,.95) 0%,rgba(198,228,254,.5) 34%,rgba(206,232,254,0) 74%),radial-gradient(ellipse 56% 52% at 104% -6%,rgba(178,222,248,.95) 0%,rgba(178,222,248,.5) 34%,rgba(189,227,248,0) 72%),radial-gradient(ellipse 54% 52% at 4% 50%,rgba(196,220,252,.82) 0%,rgba(196,220,252,.38) 38%,rgba(196,220,252,0) 76%),radial-gradient(ellipse 52% 50% at 98% 54%,rgba(198,234,246,.8) 0%,rgba(198,234,246,.36) 38%,rgba(198,234,246,0) 76%),radial-gradient(ellipse 84% 64% at 50% 48%,rgba(244,249,255,.72) 0%,rgba(244,249,255,.32) 44%,rgba(244,249,255,0) 80%),radial-gradient(ellipse 60% 50% at -4% 102%,rgba(182,212,248,.85) 0%,rgba(182,212,248,.4) 34%,rgba(182,212,248,0) 72%),radial-gradient(ellipse 58% 50% at 102% 100%,rgba(192,228,248,.85) 0%,rgba(192,228,248,.4) 34%,rgba(192,228,248,0) 72%),linear-gradient(176deg,#E2EFFE 0%,#F1F7FF 52%,#E8F4FC 100%)}
- /* 3안 빛무리: blur 필터 대신 방사형 그라데이션으로 부드럽게 두어 모바일에서도 가볍다. */
- #app .design-sky .design-glow{position:absolute;border-radius:50%;pointer-events:none;will-change:transform}
- #app .design-sky .design-glow.g1{width:64vw;height:64vw;left:-22vw;top:-24vw;background:radial-gradient(circle,rgba(186,214,250,.95) 0%,rgba(186,214,250,.5) 36%,rgba(186,214,250,0) 72%);animation:design-drift-a 24s ease-in-out infinite}
- #app .design-sky .design-glow.g2{width:54vw;height:54vw;left:16vw;top:-26vw;background:radial-gradient(circle,rgba(206,232,254,.92) 0%,rgba(206,232,254,.48) 36%,rgba(206,232,254,0) 72%);animation:design-drift-b 20s ease-in-out infinite}
- #app .design-sky .design-glow.g3{width:58vw;height:58vw;right:-24vw;top:-20vw;background:radial-gradient(circle,rgba(189,227,248,.95) 0%,rgba(189,227,248,.5) 36%,rgba(189,227,248,0) 72%);animation:design-drift-c 26s ease-in-out infinite}
- #app .design-sky .design-glow.g4{width:50vw;height:50vw;left:-24vw;top:30vh;background:radial-gradient(circle,rgba(196,220,252,.9) 0%,rgba(196,220,252,.46) 38%,rgba(196,220,252,0) 74%);animation:design-drift-b 22s ease-in-out infinite reverse}
- #app .design-sky .design-glow.g5{width:48vw;height:48vw;right:-22vw;top:38vh;background:radial-gradient(circle,rgba(198,234,246,.9) 0%,rgba(198,234,246,.44) 38%,rgba(198,234,246,0) 74%);animation:design-drift-a 25s ease-in-out infinite reverse}
- #app .design-sky .design-glow.g6{width:56vw;height:56vw;left:-20vw;bottom:-28vw;background:radial-gradient(circle,rgba(182,212,248,.92) 0%,rgba(182,212,248,.48) 36%,rgba(182,212,248,0) 72%);animation:design-drift-c 23s ease-in-out infinite}
- #app .design-sky .design-glow.g7{width:52vw;height:52vw;right:-20vw;bottom:-26vw;background:radial-gradient(circle,rgba(192,228,248,.92) 0%,rgba(192,228,248,.48) 36%,rgba(192,228,248,0) 72%);animation:design-drift-b 27s ease-in-out infinite}
- #app .design-sky .design-glow.g8{width:40vw;height:40vw;right:8vw;top:8vh;background:radial-gradient(circle,rgba(226,239,254,.85) 0%,rgba(226,239,254,.4) 40%,rgba(226,239,254,0) 74%);animation:design-drift-a 19s ease-in-out infinite reverse}
- #app .design-sky .design-glow.center{width:76vw;height:52vw;left:12vw;top:24vh;background:radial-gradient(ellipse,rgba(244,249,255,.8) 0%,rgba(244,249,255,.36) 46%,rgba(244,249,255,0) 78%);animation:design-drift-c 28s ease-in-out infinite reverse}
- /* 2안 잔별: 아주 느린 반짝임. 위치·색·주기는 카드 밖 장식이라 고정 배치를 쓴다. */
- #app .design-sky .design-star{position:absolute;width:var(--s,2px);height:var(--s,2px);border-radius:50%;background:var(--c,#fff);box-shadow:0 0 4px rgba(255,244,200,.55);opacity:.8;animation:design-twinkle var(--d,6s) ease-in-out var(--delay,0s) infinite}
- /* 화면 위쪽 글자는 배경에 따라 색을 바꿔 읽히게 한다. */
- #app .design-preview .dp-head{padding:2px 2px 0}
- #app .design-preview .dp-title{margin:0;font-size:20px;line-height:1.3;color:var(--nebula-ink)}
- #app .design-preview .dp-sub{margin:3px 0 0;font-size:13px;line-height:1.6;color:var(--nebula-muted)}
- #app .design-preview[data-design-theme="night"] .dp-title{color:#F4F7FC}
- #app .design-preview[data-design-theme="night"] .dp-sub{color:#CDD9EA}
- #app .design-preview .dp-panel{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:10px 18px;padding:12px 14px;border-radius:var(--nebula-radius);background:var(--nebula-reading-glass);border:1px solid var(--nebula-edge);box-shadow:var(--nebula-shadow);-webkit-backdrop-filter:blur(22px) saturate(150%);backdrop-filter:blur(22px) saturate(150%)}
- #app .design-preview .dp-tabs{display:flex;flex-wrap:wrap;gap:8px}
- #app .design-preview .dp-chip{min-height:34px;padding:6px 12px;border:1px solid transparent;border-radius:var(--control-radius);background:var(--st-gray-bg);color:var(--st-gray-text);font-size:13px;font-weight:650;white-space:nowrap}
- #app .design-preview .dp-chip[aria-pressed="true"]{background:var(--st-blue-bg);color:var(--st-blue-text);box-shadow:inset 0 0 0 1.5px currentColor}
- #app .design-preview .dp-note{margin:0;max-width:640px;font-size:12.5px;line-height:1.65;color:var(--nebula-muted)}
- #app .design-preview .dp-note strong{color:var(--nebula-ink);font-weight:750}
- #app .design-preview .dp-note span{display:inline-block;margin-left:7px;padding:1px 8px;border-radius:999px;background:var(--st-blue-bg);color:var(--st-blue-text);font-size:11px;font-weight:700}
- #app .design-preview .design-board{position:relative;z-index:1;display:grid;gap:12px}
- #app .design-preview .design-mini-bar{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;padding:10px 14px;border-radius:14px;background:rgba(255,255,255,.66);border:1px solid rgba(255,255,255,.92);box-shadow:0 8px 20px rgba(28,43,66,.08);color:#1C2B42;font-size:12.5px;font-weight:700;-webkit-backdrop-filter:blur(18px) saturate(140%);backdrop-filter:blur(18px) saturate(140%)}
- #app .design-preview .design-mini-bar .muted{font-weight:500;color:#53647B}
- #app .design-preview .dp-legend{display:inline-flex;align-items:center;gap:5px;font-weight:600;color:#41536E}
- #app .design-preview .dp-legend i{width:10px;height:10px;border-radius:3px;display:inline-block}
- #app .design-preview .dp-legend i.done{background:linear-gradient(135deg,#fff,#fdf3dc);box-shadow:inset 0 0 0 1.5px rgba(246,195,68,.85)}
- #app .design-preview .dp-legend i.pending{background:linear-gradient(150deg,#ffe0ee,#ffb8d2);box-shadow:inset 0 0 0 1px rgba(255,255,255,.9)}
- #app .design-preview .dp-motion{margin-left:auto;padding:2px 9px;border-radius:999px;background:#EAF2FD;color:#2B5A8C;font-size:11px;font-weight:700}
- #app .design-preview .design-card-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
- @media(max-width:900px){#app .design-preview .design-card-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
- #app .design-preview .design-card-grid .student{display:flex;flex-direction:column;gap:7px;min-height:120px;padding:14px;cursor:default;border-radius:16px}
- #app .design-preview .design-card-grid .student-head strong{font-size:16px}
- #app .design-preview .design-card-grid .student .score{display:inline-flex;align-items:center;gap:3px;margin:0;font-size:13px;white-space:nowrap}
- #app .design-preview .design-card-grid .student .score-total{font-weight:800}
- #app .design-preview .design-card-grid .student .pending-tasks{display:grid;gap:2px;margin:0}
- #app .design-preview .design-card-grid .student .task{display:block;min-height:0;padding:1px 0;background:none;border:0;text-align:left;font-size:12.5px;line-height:1.45;white-space:normal;overflow:visible;color:var(--st-text)}
- #app .design-preview .design-card-grid .student.unfinished .task{color:#5B3347}
- #app .design-preview .design-card-grid .design-card-status{margin:auto 0 0;font-size:11.5px;font-weight:700;color:#2B5A42}
- #app .design-preview .design-card-grid .student.unfinished .design-card-status{color:#9C3862}
- /* 2안 위에서도 완료 카드는 밝은 유리, 미완료 카드는 맑은 분홍 유리로 읽히게 한다.
-    (실제 앱 카드 토큰은 건드리지 않고 이 시안 화면 안에서만 뒤 배경을 밝힌다.) */
- #app .design-preview[data-design-theme="night"] .design-card-grid .student:not(.unfinished){background:linear-gradient(135deg,rgba(255,255,255,.74) 0%,rgba(255,255,255,.56) 55%,rgba(255,255,255,.68) 100%)!important;border-color:rgba(246,195,68,.78);box-shadow:inset 0 1.5px 1px #FFFFFF,0 0 16px rgba(246,195,68,.35),0 10px 24px rgba(8,16,32,.35),inset 0 0 0 1px rgba(255,255,255,.6);-webkit-backdrop-filter:blur(22px) saturate(150%) brightness(1.55);backdrop-filter:blur(22px) saturate(150%) brightness(1.55)}
- #app .design-preview[data-design-theme="night"] .design-card-grid .student.unfinished{background:linear-gradient(150deg,rgba(255,228,241,.78) 0%,rgba(255,204,224,.62) 58%,rgba(255,192,216,.7) 100%)!important;border-color:rgba(255,255,255,.85);box-shadow:inset 0 1.5px 1px rgba(255,255,255,.9),0 10px 24px rgba(8,16,32,.32);-webkit-backdrop-filter:blur(22px) saturate(150%) brightness(1.55);backdrop-filter:blur(22px) saturate(150%) brightness(1.55)}
- #app .design-preview .dp-foot{margin:0;font-size:12px;line-height:1.6;color:var(--nebula-muted);text-shadow:0 1px 0 rgba(255,255,255,.35)}
- #app .design-preview[data-design-theme="night"] .dp-foot{color:#C3D0E2;text-shadow:0 1px 2px rgba(8,16,32,.5)}
- #app .design-preview[data-design-theme="night"] .design-mini-bar{background:rgba(255,255,255,.8);border-color:rgba(255,255,255,.95)}
- /* 밤하늘 시안에서는 화면 위 안내 문구도 밝은 유리 위에 둔다. */
- body:has(.design-preview[data-design-theme="night"]) .shell>.muted{color:#CDD9EA}
- @media(max-width:640px){
-  #app .design-preview{gap:11px;min-height:calc(100vh - 120px);min-height:calc(100dvh - 120px)}
-  #app .design-preview .dp-title{font-size:17px}
-  #app .design-preview .dp-sub{font-size:12px}
-  #app .design-preview .dp-panel{padding:10px 11px}
-  #app .design-preview .dp-chip{padding:5px 9px;font-size:12px}
-  #app .design-preview .design-mini-bar{font-size:11.5px;gap:4px 10px;padding:9px 11px}
-  #app .design-preview .dp-motion{margin-left:0}
-  #app .design-preview .design-card-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-  #app .design-preview .design-card-grid .student{padding:10px;min-height:104px;gap:5px}
-  #app .design-preview .design-card-grid .student-head strong{font-size:14px}
-  #app .design-preview .design-card-grid .student .score{display:inline-flex;font-size:12px}
-  #app .design-preview .design-card-grid .student .task{font-size:11.5px}
- }
- @media(max-width:360px){#app .design-preview .design-card-grid{grid-template-columns:minmax(0,1fr)}}
-}
-@keyframes design-drift-a{0%,100%{transform:translate3d(-6%,4%,0) scale(1.02)}42%{transform:translate3d(8%,-6%,0) scale(1.1)}72%{transform:translate3d(2%,8%,0) scale(1.05)}}
-@keyframes design-drift-b{0%,100%{transform:translate3d(7%,-5%,0) scale(1.05)}45%{transform:translate3d(-8%,6%,0) scale(1.12)}76%{transform:translate3d(-2%,-7%,0) scale(1.06)}}
-@keyframes design-drift-c{0%,100%{transform:translate3d(-4%,-6%,0) scale(1.03)}38%{transform:translate3d(6%,5%,0) scale(1.09)}70%{transform:translate3d(-7%,2%,0) scale(1.04)}}
-@keyframes design-twinkle{0%,100%{opacity:.22;transform:scale(.82)}50%{opacity:.95;transform:scale(1.12)}}
-@media(prefers-reduced-motion:reduce){
- #app .design-sky .design-glow:nth-child(n){animation:none;transform:none}
- #app .design-sky .design-star{animation:none;opacity:.8;transform:none}
 }
