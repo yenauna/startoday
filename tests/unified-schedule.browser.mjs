@@ -37,10 +37,10 @@ try{
   (await import('/js/app.js')).navigate('일정');
   return {date,tomorrow};
  });
- // 주 메뉴: 6개(대시보드·기록·일정·경제·광장·설정), 과제·루틴·디자인은 없다. 넓은 PC는 상단 인라인 메뉴.
+ // 주 메뉴: 7개(대시보드·기록·일정·경제·광장·설정·임시 디자인), 과제·루틴은 없다. 넓은 PC는 상단 인라인 메뉴.
  assert.equal(await page.locator('#navigation-toggle').isVisible(),false);
  const menu=await page.locator('#header-menu .header-menu-tab>span:first-of-type').allInnerTexts();
- assert.deepEqual(menu,['대시보드','기록','일정','경제','광장','설정'],menu.join(','));
+ assert.deepEqual(menu,['대시보드','기록','일정','경제','광장','설정','디자인'],menu.join(','));
  assert.equal(await page.locator('#header-menu .header-menu-tab.active').innerText(),'일정');
  // 2컬럼: 왼쪽 통합 달력, 오른쪽 일정·과제·루틴 카드 3개
  assert.equal(await page.locator('.schedule-unified .schedule-calendar-panel').count(),1);
