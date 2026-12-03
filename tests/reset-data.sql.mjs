@@ -70,20 +70,25 @@ try{
  assert.deepEqual(await kept(),before);
  // 별도 RPC 표는 교사 권한으로 직접 읽을 수 없으므로 superuser로 확인한다.
  await pg.exec('reset role');
- for(const t of ['students','records','assignments','assignmentStates','routines','routineStates','attendance','events','incidents','timetables','surveys','survey_responses','notices','job_posts','job_applications','shop_items','economy_tx','group_buy_contribs','quests']){
+ for(const t of ['records','assignments','assignmentStates','routines','routineStates','attendance','events','incidents','timetables','surveys','survey_responses','notices','job_posts','job_applications','shop_items','economy_tx','group_buy_contribs','quests']){
   assert.equal((await pg.query(`select count(*)::int as n from public."startoday_${t}" where class_id=$1`,[cid])).rows[0].n,0,`${t}가 비워지지 않음`);
  }
- for(const t of ['bank_deposits','stock_holdings','stock_orders','meeting_officers','meeting_topics','meeting_ballots','meeting_minutes','praise_requests','student_reports','song_requests','student_secrets','student_login_attempts']){
+ for(const t of ['bank_deposits','stock_holdings','stock_orders','meeting_officers','meeting_topics','meeting_ballots','meeting_minutes','praise_requests','student_reports','song_requests']){
   assert.equal((await pg.query(`select count(*)::int as n from public."startoday_${t}" where class_id=$1`,[cid])).rows[0].n,0,`${t}가 비워지지 않음`);
  }
  assert.equal((await pg.query('select count(*)::int as n from public.startoday_stock_quotes where class_id=$1',[cid])).rows[0].n,0);
+ // 학생 명단과 비밀번호 해시·로그인 실패 기록은 그대로 남는다.
+ assert.equal((await pg.query('select count(*)::int as n from public.startoday_students where class_id=$1',[cid])).rows[0].n,2);
+ assert.deepEqual((await pg.query('select data->>\'name\' as name from public.startoday_students where class_id=$1 order by data->>\'no\'',[cid])).rows.map(r=>r.name),['가상학생','다른학생']);
+ assert.equal((await pg.query('select count(*)::int as n from public.startoday_student_secrets where class_id=$1',[cid])).rows[0].n,1);
+ assert.equal((await pg.query('select failures from public.startoday_student_login_attempts where class_id=$1 and student_id=\'s1\'',[cid])).rows[0].failures,3);
  assert.equal((await pg.query("select count(*)::int as n from public.startoday_stock_quotes where id='market:GOOG'")).rows[0].n,1);
  assert.equal((await pg.query('select count(*)::int as n from public.startoday_backups where class_id=$1',[cid])).rows[0].n,1);
  assert.equal(Number((await pg.query('select revision from public.startoday_classes where id=$1',[cid])).rows[0].revision),rev);
  await as('authenticated',owner);
  // 지운 뒤에도 스냅샷·저장이 정상 동작한다.
- snap=await snapshot();assert.equal(Number(snap.revision),rev);assert.equal(snap.data.students.length,0);assert.equal(snap.data.settings.length,1);assert.equal(snap.data.areas.length,6);assert.equal(snap.data.bank_deposits.length,0);assert.equal(snap.data.songRequests.length,0);
- await pg.query('select public.startoday_commit($1,$2,$3::jsonb)',[cid,rev,JSON.stringify([{table:'students',id:'s9',data:{id:'s9',no:1,name:'새학생'}}])]);
- assert.equal((await snapshot()).data.students.length,1);
- console.log('PASS: 자료 모두 지우기 — 전 표 비움·설정/과목/분야·백업·공용 시세 유지·권한/충돌 검사·이후 저장 정상');
+ snap=await snapshot();assert.equal(Number(snap.revision),rev);assert.equal(snap.data.students.length,2);assert.equal(snap.data.settings.length,1);assert.equal(snap.data.areas.length,6);assert.equal(snap.data.bank_deposits.length,0);assert.equal(snap.data.songRequests.length,0);
+ await pg.query('select public.startoday_commit($1,$2,$3::jsonb)',[cid,rev,JSON.stringify([{table:'students',id:'s9',data:{id:'s9',no:3,name:'새학생'}}])]);
+ assert.equal((await snapshot()).data.students.length,3);
+ console.log('PASS: 자료 모두 지우기 — 기록 표 전부 비움·학생 명단/비밀번호·설정/과목/분야·백업·공용 시세 유지·권한/충돌 검사·이후 저장 정상');
 }finally{await pg.close();}

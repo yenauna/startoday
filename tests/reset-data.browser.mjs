@@ -68,13 +68,14 @@ try {
     await dialog.waitFor();
     const text = await dialog.innerText();
     assert(text.includes('되돌릴 수 없습니다'), '확인 창에 되돌릴 수 없다는 안내가 없다');
-    assert(text.includes('학생 3명'), '확인 창에 학생 수가 없다: ' + text.replace(/\s+/g, ' ').slice(0, 120));
+    assert(text.includes('학생 명단(비밀번호 포함)은 유지'), '확인 창에 학생 명단 유지 안내가 없다: ' + text.replace(/\s+/g, ' ').slice(0, 160));
+    assert(text.includes('남기는 것: 학생 3명'), '확인 창에 남는 학생 수가 없다');
     assert(text.includes('학급 설정'), '확인 창에 남기는 자료 안내가 없다');
     assert.equal(await dialog.locator('input[name="clearConfirm"]').count(), 1, '확인 입력 칸이 없다');
     await dialog.locator('input[name="clearConfirm"]').fill('지우기 아님');
     await dialog.getByRole('button', {name: '자료 모두 지우기', exact: true}).click();
     await page.waitForFunction(() => document.querySelector('#toast')?.textContent.includes('정확히 입력'));
-    assert.equal((await getDb()).students.length, 3, '확인 문구가 틀렸는데 학생이 지워졌다');
+    assert.equal((await getDb()).students.length, 3, '확인 문구가 틀렸는데 자료가 지워졌다');
     assert.equal(await dialog.count(), 1, '오류가 나면 확인 창이 남아 있어야 한다');
     // 3) 확인 문구를 넣고 실행하면 자료만 지우고 학급 설정은 남는다.
     await dialog.locator('input[name="clearConfirm"]').fill('지우기');
@@ -82,7 +83,8 @@ try {
     await page.waitForFunction(() => document.querySelector('#toast')?.textContent.includes('모두 지웠습니다'));
     assert.equal(await page.locator('#modal[open]').count(), 0, '지운 뒤 확인 창이 닫히지 않았다');
     const db = await getDb();
-    assert.equal(db.students.length, 0, '학생이 남아 있다');
+    assert.equal(db.students.length, 3, '학생 명단이 지워졌다');
+    assert.deepEqual(db.students.map(s => s.name), ['가온', '나래', '다온'], '학생 이름이 바뀌었다');
     assert.equal(db.records.length, 0, '기록이 남아 있다');
     assert.equal(db.assignments.length, 0, '과제가 남아 있다');
     assert.equal(db.notices.length, 0, '알림장이 남아 있다');
@@ -92,7 +94,7 @@ try {
     assert.equal(db.settings[0].className, '지우기 시험반', '학급 설정이 사라졌다');
     assert.equal(db.areas.length, 6, '분야가 사라졌다');
     const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('startoday-demo-v1')));
-    assert.equal(stored.students.length, 0, '브라우저 저장소에 학생이 남아 있다');
+    assert.equal(stored.students.length, 3, '브라우저 저장소에서 학생 명단이 사라졌다');
     assert.equal(stored.settings[0].className, '지우기 시험반');
     // 4) 지운 뒤에도 화면이 정상으로 그려진다(설정·대시보드·학생 화면).
     assert(text.trim().length > 0);
@@ -104,12 +106,13 @@ try {
     assert(main.length > 20, '대시보드가 비어 있다');
     await page.evaluate(async () => (await import('/js/app.js')).navigate('설정'));
     await page.locator('[data-settings-tab="학생 명단"]').click();
-    assert((await page.locator('[data-settings-category="학생 명단"]').innerText()).includes('학생'), '학생 명단 화면이 그려지지 않았다');
+    const roster = await page.locator('[data-settings-category="학생 명단"]').innerText();
+    assert(roster.includes('가온') && roster.includes('나래') && roster.includes('다온'), '지운 뒤 학생 명단이 남아 있지 않다');
     assert.deepEqual(errors, [], '페이지 오류: ' + errors.join(' / '));
     assert.deepEqual(dialogs, [], '예상하지 않은 확인 대화상자: ' + dialogs.join(' / '));
     await page.close();
   }
-  console.log('PASS: 자료 모두 지우기 — 설정>데이터 백업 버튼·위험 색·확인 창(오입력 차단)·전체 삭제·설정 유지·지운 뒤 화면 렌더');
+  console.log('PASS: 자료 모두 지우기 — 설정>데이터 백업 버튼·위험 색·확인 창(오입력 차단)·기록 전체 삭제·학생 명단/설정 유지·지운 뒤 화면 렌더');
 } finally {
   await browser?.close();
   server.close();
