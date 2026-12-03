@@ -40,7 +40,7 @@ try{
  for(const [name,count]of[['기록','2'],['광장','3']])assert.equal(await page.locator('#header-menu').getByRole('button',{name,exact:true}).locator('.teacher-pending-count').innerText(),count);
  await page.setViewportSize({width:900,height:900});
  await page.locator('#navigation-toggle').click();
- assert.equal(await page.locator('.drawer-tabs button').count(),7);
+ assert.equal(await page.locator('.drawer-tabs button').count(),6);
  for(const [name,count]of[['기록','2'],['광장','3']])assert.equal(await page.locator('.drawer-tabs').getByRole('button',{name,exact:true}).locator('.teacher-pending-count').innerText(),count);
  await page.keyboard.press('Escape');await page.setViewportSize({width:1280,height:900});await page.locator('.dashboard-pending').getByRole('button',{name:'칭찬요청 1',exact:true}).click();
  await page.locator('.teacher-square[data-square-section=praise]').waitFor();await page.locator('.praise-request').getByRole('button',{name:'승인',exact:true}).click();
@@ -51,7 +51,7 @@ try{
  await page.locator('.dashboard-pending').getByRole('button',{name:'노래 신청 1',exact:true}).click();await page.locator('.teacher-square[data-square-section=songs]').waitFor();
  await page.evaluate(async()=>{const{store}=await import('/js/shared/state.js');await store.songAction('played',{id:store.db.song_requests[0].id});(await import('/js/app.js')).render();});
  await page.waitForFunction(()=>{const el=document.querySelector('.mobile-tabbar [data-mobile-tab="기록"] .teacher-pending-count')||document.querySelector('#navigation-toggle .teacher-pending-count');return !el;});
- await page.evaluate(async()=>{await(await import('/js/app.js')).navigate('디자인');});assert.equal(await page.locator('.design-preview').count(),1);assert.equal(await page.locator('.dashboard-pending').count(),0);assert.equal(decodeURIComponent(new URL(page.url()).hash),'#디자인');
+ await page.evaluate(async()=>{await(await import('/js/app.js')).navigate('디자인');});assert.equal(await page.locator('.dashboard-pending').count(),0);assert.equal(decodeURIComponent(new URL(page.url()).hash),'#대시보드');
  // 원형 기호 버튼(햄버거)은 중간 너비에서 정사각·50%, 좁은 화면은 하단 탭 바, 넓은 PC는 상단 메뉴 탭이어야 한다.
  for(const width of[320,375,414,768,1024,1280,1440,1920]){await page.setViewportSize({width,height:900});assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false);const sel=width<=760?'.mobile-tabbar [data-mobile-tab="기록"]':width<1100?'#navigation-toggle':'#header-menu [data-header-tab="기록"]';const shape=await page.locator(sel).evaluate(e=>{const r=e.getBoundingClientRect();return{w:r.width,h:r.height,r:getComputedStyle(e).borderRadius};});if(width<=760){assert(shape.w>20&&shape.h>=44);}else if(width<1100){assert(Math.abs(shape.w-shape.h)<1);assert.equal(shape.r,'50%');}else{assert(shape.w>20&&shape.h>=34);assert.equal(shape.r,'10px');}}
  await page.evaluate(async()=>{const {modal}=await import('/js/components/modal.js');modal('버튼 규격 확인','<button id="raw-close" aria-label="창 닫기">×</button><button id="raw-arrow" title="다음 항목">›</button><button id="raw-text">일반 작업</button>');});
@@ -59,5 +59,5 @@ try{
  assert.equal(await page.locator('#raw-arrow').getAttribute('aria-label'),'다음 항목');assert.equal(await page.locator('#raw-close').getAttribute('aria-label'),'창 닫기');
  for(const id of ['#raw-close','#raw-arrow','#modal .dialog-head button']){const r=await page.locator(id).evaluate(e=>({radius:getComputedStyle(e).borderRadius,w:e.getBoundingClientRect().width,h:e.getBoundingClientRect().height}));assert.equal(r.radius,'50%');assert.equal(r.w,r.h);}
  assert.equal(await page.locator('#raw-text').evaluate(e=>getComputedStyle(e).borderRadius),'10px');
- await page.keyboard.press('Escape');assert.deepEqual(errors,[]);console.log('PASS pending badges: counts, review navigation, approval/check/song updates, zero hiding, seven menus, design tab, eight widths, circular dynamic controls');
+ await page.keyboard.press('Escape');assert.deepEqual(errors,[]);console.log('PASS pending badges: counts, review navigation, approval/check/song updates, zero hiding, six menus, design fallback, eight widths, circular dynamic controls');
 }finally{await browser?.close();await new Promise(r=>server.close(r));}

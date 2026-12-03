@@ -33,7 +33,7 @@ try{
   overflow:document.documentElement.scrollWidth>innerWidth+1,
  }));
 
- // ── 1단계: 넓은 PC(1100~1920)는 학급명 옆 인라인 메뉴 7개(임시 디자인 포함), 햄버거·드로어·탭바는 없다. ──
+ // ── 1단계: 넓은 PC(1100~1920)는 학급명 옆 인라인 메뉴 6개, 햄버거·드로어·탭바는 없다. ──
  for(const width of [1920,1440,1280,1200,1100]){
   await page.setViewportSize({width,height:900});await page.evaluate(()=>scrollTo(0,0));await page.waitForTimeout(80);
   const s=await state();
@@ -51,9 +51,9 @@ try{
    const header=document.querySelector('header.top').getBoundingClientRect();
    return {brand:{right:brand.right},menu:{x:menu.x,right:menu.right,top:menu.top,bottom:menu.bottom},items,actions,header:{x:header.x,right:header.right}};
   });
-  assert.deepEqual(layout.items.map(i=>i.text),['대시보드','기록','일정','경제','광장','설정','디자인'],`menu labels ${width}`);
-  assert.equal(layout.items.length,7);
-  // 학급명 바로 옆에서 시작하고, 7개가 한 줄(같은 top/bottom)로 놓인다.
+  assert.deepEqual(layout.items.map(i=>i.text),['대시보드','기록','일정','경제','광장','설정'],`menu labels ${width}`);
+  assert.equal(layout.items.length,6);
+  // 학급명 바로 옆에서 시작하고, 6개가 한 줄(같은 top/bottom)로 놓인다.
   // 학급명 덩어리와 주 메뉴는 2026-12-02부터 gap 8px + margin 14px = 22px 벌려 둔다.
   assert(layout.menu.x-layout.brand.right>=18&&layout.menu.x-layout.brand.right<=28,`menu spaced from brand ${width}`);
   assert.equal(new Set(layout.items.map(i=>i.top)).size,1,`single row ${width}`);
@@ -89,7 +89,7 @@ try{
   assert.equal(s.headerHeight,46,`header height ${width}`);
   await page.locator('#navigation-toggle').click();
   assert.equal(await page.locator('#navigation-drawer').evaluate(e=>e.open),true,`drawer opens ${width}`);
-  assert.equal(await page.locator('.drawer-tabs button').count(),7);
+  assert.equal(await page.locator('.drawer-tabs button').count(),6);
   assert.equal(await page.locator('.drawer-tabs [aria-current="page"]').innerText(),'경제');
   if(width===1099||width===768)await page.screenshot({path:`/workspace/work/desktop-topbar-nav-drawer-${width}.png`});
   await page.keyboard.press('Escape');
@@ -107,7 +107,7 @@ try{
   assert.equal(s.toggle,false,`hamburger hidden ${width}`);
   assert.equal(s.menu,false,`inline menu hidden ${width}`);
   assert.equal(s.overflow,false,`no overflow ${width}`);
-  assert.equal(await page.locator('.mobile-tabbar button').count(),7);
+  assert.equal(await page.locator('.mobile-tabbar button').count(),6);
   await page.locator('.mobile-tabbar [data-mobile-tab="설정"]').click();await page.locator('.settings-app-bar').waitFor();
   assert.equal(await page.locator('.mobile-tabbar [data-mobile-tab="설정"]').getAttribute('aria-current'),'page');
   await page.locator('.mobile-tabbar [data-mobile-tab="대시보드"]').click();await page.locator('.student[data-student-id]').first().waitFor();
@@ -120,5 +120,5 @@ try{
   assert.equal(mode,expect,`breakpoint ${width}`);
  }
  assert.deepEqual(errors,[]);
- console.log('PASS 3단계 반응형 메뉴: 1100~1920 상단 인라인 7메뉴·배지·활성·클릭 이동·한 줄 정렬, 761~1099 드로어, 760 이하 하단 탭 바, 경계 1100/1099/761/760');
+ console.log('PASS 3단계 반응형 메뉴: 1100~1920 상단 인라인 6메뉴·배지·활성·클릭 이동·한 줄 정렬, 761~1099 드로어, 760 이하 하단 탭 바, 경계 1100/1099/761/760');
 }finally{await browser?.close();await new Promise(r=>server.close(r));}
