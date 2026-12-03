@@ -15,8 +15,8 @@ export const DEFAULT_AREAS = ['학습', '과제', '관계', '도전', '생활', 
 export const KINDS = ['칭찬', '지도', '관찰', '추가기록'];
 export const STATUSES = ['진행중', '완료', '늦게완료', '안함', '면제'];
 export const TABLES = ['students', 'incidents', 'records', 'assignments', 'assignmentStates', 'events', 'routines', 'routineStates', 'subject_rules', 'timetables', 'quests', 'settings', 'attendance', 'areas', 'shop_items', 'economy_tx', 'group_buy_contribs', 'surveys', 'survey_responses', 'notices', 'job_posts', 'job_applications'];
-// '자료 모두 지우기'에서 남기는 표: 학급 설정과 그 기준값(분야·과목·칭호 기준)만 남긴다.
-export const RESET_KEEP_TABLES = ['settings', 'areas', 'subject_rules'];
+// '자료 모두 지우기'에서 남기는 표: 학생 명단과 학급 설정(분야·과목·칭호 기준)만 남긴다.
+export const RESET_KEEP_TABLES = ['students', 'settings', 'areas', 'subject_rules'];
 // 자료로 보는 표 전체(설정 표 포함). 지우기는 RESET_KEEP_TABLES만 남기고 전부 지운다.
 // 순환 import 순서에 기대지 않도록 함수로 둔다.
 export const allTables = () => [...TABLES, ...FINANCE_TABLES, ...MEETING_TABLES, ...PRAISE_TABLES, ...SONG_TABLES];

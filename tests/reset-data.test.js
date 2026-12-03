@@ -16,7 +16,7 @@ function seeded() {
   return normalizeDB(d);
 }
 
-test('자료 모두 지우기는 학급 설정·분야·과목만 남기고 모든 자료 표를 비운다', () => {
+test('자료 모두 지우기는 학생 명단·학급 설정만 남기고 모든 자료 표를 비운다', () => {
   const before = seeded();
   const ops = resetClassOps(before);
   assert(ops.length > 0);
@@ -24,7 +24,8 @@ test('자료 모두 지우기는 학급 설정·분야·과목만 남기고 모�
   const cleared = new Set(allTables().filter(t => !RESET_KEEP_TABLES.includes(t)));
   assert.deepEqual([...new Set(ops.map(op => op.table))].sort(), [...cleared].filter(t => (before[t] || []).length).sort());
   const after = normalizeDB(applyOps(before, ops));
-  assert.equal(after.students.length, 0);
+  assert.equal(after.students.length, 2);
+  assert.deepEqual(after.students.map(s => s.name), ['가상학생', '다른학생']);
   assert.equal(after.records.length, 0);
   assert.equal(after.bank_deposits.length, 0);
   assert.equal(after.song_requests.length, 0);
@@ -34,8 +35,8 @@ test('자료 모두 지우기는 학급 설정·분야·과목만 남기고 모�
   assert.equal(after.settings[0].id, 'main');
   assert.equal(after.areas.length, 6);
   assert(after.subject_rules.length > 0);
-  assert.equal(activeStudents(after).length, 0);
-  assert.deepEqual(resetClassSummary(after), {students: 0, records: 0, assignments: 0, notices: 0, attendance: 0});
+  assert.equal(activeStudents(after).length, 2);
+  assert.deepEqual(resetClassSummary(after), {students: 2, records: 0, assignments: 0, notices: 0, attendance: 0});
 });
 
 test('확인 창 요약은 지우기 전 자료 수를 센다', () => {
@@ -53,13 +54,13 @@ test('체험 모드 자료 모두 지우기는 로컬 저장소까지 비우고 
     s.db.settings[0].className = '체험반';
     saved.set('startoday-demo-v1', JSON.stringify(s.db));
     await s.resetClass();
-    assert.equal(s.db.students.length, 0);
+    assert.equal(s.db.students.length, 2);
     assert.equal(s.db.records.length, 0);
     assert.equal(s.db.bank_deposits.length, 0);
     assert.equal(s.db.settings[0].className, '체험반');
     assert.equal(s.db.areas.length, 6);
     const stored = JSON.parse(saved.get('startoday-demo-v1'));
-    assert.equal(stored.students.length, 0);
+    assert.equal(stored.students.length, 2);
     assert.equal(stored.records.length, 0);
     assert.equal(stored.song_requests.length, 0);
     assert.equal(stored.settings[0].className, '체험반');
@@ -78,13 +79,14 @@ test('클라우드 자료 모두 지우기는 서버 함수를 리비전과 함�
   let called = null;
   s.client = {rpc: async (name, body) => { called = {name, body}; return {data: 6}; }};
   const fresh = normalizeDB({...initialDB()});
+  fresh.students = [{id: 's1', no: 1, name: '가상학생'}];
   s.load = async () => { s.db = fresh; s.partial = false; return s.db; };
   await s.resetClass();
   assert.equal(called.name, 'startoday_reset_class');
   assert.equal(called.body.p_class_id, 'class-1');
   assert.equal(called.body.p_revision, 5);
   assert.equal(s.revision, 6);
-  assert.equal(s.db.students.length, 0);
+  assert.equal(s.db.students.length, 1);
   assert.equal(s.db.settings.length, 1);
   assert.equal(s.busy, false);
 });
