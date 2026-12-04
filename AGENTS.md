@@ -6,6 +6,17 @@
 
 검증 명령: `npm test`(단위), `npm run check`(문법), `npm run build`(체험 HTML), 브라우저 회귀는 `node tests/*.browser.mjs`(Playwright/Chromium 경로는 `CHROMIUM_EXECUTABLE_PATH`, 모듈은 `PLAYWRIGHT_MODULE`).
 
+## 디자인 토큰 네 줄 (2026-12-05)
+
+여백·둥글기·버튼 높이·글자 위계는 `css/common.css` 끝 `:root`의 아래 네 묶음이 원본이다. 새 화면·부품은 개별 값을 새로 적지 않고 이 토큰을 쓴다.
+
+- `SPACE`: `--space-1:8px` · `--space-2:16px` · `--space-3:24px` 세 단만 쓴다. 카드·패널 안쪽과 카드 사이 간격은 이 세 값 중 하나로 맞춘다(예: 대시보드 학생 카드 `padding:var(--space-2)`).
+- `RADIUS`: `--radius-card`(카드) · `--radius-action`(버튼·입력, `--control-radius` 10px) · `--radius-pill`(알약). 버튼·입력창에 다른 둥글기를 새로 적지 않는다.
+- `BUTTON`: `--button-height`(=`--control-height` 36px, 640px 이하 38px)가 기본 버튼 높이다. 보조 버튼은 `--button-height-secondary`(38px), 모달 하단 확정 버튼은 `--button-height-modal`(40px)을 쓴다. `.choice-chip`도 같은 `--button-height`를 쓴다.
+- `TYPE`: `--type-metric`(26px, 모바일 22px) · `--type-metric-sm`(20px) · `--type-title`(17px) · `--type-label`(12px) · `--type-body`(15px). 핵심 숫자(별 개수·잔액·완료 수)는 `font-variant-numeric:tabular-nums`와 800 굵기로 키우고, 라벨·설명은 `--type-label`·`--st-text-muted`로 한 단계 작고 연하게 둔다.
+- 아이콘: 버튼·탭·도구의 그림은 OS 이모지가 아니라 `js/components/icons.js`의 1.5px stroke 라인 SVG(`icon('이름')`)다. 로고 별(`LOGO_STAR_PATH`)과 학생 화면의 감성 문구·축하 연출만 이모지를 남긴다.
+- 마이크로 인터랙션: 복사는 `js/shared/liquid-copy.js`(`liquidCopy`), 되돌릴 수 없는 초기화 확정은 `js/shared/hold-confirm.js`(`holdConfirm`), 포인트를 쓰는 확정은 `js/shared/slide-action.js`(`slideAction`), 수량·감도 컨트롤은 `js/shared/elastic-control.js`를 쓴다. 모두 키보드(Space/Enter)와 `prefers-reduced-motion`을 지원하고, 모달에서는 `modal(..., {slide:{...}})`·`modal(..., {hold:{...}})`로 붙인다.
+
 ## UI/CSS 수정 규칙
 
 - UI/CSS 수정 시 320·375·414·768·1024·1280·1440·1920 8개 폭(특히 아이패드 768·1024px)에서 깨짐·가로 스크롤·겹침이 없는지 검증한다.
@@ -37,7 +48,7 @@
 - 모양을 유지하는 예외: `.brand-home`, `.slot-main`, `.seat-card`, `.tool-box`, `.tool-draw-card`, `.tool-roulette`, `.survey-board-chip`, `.student-character-layers`. `tests/control-audit.js`가 같은 목록으로 예외를 판정한다.
 - 모달: `#modal .dialog-head`는 `align-items:center; gap:12px`, 닫기 버튼은 `margin:0; align-self:flex-start; flex-shrink:0`. 모달 안 `input`(체크박스·라디오 제외)·`select`·`textarea`도 `10px`.
 - `css/nebula.css`에 남은 `11px`·`--st-radius-pill` 같은 옛 둥글기는 `common.css` 토큰 규칙이 `!important`로 덮는다. 옛 값을 새 규칙의 근거로 삼지 않는다.
-- 교사 메뉴의 원본은 `js/shared/teacher-navigation.js`의 `TEACHER_MENU = ['대시보드','기록','일정','경제','광장','설정']` 하나다. 같은 메뉴를 3단계로 연다: 1100px 이상은 상단바 학급명 옆 인라인 메뉴(`#header-menu`), 761~1099px은 햄버거(`#navigation-toggle`)와 드로어(`#navigation-drawer`), 760px 이하는 하단 탭 바(`.mobile-tabbar`). 넓은 화면에서 상단 메뉴는 로고·학급명·6개 메뉴·오른쪽 액션 4개가 한 줄에 들어가야 하므로 `tests/desktop-topbar-nav.browser.mjs`로 1100~1920px 한 줄·겹침 없음과 1100/1099/761/760px 경계를 검사한다. `수업도구`는 상단 버튼으로만 열고 메뉴에 넣지 않는다. 2026-12-03에 시안 1 배경을 실제 앱에 넣은 뒤 임시 `디자인` 탭을 메뉴·라우팅·파일에서 다시 지웠으므로(`docs/sky-background-2026-12-03.md`), 모르는 값(`디자인` 등)은 이전처럼 `대시보드`로 떨어진다. 시안 파일(`design-preview.html`·`js/tabs/design-preview.js`·`assets/design-*`)은 되살리지 않는다.
+- 교사 메뉴의 원본은 `js/shared/teacher-navigation.js`의 `TEACHER_MENU` 하나다. 2026-12-05부터 색감 시안 비교용 임시 `디자인` 항목이 끝에 붙어 7개다(`대시보드·기록·일정·경제·광장·설정·디자인`). 비교가 끝나면 `docs/design-theme-tab-2026-12-05.md`의 순서대로 이 항목과 `js/tabs/design-preview.js`를 지우고 6개로 되돌린다. 같은 메뉴를 3단계로 연다: 1100px 이상은 상단바 학급명 옆 인라인 메뉴(`#header-menu`), 761~1099px은 햄버거(`#navigation-toggle`)와 드로어(`#navigation-drawer`), 760px 이하는 하단 탭 바(`.mobile-tabbar`). 넓은 화면에서 상단 메뉴는 로고·학급명·6개 메뉴·오른쪽 액션 4개가 한 줄에 들어가야 하므로 `tests/desktop-topbar-nav.browser.mjs`로 1100~1920px 한 줄·겹침 없음과 1100/1099/761/760px 경계를 검사한다. `수업도구`는 상단 버튼으로만 열고 메뉴에 넣지 않는다. 2026-12-03에 시안 1 배경을 실제 앱에 넣은 뒤 임시 `디자인` 탭을 메뉴·라우팅·파일에서 한 번 지웠고, 2026-12-05에 색감 시안 B 비교용으로 같은 이름의 임시 탭을 다시 넣었다. 그 밖의 모르는 값은 이전처럼 `대시보드`로 떨어진다. 12-03의 시안 파일(`design-preview.html`·`assets/design-*`)은 되살리지 않는다.
 - 검증: `node tests/eight-width-responsive.browser.mjs`가 `tests/control-audit.js`로 8개 폭에서 원형 버튼(정사각·`border-radius:50%`)과 그 밖의 버튼(`10px`)을 검사하고, `tests/compact-controls.test.js`가 기호 버튼의 이름·분류와 일반 문구 오인 방지를 검사한다.
 
 ## 학생 카드 상태 색상
