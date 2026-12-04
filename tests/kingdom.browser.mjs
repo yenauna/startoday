@@ -150,7 +150,7 @@ try {
   assert((await page.locator('.student-kingdom-detail').textContent()).includes('통찰의 현자') === false);
   assert((await page.locator('.student-kingdom-detail').textContent()).includes('길드의 대들보'));
   await page.locator('#modal').getByRole('button', {
-    name: '👁️ 학생 화면으로 보기',
+    name: '학생 화면으로 보기',
     exact: true
   }).click();
   assert.equal(await page.locator('.student-shell .kingdom-badge').count(), 0);

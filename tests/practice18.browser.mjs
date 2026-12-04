@@ -93,7 +93,7 @@ try {
   });
   assert.equal(await page.locator('.student-kingdom-detail details').getAttribute('open'), null);
   await page.locator('#modal').getByRole('button', {
-    name: '👁️ 학생 화면으로 보기',
+    name: '학생 화면으로 보기',
     exact: true
   }).click();
   assert.equal(await page.locator('.student-stars').count(), 0);

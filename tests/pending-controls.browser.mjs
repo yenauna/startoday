@@ -40,7 +40,7 @@ try{
  for(const [name,count]of[['기록','2'],['광장','3']])assert.equal(await page.locator('#header-menu').getByRole('button',{name,exact:true}).locator('.teacher-pending-count').innerText(),count);
  await page.setViewportSize({width:900,height:900});
  await page.locator('#navigation-toggle').click();
- assert.equal(await page.locator('.drawer-tabs button').count(),6);
+ assert.equal(await page.locator('.drawer-tabs button').count(),7);
  for(const [name,count]of[['기록','2'],['광장','3']])assert.equal(await page.locator('.drawer-tabs').getByRole('button',{name,exact:true}).locator('.teacher-pending-count').innerText(),count);
  await page.keyboard.press('Escape');await page.setViewportSize({width:1280,height:900});await page.locator('.dashboard-pending').getByRole('button',{name:'칭찬요청 1',exact:true}).click();
  await page.locator('.teacher-square[data-square-section=praise]').waitFor();await page.locator('.praise-request').getByRole('button',{name:'승인',exact:true}).click();

@@ -98,7 +98,7 @@ try {
   assert.equal(await page.locator('#quick-kingdom').count(), 0);
   await page.locator('article.student').first().locator('.student-head button').click();
   await page.locator('#modal').getByRole('button', {
-    name: '👁️ 학생 화면으로 보기',
+    name: '학생 화면으로 보기',
     exact: true
   }).click();
   await page.getByRole('button', {
