@@ -13,3 +13,14 @@ export const STUDENT_SQUARE_TABS = [
 ];
 // 교사 화면도 같은 다섯 구역을 쓴다. 두 화면의 이름이 어긋나지 않게 같은 목록을 공유한다.
 export const TEACHER_SQUARE_TABS = STUDENT_SQUARE_TABS;
+// 설정에서 '광장 노래 신청'을 끄면 두 화면 모두 이 함수로 구역 목록에서 '노래 신청'을 뺀다.
+// 숨긴 구역의 기록(song_requests)은 그대로 두고, 주소로 그 구역에 들어와도 첫 구역으로 돌려보낸다.
+export function squareTabs(enabled = true) {
+  return enabled === false ? STUDENT_SQUARE_TABS.filter(tab => tab.key !== 'songs') : [...STUDENT_SQUARE_TABS];
+}
+export function firstSquareTab(enabled = true) {
+  return squareTabs(enabled)[0]?.key || 'votes';
+}
+export function isSquareTab(key, enabled = true) {
+  return squareTabs(enabled).some(tab => tab.key === key);
+}

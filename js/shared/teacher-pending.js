@@ -1,7 +1,10 @@
 import {praiseTeacherBoard} from '../praise.js';
 import {songPendingCount} from '../songs.js';
+import {isSongRequestsEnabled} from '../core.js';
 export function teacherPending(database) {
   const board=praiseTeacherBoard(database);
-  const praise=board.pendingPraise,reports=board.openReports,songs=songPendingCount(database);
+  const praise=board.pendingPraise,reports=board.openReports,
+    // '노래 신청'을 끈 학급은 처리 대기 알림에서도 노래 칩을 빼고, 신청 기록은 그대로 둔다.
+    songs=isSongRequestsEnabled(database?.settings?.[0])?songPendingCount(database):0;
   return {praise,reports,songs,records:praise+reports,total:praise+reports+songs};
 }
