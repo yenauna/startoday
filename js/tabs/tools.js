@@ -5,7 +5,7 @@ import { createFormatCards } from '../components/format-cards.js';
 import { formatToolRange } from '../shared/tool-rich.js';
 import { requestPwaInstall } from '../shared/pwa.js';
 import { state, store } from '../shared/state.js';
-import { toolCandidates, parseToolList, shuffledTools, remainingTools, toolClockValue, formatToolTime, clampToolWindow, defaultToolRect, restoreToolRect, resizeToolWindow, makeToolPegs, createToolRaceBalls, stepToolRace } from '../shared/tools-core.js';
+import { toolCandidates, parseToolList, shuffledTools, remainingTools, toolClockValue, formatToolTime, clampToolWindow, defaultToolRect, restoreToolRect, resizeToolWindow, makeToolPegs, createToolRaceBalls, stepToolRace, SOUND_LIGHT_LAMPS, soundLightSignal, soundLightLevel, smoothSoundLevel } from '../shared/tools-core.js';
 import { toolQrMatrix } from '../shared/tools-qr.js';
 // This board never calls Store.commit. Only explicitly saved phrases/custom lists
 // are written to its own local key. Roster names are read fresh from memory.
@@ -15,7 +15,8 @@ const TOOL_TYPES = {
   board: '📝 타이핑 판서',
   speech: '🗣️ 음성 안내',
   random: '🎲 랜덤뽑기',
-  qr: '📱 QR코드'
+  qr: '📱 QR코드',
+  soundLight: '🚦 소리신호등'
 };
 const TOOL_PHRASES = ['자리에 앉아 바른 자세로 준비하세요.', '자리 정리하고 줄 서세요.', '선생님을 보세요. 주목!', '이야기를 멈추고 조용히 해 주세요.', '활동을 마무리하고 제자리로 돌아가세요.'];
 let toolRoot = null,
@@ -259,6 +260,7 @@ function hideToolBoard() {
       w.clock.started = null;
     }
     w.cancelAnimation?.();
+    w.stopMic?.();
   }
   toolRoot?.remove();
   toolOverlay = false;
@@ -353,6 +355,7 @@ function createToolWindow(type) {
   if (type === 'speech') buildToolSpeech(w);
   if (type === 'random') buildToolRandom(w);
   if (type === 'qr') buildToolQr(w);
+  if (type === 'soundLight') buildToolSoundLight(w);
   w.el.style.zIndex = String(++toolZ);
 }
 function bindToolMove(w, head) {
@@ -850,6 +853,185 @@ function buildToolQr(w) {
   };
   input.oninput = draw;
   draw();
+}
+function buildToolSoundLight(w) {
+  w.sound = {
+    mode: 'noise',
+    sensitivity: 5,
+    level: 0,
+    running: false,
+    busy: false,
+    stream: null,
+    ctx: null,
+    analyser: null,
+    data: null,
+    frame: 0
+  };
+  const stage = toolElement('div', 'tool-sound-stage');
+  stage.dataset.soundMode = 'noise';
+  const capsule = toolElement('div', 'tool-sound-capsule');
+  capsule.setAttribute('role', 'img');
+  capsule.setAttribute('aria-label', '소음 버전 · 조용해요');
+  const lamps = SOUND_LIGHT_LAMPS.map(lamp => {
+    const el = toolElement('span', 'tool-sound-lamp');
+    el.dataset.lamp = lamp;
+    capsule.append(el);
+    return el;
+  });
+  const readout = toolElement('p', 'tool-sound-state', '조용해요');
+  readout.dataset.soundState = 'green';
+  readout.setAttribute('aria-live', 'polite');
+  const gauge = toolElement('div', 'tool-sound-gauge');
+  gauge.setAttribute('aria-hidden', 'true');
+  const fill = toolElement('span', 'tool-sound-gauge-fill'),
+    mark = toolElement('span', 'tool-sound-gauge-mark');
+  gauge.append(fill, mark);
+  const controls = toolElement('div', 'tool-sound-controls');
+  const modes = toolElement('div', 'tool-sound-modes');
+  modes.setAttribute('role', 'group');
+  modes.setAttribute('aria-label', '소리신호등 버전');
+  const modeButtons = [['noise', '소음 버전'], ['speak', '발표 버전']].map(([mode, label]) => {
+    const button = toolButton(label, () => setMode(mode), 'choice-chip');
+    button.dataset.soundVersion = mode;
+    modes.append(button);
+    return button;
+  });
+  const sensitivity = document.createElement('input');
+  sensitivity.type = 'range';
+  sensitivity.min = '1';
+  sensitivity.max = '10';
+  sensitivity.step = '1';
+  sensitivity.value = '5';
+  sensitivity.setAttribute('aria-label', '기준 민감도');
+  const sensitivityValue = toolElement('output', 'tool-sound-sensitivity-value', '5');
+  const sensitivityLabel = toolElement('label', 'tool-sound-sensitivity');
+  sensitivityLabel.append(toolElement('span', '', '기준 민감도'), sensitivity, sensitivityValue);
+  const toggle = toolButton('마이크 시작', toolSafe(toggleMic, w), 'primary tool-sound-toggle');
+  toggle.setAttribute('aria-pressed', 'false');
+  controls.append(modes, sensitivityLabel, toggle);
+  const note = toolElement('small', 'tool-sound-note', '마이크는 이 도구를 켜 둔 동안에만 쓰고, 창을 닫거나 다른 화면으로 옮기면 바로 멈춥니다.');
+  stage.append(capsule, readout, gauge, controls, note);
+  w.body.append(stage);
+
+  // 램프·문구·게이지·기준선을 한 번에 다시 칠한다. 값이 그대로일 때는 DOM을 건드리지 않는다.
+  function paint() {
+    const signal = soundLightSignal(w.sound.mode, w.sound.level, w.sound.sensitivity);
+    lamps.forEach((el, index) => el.classList.toggle('is-on', index === signal.index));
+    stage.dataset.soundLamp = signal.lamp;
+    if (readout.textContent !== signal.text) readout.textContent = signal.text;
+    readout.dataset.soundState = signal.lamp;
+    if (!w.sound.running) {
+      fill.style.width = '0%';
+    } else fill.style.width = signal.level + '%';
+    mark.style.left = signal.threshold + '%';
+    capsule.setAttribute('aria-label', `${signal.mode === 'speak' ? '발표' : '소음'} 버전 · ${signal.text}`);
+  }
+  function setMode(mode) {
+    w.sound.mode = mode === 'speak' ? 'speak' : 'noise';
+    modeButtons.forEach(button => {
+      const active = button.dataset.soundVersion === w.sound.mode;
+      button.classList.toggle('active', active);
+      button.setAttribute('aria-pressed', String(active));
+    });
+    stage.dataset.soundMode = w.sound.mode;
+    paint();
+  }
+  sensitivity.oninput = () => {
+    w.sound.sensitivity = Number(sensitivity.value) || 5;
+    sensitivityValue.textContent = String(w.sound.sensitivity);
+    paint();
+  };
+  // 마이크 정지는 창 닫기·탭 이동(bindToolSoundLifecycle의 w.stopMic)·연결 끊김에서 모두 같은 함수를 쓴다.
+  function stopMic(message = '') {
+    if (w.sound.frame) cancelAnimationFrame(w.sound.frame);
+    w.sound.frame = 0;
+    try {
+      w.sound.stream?.getTracks().forEach(track => track.stop());
+    } catch {}
+    try {
+      w.sound.source?.disconnect?.();
+      w.sound.ctx?.close?.();
+    } catch {}
+    w.sound.stream = null;
+    w.sound.ctx = null;
+    w.sound.source = null;
+    w.sound.analyser = null;
+    w.sound.data = null;
+    w.sound.running = false;
+    w.sound.level = 0;
+    toggle.textContent = '마이크 시작';
+    toggle.classList.remove('is-running');
+    toggle.setAttribute('aria-pressed', 'false');
+    paint();
+    if (message) toolNotice(w, message);
+  }
+  async function toggleMic() {
+    if (w.sound.running) {
+      stopMic('마이크를 멈췄어요.');
+      return;
+    }
+    if (w.sound.busy) return;
+    if (!navigator.mediaDevices?.getUserMedia) {
+      toolNotice(w, '이 브라우저에서는 마이크를 쓸 수 없어요. 마이크를 지원하는 브라우저(크롬·엣지 최신 버전)에서 https 주소로 열어 주세요.');
+      return;
+    }
+    const AudioCtor = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtor) {
+      toolNotice(w, '이 브라우저에서는 소리를 분석하지 못해요. 크롬·엣지 최신 버전에서 열어 주세요.');
+      return;
+    }
+    w.sound.busy = true;
+    toggle.disabled = true;
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({audio: {echoCancellation: false, noiseSuppression: false, autoGainControl: false}});
+      if (!w.el.isConnected) {
+        stream.getTracks().forEach(track => track.stop());
+        return;
+      }
+      const ctx = new AudioCtor();
+      if (ctx.state === 'suspended') await ctx.resume().catch(() => {});
+      const source = ctx.createMediaStreamSource(stream),
+        analyser = ctx.createAnalyser();
+      analyser.fftSize = 1024;
+      analyser.smoothingTimeConstant = .6;
+      source.connect(analyser);
+      Object.assign(w.sound, {stream, ctx, source, analyser, data: new Float32Array(analyser.fftSize), running: true, level: 0});
+      stream.getAudioTracks().forEach(track => track.addEventListener('ended', () => {
+        if (w.sound.stream === stream) stopMic('마이크 연결이 끊겨 신호를 멈췄어요.');
+      }));
+      toggle.textContent = '마이크 정지';
+      toggle.classList.add('is-running');
+      toggle.setAttribute('aria-pressed', 'true');
+      toolNotice(w, '마이크가 켜졌어요. 기준 민감도를 우리 반 교실에 맞춰 주세요.');
+      const loop = () => {
+        if (!w.sound.running || !w.sound.analyser) return;
+        w.sound.analyser.getFloatTimeDomainData(w.sound.data);
+        let sum = 0;
+        for (const value of w.sound.data) sum += value * value;
+        w.sound.level = smoothSoundLevel(w.sound.level, soundLightLevel(Math.sqrt(sum / w.sound.data.length)), .3);
+        paint();
+        w.sound.frame = requestAnimationFrame(loop);
+      };
+      w.sound.frame = requestAnimationFrame(loop);
+    } catch (error) {
+      stopMic();
+      toolNotice(w, soundLightMicMessage(error));
+    } finally {
+      w.sound.busy = false;
+      toggle.disabled = false;
+    }
+  }
+  // 창을 닫거나 다른 화면으로 옮길 때 tools.js가 이 함수를 부른다.
+  w.stopMic = () => stopMic();
+  w.cleanup = () => stopMic();
+  setMode('noise');
+}
+function soundLightMicMessage(error) {
+  const name = error?.name || '';
+  if (name === 'NotAllowedError' || name === 'SecurityError') return '마이크 권한을 허용해야 소리신호등을 쓸 수 있어요. 주소창의 마이크 표시에서 허용으로 바꾼 뒤 다시 시작해 주세요.';
+  if (name === 'NotFoundError' || name === 'OverconstrainedError') return '마이크를 찾지 못했어요. 마이크가 연결되어 있는지 확인해 주세요.';
+  if (name === 'NotReadableError' || name === 'AbortError') return '다른 앱이 마이크를 쓰고 있어요. 그 앱을 닫고 다시 시도해 주세요.';
+  return '마이크를 시작하지 못했어요. 브라우저의 마이크 권한을 확인한 뒤 다시 시도해 주세요.';
 }
 function buildToolRandom(w) {
   w.drawn = new Set();

@@ -6,7 +6,7 @@ import {constellationHero} from '../components/constellation.js';
 import {studentSurveyView} from './surveys.js';
 import {studentPraiseView, bindPraiseDraft, praiseStudentMode} from '../components/praise-view.js';
 import {studentSongView} from '../components/song-view.js';
-import {STUDENT_MAIN_TABS, STUDENT_SQUARE_TABS} from '../shared/student-tabs.js';
+import {STUDENT_MAIN_TABS, squareTabs, firstSquareTab, isSquareTab} from '../shared/student-tabs.js';
 import { studentEconomyView, economyMessage } from './economy.js';
 import { kingdomCards } from '../components/kingdom.js';
 import { render } from '../app.js';
@@ -109,6 +109,8 @@ export function studentSnapshot(source, student, date = C.today()) {
     meeting: C.meetingSnapshot(source,student.id),
     square: C.praiseStudentBoard(source, student.id, date),
     songs: C.songStudentBoard(source, student.id, date),
+    // 광장 '노래 신청' 사용 여부. 선생님이 설정에서 끄면 학생 화면에서도 구역을 숨긴다.
+    songRequestsEnabled: C.isSongRequestsEnabled(source.settings[0]),
     economy: C.studentEconomySnapshot(source, student.id),
     avatar: C.avatarSnapshot(student),
     schoolName: source.settings[0]?.schoolName || '',
@@ -399,7 +401,10 @@ export function renderStudentShell() {
   return `<div class="student-shell">${state.impersonatingStudentId ? `<aside class="student-preview-banner">👁️ 선생님 대리 접속 모드${btn('교사 화면으로 돌아가기', leaveStudentView)}</aside>` : ''}<div class="student-home-topbar"><header class="student-header"><strong class="student-site-name"><img class="student-brand-logo" src="assets/logo-icon.jpg" alt="" width="30" height="30">오늘의 별</strong><small class="student-header-class">${esc(data.schoolName || recentStudentSchool().name || '')} ${esc(data.className)}</small><div class="student-header-actions">${studentNotificationBell(data)}${state.impersonatingStudentId ? '' : btn('로그아웃', leaveStudentView, 'student-logout')}</div></header>${economyNavigation}</div>${studentSection === 'square' ? studentSquareView(data,student) : studentSection === 'avatar' ? studentAvatarView(data) : studentSection === 'economy' ? `<main class="student-economy">${economyContent()}</main>` : `<main class="student-dashboard student-home-village">${profileCard}<section class="student-card student-timetable-card"><h2 class="student-card-title">${icon('calendar')}<span>오늘의 일정</span></h2><div class="student-today-events">${studentTodayEvents(data)}</div>${studentDaySchedule(data)}</section><section class="student-card student-tasks-card"><h2 class="student-card-title">${icon('assignments')}<span>오늘의 과제 &amp; 루틴</span></h2><h3 class="student-section-heading">오늘의 과제</h3>${taskList(data.tasks.filter(task => !task.isQuest))}<h3 class="student-section-heading">매일 루틴</h3>${taskList(data.routines, true)}${studentUpcomingAssignments(data)}${(data.checkingAssignments || []).map(a => btn('🔍 내가 확인할 친구 과제: ' + esc(a.title), () => openCheckerChecklist(a.id), 'peer-checker-card')).join('')}</section><section class="student-card student-calendar-card"><h2 class="student-card-title">${icon('calendar')}<span>과제·일정 달력</span></h2>${studentCalendarView(data, student.id)}</section><section class="student-card student-long-assignments"><h2 class="student-card-title">${icon('book')}<span>장기과제</span></h2>${studentLongAssignments(data.tasks.filter(task => task.isQuest))}</section><section class="student-card student-praise-card"><h2 class="student-card-title">${icon('medal')}<span>선생님의 칭찬 편지함</span></h2>${(data.praise || []).filter(r => r.kind === '칭찬').map(r => `<article class="student-praise"><small>${esc(C.formatDate(r.date))}${r.period ? ' ' + esc(r.period) : ''}</small><div class="record-content-line">${C.recordAreas(r).map(area => `<span class="badge">${esc(area)}</span>`).join('')}<span class="body">${esc(r.text)}</span></div></article>`).join('') || '<p class="student-empty">선생님의 따뜻한 칭찬이 여기에 차곡차곡 쌓여요! 오늘도 힘내요 ⭐</p>'}</section></main>`}</div>`;
 }
 function studentSquareView(data, student) {
-  const nav = `<nav class="economy-subtabs square-subtabs" aria-label="광장 구역">${STUDENT_SQUARE_TABS.map(({key,label})=>btn(label,()=>{studentSquareTab=key;render();},studentSquareTab===key?'active':'',`aria-pressed="${studentSquareTab===key}" data-square-tab="${key}"`)).join('')}</nav>`;
+  // 설정을 끈 학급은 '노래 신청' 구역을 숨기고, 그 구역에 남아 있던 경우 첫 구역으로 돌려보낸다.
+  const songRequestsOn = data?.songRequestsEnabled !== undefined ? data.songRequestsEnabled !== false : C.isSongRequestsEnabled(store.db?.settings?.[0]);
+  if (!isSquareTab(studentSquareTab, songRequestsOn)) studentSquareTab = firstSquareTab(songRequestsOn);
+  const nav = `<nav class="economy-subtabs square-subtabs" aria-label="광장 구역">${squareTabs(songRequestsOn).map(({key,label})=>btn(label,()=>{studentSquareTab=key;render();},studentSquareTab===key?'active':'',`aria-pressed="${studentSquareTab===key}" data-square-tab="${key}"`)).join('')}</nav>`;
   const scope = store.mode + ':' + store.classId;
   const body = studentSquareTab === 'minutes' ? meetingView(data.meeting, studentMeetingAct, render, scope + ':minutes', 'minutes') : studentSquareTab === 'songs' ? studentSongView(data.songs, student, studentSongAct, render) : studentSquareTab === 'survey' ? `<div class="row">${btn('설문 새로고침',()=>studentEconomyAct('refresh'))}</div>${studentSurveyView(data.survey, student.id, submitStudentSurvey)}` : studentSquareTab === 'praise' ? studentPraiseView(data.square, student, studentPraiseAct, render) : meetingView(data.meeting, studentMeetingAct, render, scope + ':votes', 'votes');
   setTimeout(bindPraiseDraft, 0);
