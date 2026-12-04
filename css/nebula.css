@@ -1326,3 +1326,52 @@ body > .tools-board .tools-window-grip { color: #8FA3BD; }
  #app .lockscreen .classroom-student:not(.unfinished):not(.excluded) .score::before,
  #app .student-shell .student-profile-header.is-all-complete .student-profile-star::after{animation:none;opacity:1;transform:none}
 }
+
+/* 2026-12-05 임시 '디자인' 탭 — 시안 B '웜 아이보리 & 세이지 민트'.
+   기본값은 지금의 맑은 하늘(sky)이며 html에 data-design="sage"가 붙었을 때만 이 토큰으로 바뀐다.
+   유리 불투명도는 기본값과 같은 0.44~0.54 범위(같은 알파 7A/3D/6B)를 그대로 쓴다. */
+@media screen {
+  html[data-design="sage"] {
+    --nebula-page: #FAF8F3;
+    --nebula-ink: #182B49;
+    --nebula-muted: #566A60;
+    --nebula-edge: rgba(255, 253, 247, .90);
+    --nebula-mint: #DCE8DF;
+    --nebula-mint-ink: #2F5548;
+    --nebula-gold: #F6C344;
+    --nebula-gold-ink: #5C4A18;
+    --nebula-hero: #182B49;
+    --nebula-hero-ink: #F8F5EC;
+    --nebula-hero-muted: #C9D6CE;
+    --nebula-hero-light: radial-gradient(ellipse at 92% 10%, #4E7261, transparent 72%);
+    --nebula-reading-glass: linear-gradient(145deg, #FFFDF8F0, #F5F0E4D9);
+    --nebula-table-head: #F3EFE4;
+    --nebula-table-line: rgba(120, 132, 112, .32);
+    --nebula-readable: rgba(253, 251, 246, .76);
+    --nebula-clear-glass: rgba(255, 253, 247, .58);
+    --nebula-clear-edge: rgba(255, 253, 247, .88);
+    --nebula-glass: linear-gradient(135deg, #FFFDF87A 0%, #FFFDF83D 55%, #FFFDF86B 100%);
+    --nebula-sheen: linear-gradient(135deg, #FFFDF870 0%, transparent 28%, #FFFDF866 47%, transparent 66%);
+    --student-complete-glass: var(--nebula-glass);
+    /* 미완료는 맑은 테라 로즈 유리. 기본 핑크와 같은 불투명도 대를 지킨다. */
+    --student-pending-glass: linear-gradient(150deg, rgba(214, 150, 138, .52) 0%, rgba(188, 116, 106, .40) 58%, rgba(176, 104, 96, .48) 100%);
+    --student-pending-edge: rgba(255, 253, 247, .90);
+    --st-selected-bg: rgba(78, 114, 97, .16);
+    --st-selected-text: #2F5548;
+  }
+  /* 웜 아이보리 바탕 위에 세이지·아이보리 빛무리만 얹는다. 분홍·보라 덩어리는 넣지 않는다. */
+  html[data-design="sage"] .sky-light {
+    background-color: #FAF8F3;
+    background-image:
+      radial-gradient(ellipse 68% 58% at 6% 0%, #DCE8DFD9 0%, #DCE8DF00 72%),
+      radial-gradient(ellipse 64% 56% at 96% 8%, #F1EBDCE6 0%, #F1EBDC00 72%),
+      radial-gradient(ellipse 80% 65% at 50% 48%, #FFFDF7D9 0%, #FFFDF700 76%),
+      radial-gradient(ellipse 62% 54% at 12% 100%, #E4EDE3C7 0%, #E4EDE300 72%),
+      radial-gradient(ellipse 60% 52% at 92% 96%, #F4EDDECC 0%, #F4EDDE00 72%),
+      linear-gradient(176deg, #F6F2E8 0%, #FBF9F4 52%, #F7F3EA 100%);
+  }
+  html[data-design="sage"] .liquid-copy-done { color: #2F5548; }
+  html[data-design="sage"] .slide-action-track::before { background: linear-gradient(90deg, rgba(200, 224, 208, .7), rgba(160, 196, 174, .85)); }
+  html[data-design="sage"] .slide-action-hint { color: #2F5548; }
+  html[data-design="sage"] .slide-action-thumb { color: #2F5548; }
+}
