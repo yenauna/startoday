@@ -36,7 +36,7 @@ for (const type of ['input', 'change']) document.addEventListener(type, e => {
 });
 export const select = (label, key, values, value = '') => `<label>${label}<select name="${key}">${opts(values, value)}</select></label>`;
 export const textarea = (label, key, value = '') => `<label>${label}<textarea name="${key}">${esc(value)}</textarea></label>`;
-export const checkbox = (label, key, value = false) => `<label class="inline"><input type="checkbox" name="${key}" ${value ? 'checked' : ''}>${label}</label>`;
+export const checkbox = (label, key, value = false, cls = '') => `<label class="inline${cls ? ' ' + cls : ''}"><input type="checkbox" name="${key}" ${value ? 'checked' : ''}>${label}</label>`;
 export const multiple = (list, key, values = [], cls = '') => `<div class="choice-chips${cls ? ' ' + cls : ''}"${cls ? ` style="--chip-count:${Math.min(list.length, 6)}"` : ''}>${list.map(([id, label]) => `<label class="choice-chip"><input type="checkbox" name="${key}" value="${esc(id)}" ${values.includes(id) ? 'checked' : ''}><span title="${esc(label)}">${esc(label)}</span></label>`).join('')}</div>`;
 export function toast(message) {
   $('#toast').textContent = message;

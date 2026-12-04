@@ -1,0 +1,52 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import * as C from '../js/core.js';
+import {squareTabs, firstSquareTab, isSquareTab, STUDENT_SQUARE_TABS} from '../js/shared/student-tabs.js';
+import {teacherPending} from '../js/shared/teacher-pending.js';
+import {teacherRoute} from '../js/shared/teacher-navigation.js';
+function fixture() {
+  const d = C.initialDB();
+  d.students = [1, 2].map(no => ({
+    id: 's' + no,
+    no,
+    name: '학생' + no
+  }));
+  return d;
+}
+test('학급 설정 기본값은 광장 노래 신청을 켠 상태이고, 값이 없으면 켠 것으로 본다', () => {
+  assert.equal(C.initialDB().settings[0].songRequestsEnabled, true);
+  assert.equal(C.isSongRequestsEnabled(undefined), true);
+  assert.equal(C.isSongRequestsEnabled({}), true);
+  assert.equal(C.isSongRequestsEnabled({songRequestsEnabled: true}), true);
+  assert.equal(C.isSongRequestsEnabled({songRequestsEnabled: false}), false);
+});
+test('노래 신청을 끄면 광장 구역 목록에서만 빠지고 순서와 나머지 구역은 그대로다', () => {
+  assert.deepEqual(squareTabs(true).map(tab => tab.key), STUDENT_SQUARE_TABS.map(tab => tab.key));
+  assert.deepEqual(squareTabs(false).map(tab => tab.key), ['votes', 'minutes', 'praise', 'survey']);
+  assert.deepEqual(squareTabs(false).map(tab => tab.label), ['투표', '회의록', '칭찬·신고', '설문']);
+  assert.equal(firstSquareTab(false), 'votes');
+  assert.equal(isSquareTab('songs', false), false);
+  assert.equal(isSquareTab('songs', true), true);
+  assert.equal(isSquareTab('설문', false), false);
+});
+test('노래 신청을 끄면 처리 대기에서 노래 칩이 빠지고 신청 기록은 남는다', () => {
+  const d = fixture();
+  d.song_requests = [{id: 'song', studentId: 's1', status: 'pending', date: C.today(), title: '밤편지', artist: '아이유', createdAt: C.now()}];
+  assert.equal(teacherPending(d).songs, 1);
+  d.settings[0].songRequestsEnabled = false;
+  const pending = teacherPending(d);
+  assert.equal(pending.songs, 0);
+  assert.equal(pending.total, pending.records);
+  assert.equal(d.song_requests.length, 1);
+  assert.equal(C.songPendingCount(d), 1, '신청 기록 자체는 삭제하지 않는다');
+  assert.equal(C.songTeacherBoard(d).pending, 1);
+});
+test("'광장/노래 신청' 경로는 끈 학급에서 광장 첫 구역으로 떨어진다", () => {
+  assert.equal(teacherRoute('광장/노래 신청').squareSection, 'songs');
+  assert.equal(teacherRoute('광장/노래 신청').hash, '광장/노래 신청');
+  const off = teacherRoute('광장/노래 신청', {songRequestsEnabled: false});
+  assert.equal(off.tab, '광장');
+  assert.equal(off.squareSection, '');
+  assert.equal(off.hash, '광장');
+  assert.equal(teacherRoute('광장/설문', {songRequestsEnabled: false}).squareSection, 'survey');
+});

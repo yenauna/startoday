@@ -867,6 +867,45 @@ button.subject-color.subject-stripe:focus-visible { outline:2px solid var(--subj
 .tool-wheel-card { display:flex; flex-direction:column; align-items:center; gap:18px; max-width:100%; padding:24px; border-radius:18px; background:#fff8df; color:#564015; text-align:center; box-shadow:var(--st-shadow-3); }
 .tool-wheel-card strong { font-size:26px; overflow-wrap:anywhere; }
 
+/* 소리신호등: 맑은 유리 캡슐 안의 세 램프. 꺼진 램프는 은은한 반투명 유리,
+   켜진 램프만 저채도 세이지 민트 · 소프트 앰버 · 로즈 코랄 빛과 부드러운 외곽 글로우로 점등한다. */
+.tool-sound-stage { container-type:inline-size; display:flex; flex:1 1 auto; flex-direction:column; flex-wrap:nowrap; justify-content:center; gap:clamp(8px,2.2cqw,14px); box-sizing:border-box; width:100%; max-width:720px; min-height:0; margin-inline:auto; padding:clamp(10px,2.6cqw,18px); border:1px solid rgba(255,255,255,.88); border-radius:20px; background:var(--nebula-glass); -webkit-backdrop-filter:blur(18px) saturate(150%); backdrop-filter:blur(18px) saturate(150%); box-shadow:inset 0 1.5px 1px rgba(255,255,255,.92),0 12px 30px rgba(38,61,96,.10); }
+.tool-sound-capsule { display:flex; align-items:center; justify-content:center; width:fit-content; max-width:100%; margin-inline:auto; box-sizing:border-box; gap:clamp(8px,3cqw,26px); padding:clamp(8px,2.4cqw,18px); border:1px solid rgba(255,255,255,.9); border-radius:999px; background:linear-gradient(140deg,rgba(255,255,255,.54),rgba(255,255,255,.34) 60%,rgba(255,255,255,.48)); box-shadow:inset 0 2px 3px rgba(255,255,255,.9),inset 0 -3px 8px rgba(38,61,96,.05); }
+.tool-sound-lamp { flex:0 0 auto; width:clamp(30px,14cqw,150px); aspect-ratio:1; border:1px solid rgba(214,227,243,.85); border-radius:50%; background:radial-gradient(circle at 34% 28%,rgba(255,255,255,.95),rgba(238,245,253,.62) 46%,rgba(198,216,238,.42) 100%); box-shadow:inset 0 2px 4px rgba(255,255,255,.95),inset 0 -4px 10px rgba(38,61,96,.08); transition:background .35s ease,box-shadow .35s ease,transform .35s ease; }
+.tool-sound-lamp.is-on { transform:scale(1.04); }
+.tool-sound-lamp.is-on[data-lamp=green] { background:radial-gradient(circle at 34% 26%,#FFFFFF 0%,#DCEDE2 44%,#A9C9B6 100%); box-shadow:0 0 0 1px rgba(255,255,255,.9),0 0 22px 6px rgba(150,192,168,.42),inset 0 2px 4px rgba(255,255,255,.95); }
+.tool-sound-lamp.is-on[data-lamp=yellow] { background:radial-gradient(circle at 34% 26%,#FFFFFF 0%,#F7EBCD 44%,#E7CE96 100%); box-shadow:0 0 0 1px rgba(255,255,255,.9),0 0 22px 6px rgba(230,200,140,.42),inset 0 2px 4px rgba(255,255,255,.95); }
+.tool-sound-lamp.is-on[data-lamp=red] { background:radial-gradient(circle at 34% 26%,#FFFFFF 0%,#F6DEDC 44%,#DE9F9D 100%); box-shadow:0 0 0 1px rgba(255,255,255,.9),0 0 22px 6px rgba(221,152,150,.42),inset 0 2px 4px rgba(255,255,255,.95); }
+.tool-sound-state { margin:0; text-align:center; font-size:clamp(16px,5cqw,34px); font-weight:700; letter-spacing:-.01em; color:#2C4A42; word-break:keep-all; }
+.tool-sound-state[data-sound-state=yellow] { color:#6E5A2E; }
+.tool-sound-state[data-sound-state=red] { color:#7C4141; }
+.tool-sound-gauge { position:relative; height:8px; border-radius:999px; background:linear-gradient(90deg,rgba(169,201,182,.26),rgba(231,206,150,.26),rgba(222,159,157,.26)); }
+.tool-sound-gauge-fill { position:absolute; left:0; top:0; height:100%; width:0; border-radius:999px; background:linear-gradient(90deg,#BBD7C6,#EFD9A8,#E7B2AF); box-shadow:0 0 10px rgba(120,150,140,.25); transition:width .12s linear; }
+.tool-sound-gauge-mark { position:absolute; top:-4px; left:45%; width:2px; height:16px; border-radius:2px; background:rgba(28,43,66,.34); }
+.tool-sound-controls { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
+.tool-sound-modes { order:1; display:flex; flex-wrap:wrap; gap:6px; }
+.tool-sound-toggle { order:2; }
+.tool-sound-modes .choice-chip, .tool-sound-toggle { flex:0 0 auto; }
+.tool-sound-modes .choice-chip.active { background:var(--st-selected-bg); color:var(--st-selected-text); border-color:transparent; box-shadow:var(--st-surface-light),0 0 0 2px var(--st-selected-ring); }
+.tool-sound-sensitivity { order:3; display:flex; flex:1 0 100%; align-items:center; gap:8px; min-width:0; font-size:12px; color:#4B5D73; }
+.tool-sound-sensitivity input[type=range] { flex:1 1 90px; min-width:60px; height:16px; margin:0; padding:0; border:0; background:transparent; -webkit-appearance:none; appearance:none; }
+.tool-sound-sensitivity input[type=range]::-webkit-slider-runnable-track { height:6px; border-radius:999px; background:linear-gradient(90deg,rgba(169,201,182,.55),rgba(231,206,150,.55),rgba(222,159,157,.5)); }
+.tool-sound-sensitivity input[type=range]::-webkit-slider-thumb { -webkit-appearance:none; width:16px; height:16px; margin-top:-5px; border-radius:50%; border:1px solid rgba(143,179,160,.8); background:#fff; box-shadow:0 1px 3px rgba(38,61,96,.18); }
+.tool-sound-sensitivity input[type=range]::-moz-range-track { height:6px; border-radius:999px; background:linear-gradient(90deg,rgba(169,201,182,.55),rgba(231,206,150,.55),rgba(222,159,157,.5)); }
+.tool-sound-sensitivity input[type=range]::-moz-range-thumb { width:16px; height:16px; border:1px solid rgba(143,179,160,.8); border-radius:50%; background:#fff; }
+.tool-sound-sensitivity input[type=range]:focus-visible { outline:2px solid var(--st-blue-text); outline-offset:3px; border-radius:999px; }
+.tool-sound-sensitivity-value { min-width:14px; font-variant-numeric:tabular-nums; font-weight:700; color:#2C4A42; text-align:right; }
+.tool-sound-toggle.is-running { background:var(--st-selected-bg); color:var(--st-selected-text); border-color:var(--st-selected-border); }
+.tool-sound-note { display:block; font-size:11px; line-height:1.45; color:var(--st-text-muted); word-break:keep-all; }
+.tools-widget[data-tool-type=soundLight] .tools-window-body { align-items:stretch; }
+@container (max-width:300px) { .tool-sound-note { display:none; } }
+.tools-maximized[data-tool-type=soundLight] .tool-sound-stage { max-width:1040px; }
+.tools-maximized[data-tool-type=soundLight] .tool-sound-lamp { width:clamp(70px,17cqw,220px); }
+.tools-maximized[data-tool-type=soundLight] .tool-sound-state { font-size:clamp(24px,4.4cqw,52px); }
+/* 기본 정보 패널의 label은 '이름 | 입력' 두 칸 그리드라, 체크박스 한 줄은 가로 정렬로 되돌린다. */
+#app [data-settings-category="기본 정보"] label.settings-inline-check { display:inline-flex; grid-template-columns:none; align-items:center; gap:8px; margin:10px 0 0; font-size:14px; }
+#app [data-settings-category="기본 정보"] label.settings-inline-check input[type=checkbox] { width:18px; height:18px; min-height:18px; padding:0; margin:0; flex:0 0 18px; }
+
 /* Align the badge text and first body line by their actual flex baselines. */
 .record-content-line { display:flex; align-items:baseline; gap:6px; flex-wrap:wrap; white-space:normal; }
 .record-content-line .badge { flex:0 0 auto; margin:0; padding:1px 7px; line-height:1.4; vertical-align:baseline; }

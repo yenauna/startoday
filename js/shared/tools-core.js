@@ -192,6 +192,50 @@ export function restoreToolRect(saved, index, width, height) {
   const valid = saved && ['left', 'top', 'width', 'height'].every(key => Number.isFinite(saved[key])) && saved.width > 0 && saved.height > 0;
   return clampToolWindow(valid ? saved : defaultToolRect(index, width, height), width, height);
 }
+// 소리신호등: 마이크 파형의 RMS를 0~100 음량으로 옮기고, 모드·민감도에 따라 램프 단계를 정한다.
+// 램프 순서는 캡슐 안의 왼쪽부터 초록(0) · 노랑(1) · 빨강(2)이다.
+export const SOUND_LIGHT_MODES = Object.freeze(['noise', 'speak']);
+export const SOUND_LIGHT_LAMPS = Object.freeze(['green', 'yellow', 'red']);
+// 소음 버전은 조용할 때 초록, 기준을 넘으면 노랑, 크게 넘으면 빨강.
+// 발표 버전은 기준 이상으로 들리면 초록, 중간이면 노랑, 작으면 빨강.
+export const SOUND_LIGHT_TEXTS = Object.freeze({
+  noise: ['조용해요', '조금 커요', '목소리를 낮춰 주세요'],
+  speak: ['잘 들려요!', '조금 더 크게!', '목소리가 작아요']
+});
+// -65dBFS를 0, -20dBFS를 100으로 두어 교실 마이크의 작은 소리부터 큰 소리까지 고르게 편다.
+export function soundLightLevel(rms) {
+  const value = Number(rms);
+  if (!Number.isFinite(value) || value <= 0) return 0;
+  const db = 20 * Math.log10(Math.min(1, value) + 1e-6);
+  return Math.max(0, Math.min(100, Math.round((db + 65) / 45 * 100)));
+}
+// 민감도 1(둔함) → 기준 65, 5 → 45, 10(예민함) → 20.
+export function soundLightThreshold(sensitivity = 5) {
+  const value = Number(sensitivity),
+    step = Number.isFinite(value) ? Math.max(1, Math.min(10, Math.round(value))) : 5;
+  return 70 - step * 5;
+}
+export function soundLightSignal(mode, level, sensitivity = 5) {
+  const kind = mode === 'speak' ? 'speak' : 'noise',
+    measure = Math.max(0, Math.min(100, Math.round(Number(level) || 0))),
+    threshold = soundLightThreshold(sensitivity),
+    index = kind === 'speak'
+      ? (measure >= threshold ? 0 : measure >= threshold - 22 ? 1 : 2)
+      : (measure < threshold ? 0 : measure < threshold + 22 ? 1 : 2);
+  return {
+    mode: kind,
+    level: measure,
+    threshold,
+    index,
+    lamp: SOUND_LIGHT_LAMPS[index],
+    text: SOUND_LIGHT_TEXTS[kind][index]
+  };
+}
+// 표본 사이의 음량이 튀지 않게 천천히 따라가게 한다(새 값 25%).
+export function smoothSoundLevel(previous, next, weight = .25) {
+  const before = Number.isFinite(Number(previous)) ? Number(previous) : 0;
+  return before + (Number(next) - before) * weight;
+}
 export function preferredKoreanVoice(voices = []) {
   return voices.filter(v => /^ko(?:[-_]|$)/i.test(v.lang || '')).map((v, i) => ({
     v,

@@ -254,6 +254,7 @@ export function initialDB() {
     academicYear: 2026,
     allowRefund: true,
     studentPraisePeriod: 'all',
+    songRequestsEnabled: true,
     pointPeriod: 'all',
     schoolName: '',
     timetableDisplay: {
@@ -278,6 +279,11 @@ export function initialDB() {
     sortOrder: i
   }));
   return db;
+}
+// '광장 노래 신청' 사용 여부. 이 값을 저장하기 전(undefined)에는 켜진 것으로 보고,
+// 끈 학급(false)에서만 학생·교사 화면에서 노래 신청 구역을 숨긴다. 신청 기록 자체는 지우지 않는다.
+export function isSongRequestsEnabled(settings) {
+  return settings?.songRequestsEnabled !== false;
 }
 export const targeted = (a, s) => a.target === 'all' || a.target?.studentIds?.includes(s);
 export function occurs(a, d) {

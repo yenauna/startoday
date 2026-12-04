@@ -24,7 +24,7 @@ if (window.top !== window.self) {
   location.replace('about:blank');
 }
 function applyTeacherRoute(value){
-  const route=teacherRoute(value);
+  const route=teacherRoute(value,{songRequestsEnabled:db()?.settings?.[0]?.songRequestsEnabled!==false});
   Object.assign(state,{tab:route.tab,recordsSection:route.recordsSection,scheduleSection:route.scheduleSection,toolsSection:route.toolsSection,scheduleManage:route.scheduleManage});
   if(route.squareSection)state.squareSection=route.squareSection;
   return route;
