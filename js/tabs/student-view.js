@@ -376,7 +376,7 @@ export function renderStudentShell() {
     studentEconomyCategory = '전체';
     avatarTab = 'closet';avatarCategory = '머리';
   }
-  const economyNavigation = `<nav class="economy-subtabs" aria-label="학생 화면">${STUDENT_MAIN_TABS.map(({key,label})=>btn(label,()=>{studentSection=key;render();if(key==='economy')studentFinanceAct('refresh').catch(error=>toast(economyMessage(error)));},studentSection===key||key==='home'&&studentSection==='avatar'?'active':'',`aria-pressed="${studentSection===key}"`)).join('')}</nav>`;
+  const economyNavigation = `<nav class="economy-subtabs" aria-label="학생 화면">${STUDENT_MAIN_TABS.map(({key,label,icon:tabIcon})=>btn(icon(tabIcon)+`<span>${label}</span>`,()=>{studentSection=key;render();if(key==='economy')studentFinanceAct('refresh').catch(error=>toast(economyMessage(error)));},studentSection===key||key==='home'&&studentSection==='avatar'?'active':'',`aria-pressed="${studentSection===key}"`)).join('')}</nav>`;
   const economyContent = () => studentEconomyView(data.economy, studentEconomyTab, studentEconomyCategory, tab => {
     studentEconomyTab = tab;
     render();
@@ -390,7 +390,7 @@ export function renderStudentShell() {
   const profileAreas = Object.fromEntries(C.areaScoreEntries(data.score.areas || {}));
   const progress=C.studentTodayProgress(data);
   const profileHeading=`<div class="student-profile-info"><small class="student-profile-class">${esc(data.className)}</small><div class="student-profile-topline"><h1 class="student-profile-name">${esc(student.no)}번 ${esc(student.name)}</h1><div class="student-profile-score" aria-label="누적 별 ${esc(data.score.total)}개"><span class="student-profile-star" aria-hidden="true">${C.scoreStar()}</span><strong>${esc(data.score.total)}</strong></div></div><div class="student-profile-nickname"><span>${esc(data.student.nickname || '별명 설정')}</span>${btn('✎',studentNicknameDialog,'student-nickname-open student-profile-edit','aria-label="별명 설정" title="별명 설정"')}</div></div>`;
-  const profileCard = `<section class="student-card student-growth student-profile-card" aria-label="내 프로필"><div class="student-profile-main">${constellationHero('오늘 내 별자리',progress.done,progress.total,'개',{content:profileHeading,className:'student-profile-header'})}<div class="student-avatar-stage student-profile-art">${studentAvatarScene(data)}</div><div class="student-profile-controls">${titleButton()}${btn('👕',()=>{studentSection='avatar';render();},'student-wardrobe-open','aria-label="아바타 옷장"')}</div><div class="student-profile-areas" aria-label="영역별 별 개수">${C.KINGDOM_DOMAINS.map(domain => {
+  const profileCard = `<section class="student-card student-growth student-profile-card" aria-label="내 프로필"><div class="student-profile-main">${constellationHero('오늘 내 별자리',progress.done,progress.total,'개',{content:profileHeading,className:'student-profile-header'})}<div class="student-avatar-stage student-profile-art">${studentAvatarScene(data)}</div><div class="student-profile-controls">${titleButton()}${btn(icon('shirt'),()=>{studentSection='avatar';render();},'student-wardrobe-open','aria-label="아바타 옷장" title="아바타 옷장"')}</div><div class="student-profile-areas" aria-label="영역별 별 개수">${C.KINGDOM_DOMAINS.map(domain => {
     const label = data.titleConfig?.labels?.[domain.id] || domain.label;
     return `<div><span>${esc(label)}</span><strong>${esc(profileAreas[label] || 0)}</strong></div>`;
   }).join('')}</div></div></section>`;

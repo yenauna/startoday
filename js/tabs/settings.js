@@ -267,7 +267,7 @@ export function clearAllDialog() {
     closeModal();
     render();
     toast('학급 자료를 모두 지웠습니다. 학생 명단과 학급 설정은 그대로입니다.');
-  }, '자료 모두 지우기');
+  }, '자료 모두 지우기', '', {hold: {label: '길게 눌러 지우기', done: '지우는 중…'}});
 }
 export function rollover() {
   modal('다음 학년으로 이어 가기', `${input('새 학년도', 'year', Number(settings().academicYear) + 1, 'number', 'required min="2020" max="2100"')}<p class="muted">현재 학생은 나간 학생으로 보관하고, 명단을 새로운 ID로 복제합니다. 현재 과제·루틴은 중단합니다. 지난 기록과 과제 상태는 보존합니다.</p>${students().map(s => `<div class="row" style="margin-bottom:8px"><span style="min-width:100px">${esc(s.name)}</span><input aria-label="${esc(s.name)} 새 번호" name="no-${s.id}" type="number" min="1" value="${s.no}" required style="width:90px"></div>`).join('')}`, async f => {
