@@ -905,6 +905,7 @@ button.subject-color.subject-stripe:focus-visible { outline:2px solid var(--subj
 /* 기본 정보 패널의 label은 '이름 | 입력' 두 칸 그리드라, 체크박스 한 줄은 가로 정렬로 되돌린다. */
 #app [data-settings-category="기본 정보"] label.settings-inline-check { display:inline-flex; grid-template-columns:none; align-items:center; gap:8px; margin:10px 0 0; font-size:14px; }
 #app [data-settings-category="기본 정보"] label.settings-inline-check input[type=checkbox] { width:18px; height:18px; min-height:18px; padding:0; margin:0; flex:0 0 18px; }
+#app [data-settings-category="기본 정보"] .settings-hint { margin:6px 0 0; line-height:1.6; word-break:keep-all; }
 
 /* Align the badge text and first body line by their actual flex baselines. */
 .record-content-line { display:flex; align-items:baseline; gap:6px; flex-wrap:wrap; white-space:normal; }
