@@ -30,5 +30,25 @@ const paths={
  tools:'<path d="M14 4a6 6 0 0 0-7 7l-4 4a3 3 0 0 0 6 6l4-4a6 6 0 0 0 7-7l-4 4-4-4 4-4Z"/>',
  seats:'<path d="M7 13V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v8M5 13h14v5H5zm2 5v3m10-3v3"/>',
  settings:'<path d="M12 3h2l1 3 3 1 3-1 1 3-2 2v3l2 2-1 3-3-1-3 1-1 3h-4l-1-3-3-1-3 1-1-3 2-2v-3L2 9l1-3 3 1 3-1 1-3Z"/><circle cx="12" cy="12" r="3"/>',
-close:'<path d="m6 6 12 12M18 6 6 18"/>',edit:'<path d="m16 3 5 5-12 12-6 1 1-6Z M13 6l5 5"/>',export:'<path d="M12 15V3m-4 4 4-4 4 4M4 13v7h16v-7"/>',menu:'<path d="M4 6h16M4 12h16M4 18h16"/>',sort:'<path d="M8 3v18m-4-4 4 4 4-4M16 21V3m-4 4 4-4 4 4"/>',calendar:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 11h18"/>'};
-export function icon(name){if(name==='gold-star')return `<svg class="ui-icon gold-star-icon" width="22" height="22" viewBox="0 0 100 100" aria-hidden="true" focusable="false"><path d="${LOGO_STAR_PATH}" fill="#F6C344"/></svg>`;return `<svg class="ui-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${paths[name]||paths.close}</svg>`;}
+palette:'<path d="M12 3a9 9 0 1 0 0 18c1.6 0 2.4-1.1 2.4-2.2 0-1.4-1.2-1.8-1.2-2.9 0-1 .8-1.7 1.9-1.7H18a3 3 0 0 0 3-3c0-4.4-4-8.2-9-8.2Z"/><circle cx="8" cy="9.5" r=".9"/><circle cx="12" cy="7.5" r=".9"/><circle cx="7" cy="14" r=".9"/>',
+ timer:'<circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4l2.5 1.5M9 2.5h6M18.7 6.3 20.2 4.8"/>',
+ stopwatch:'<circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4.5M12 2.5v2M9.5 2.5h5M19 6.5l1.5-1.5"/>',
+ board:'<rect x="2.5" y="4" width="19" height="12.5" rx="2"/><path d="M6.5 8.5h11M6.5 12h7M12 16.5V21m-3 0h6"/>',
+ speech:'<path d="M4 4.5h16v10.5H9.5L4 19V4.5Z"/><path d="M8 8.5h8M8 12h5"/>',
+ dice:'<rect x="3.5" y="3.5" width="17" height="17" rx="3"/><circle cx="9" cy="9" r="1.1"/><circle cx="15" cy="9" r="1.1"/><circle cx="12" cy="12" r="1.1"/><circle cx="9" cy="15" r="1.1"/><circle cx="15" cy="15" r="1.1"/>',
+ qr:'<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M14 14h3v3h-3zM21 14v3m0 4h-3.5M14 21h.5"/>',
+ sound:'<rect x="8" y="2.5" width="8" height="19" rx="4"/><circle cx="12" cy="7" r="1.1"/><circle cx="12" cy="12" r="1.1"/><circle cx="12" cy="17" r="1.1"/>',
+ eye:'<path d="M2.5 12S6 6.5 12 6.5 21.5 12 21.5 12 18 17.5 12 17.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="2.6"/>',
+ shirt:'<path d="M9 3.5 4 6.5l1.8 4L8 9.7V21h8V9.7l2.2.8L20 6.5l-5-3-3 2.2Z"/>',
+ lock:'<rect x="4.5" y="10" width="15" height="10.5" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>',
+ unlock:'<rect x="4.5" y="10" width="15" height="10.5" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 7.6-1.7"/>',
+ search:'<circle cx="11" cy="11" r="6.2"/><path d="m15.6 15.6 4.4 4.4"/>',
+ home:'<path d="m3 10.5 9-7.5 9 7.5"/><path d="M6 9.5V21h12V9.5"/>',
+ market:'<path d="M4 9h16l-1.4 11H5.4Z"/><path d="M8.5 9V6.5a3.5 3.5 0 0 1 7 0V9"/>',
+ plaza:'<path d="M3.5 21V11L12 4.5 20.5 11v10"/><path d="M9.5 21v-5.5h5V21"/>',
+ arrow:'<path d="M4 12h14m-5.5-5.5L19 12l-5.5 5.5"/>',
+ plus:'<path d="M12 5v14M5 12h14"/>',
+ minus:'<path d="M5 12h14"/>',
+ close:'<path d="m6 6 12 12M18 6 6 18"/>',edit:'<path d="m16 3 5 5-12 12-6 1 1-6Z M13 6l5 5"/>',export:'<path d="M12 15V3m-4 4 4-4 4 4M4 13v7h16v-7"/>',menu:'<path d="M4 6h16M4 12h16M4 18h16"/>',sort:'<path d="M8 3v18m-4-4 4 4 4-4M16 21V3m-4 4 4-4 4 4"/>',calendar:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 11h18"/>'};
+export function icon(name){if(name==='gold-star')return `<svg class="ui-icon gold-star-icon" width="22" height="22" viewBox="0 0 100 100" aria-hidden="true" focusable="false"><path d="${LOGO_STAR_PATH}" fill="#F6C344"/></svg>`;// 1.5px 라인 아이콘: 이모지 대신 쓰는 단색 선 아이콘의 굵기를 앱 전체에서 하나로 고정한다.
+return `<svg class="ui-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${paths[name]||paths.close}</svg>`;}
