@@ -139,7 +139,7 @@ try {
   }).click();
   await teacherNavigate(page,'수업도구');
   await page.locator('.tools-top-bar').getByRole('button', {
-    name: '⏱️ 타이머',
+    name: '타이머',
     exact: true
   }).click();
   await page.getByRole('button',{name:'도구 숨기기',exact:true}).click();

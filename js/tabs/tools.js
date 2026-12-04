@@ -9,15 +9,27 @@ import { toolCandidates, parseToolList, shuffledTools, remainingTools, toolClock
 import { toolQrMatrix } from '../shared/tools-qr.js';
 // This board never calls Store.commit. Only explicitly saved phrases/custom lists
 // are written to its own local key. Roster names are read fresh from memory.
+// 도구 이름과 1.5px 라인 아이콘. 이모지 대신 같은 선 굵기의 SVG를 쓴다.
 const TOOL_TYPES = {
-  timer: '⏱️ 타이머',
-  stopwatch: '⏱️ 스톱워치',
-  board: '📝 타이핑 판서',
-  speech: '🗣️ 음성 안내',
-  random: '🎲 랜덤뽑기',
-  qr: '📱 QR코드',
-  soundLight: '🚦 소리신호등'
+  timer: {label: '타이머', icon: 'timer'},
+  stopwatch: {label: '스톱워치', icon: 'stopwatch'},
+  board: {label: '타이핑 판서', icon: 'board'},
+  speech: {label: '음성 안내', icon: 'speech'},
+  random: {label: '랜덤뽑기', icon: 'dice'},
+  qr: {label: 'QR코드', icon: 'qr'},
+  soundLight: {label: '소리신호등', icon: 'sound'}
 };
+const toolLabel = type => TOOL_TYPES[type]?.label || '도구';
+// 소리신호등 램프 안의 표정. OS 이모지 대신 1.5~2.6px 선의 작은 얼굴을 직접 그린다.
+// 초록=편안한 웃음, 노랑=귀 기울이며 살짝 긴장, 빨강=깜짝 놀람.
+const SOUND_FACES = {
+  green: '<path d="M13.5 23.5c2.4-3.4 4.8-3.4 7.2 0"/><path d="M27.3 23.5c2.4-3.4 4.8-3.4 7.2 0"/><path d="M17.2 29.4c3.2 4.2 10.4 4.2 13.6 0"/><path d="M11.4 27.6c1.2.8 2 .8 3.2 0" opacity=".5"/><path d="M33.4 27.6c1.2.8 2 .8 3.2 0" opacity=".5"/>',
+  yellow: '<circle cx="18.6" cy="23.4" r="2.6"/><circle cx="29.4" cy="23.4" r="2.6"/><circle cx="19.1" cy="23.9" r="1.05" fill="currentColor" stroke="none"/><circle cx="29.9" cy="23.9" r="1.05" fill="currentColor" stroke="none"/><path d="M13.6 17.4c2.6-2.2 5.4-2.2 7.6-.6"/><path d="M26.8 16.8c2.2-1.6 5-1.6 7.6.6"/><path d="M20.6 31.6h6.8"/>',
+  red: '<circle cx="18.6" cy="22.6" r="3.1"/><circle cx="29.4" cy="22.6" r="3.1"/><circle cx="19.2" cy="23.2" r="1.1" fill="currentColor" stroke="none"/><circle cx="30" cy="23.2" r="1.1" fill="currentColor" stroke="none"/><ellipse cx="24" cy="31.2" rx="3.4" ry="3.8"/><path d="M37.4 5.6c1.2 1.4 1.5 2.3 1.5 2.9a1.5 1.5 0 1 1-3 0c0-.6.3-1.5 1.5-2.9Z" stroke-width="1.5"/>'
+};
+function soundFace(lamp) {
+  return '<svg class="tool-sound-face" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' + (SOUND_FACES[lamp] || '') + '</svg>';
+}
 const TOOL_PHRASES = ['자리에 앉아 바른 자세로 준비하세요.', '자리 정리하고 줄 서세요.', '선생님을 보세요. 주목!', '이야기를 멈추고 조용히 해 주세요.', '활동을 마무리하고 제자리로 돌아가세요.'];
 let toolRoot = null,
   toolCanvas = null,
@@ -217,7 +229,11 @@ function mountToolBoard(host, overlay) {
     const boardStatus = toolElement('small', 'tools-board-status');
     boardStatus.setAttribute('role', 'status');
     const toolbar = toolElement('div', 'tools-toolbar');
-    for (const [type, label] of Object.entries(TOOL_TYPES)) toolbar.append(toolButton(label, () => createToolWindow(type), 'tools-add'));
+    for (const [type, meta] of Object.entries(TOOL_TYPES)) {
+      const button = toolButton(meta.label, () => createToolWindow(type), 'tools-add');
+      button.insertAdjacentHTML('afterbegin', icon(meta.icon));
+      toolbar.append(button);
+    }
     toolCanvas = toolElement('div', 'tools-canvas');
     toolCanvas.append(toolElement('p', 'tools-empty', '위에서 도구를 골라 함께 배치해 보세요.'));
     actions.append(toolButton('전체화면', toggleToolBoardScreen, 'tools-board-fullscreen'), drawer, settings, toolButton('닫기', hideToolBoard, 'tools-overlay-close'));
@@ -311,11 +327,13 @@ function createToolWindow(type) {
   w.el = toolElement('article', 'tools-widget');
   w.el.dataset.toolId = id;
   w.el.dataset.toolType = type;
-  w.el.setAttribute('aria-label', TOOL_TYPES[type]);
+  w.el.setAttribute('aria-label', toolLabel(type));
   const head = toolElement('div', 'tools-window-head');
   const grip = toolElement('span', 'tools-window-grip', '⋮⋮');
   grip.setAttribute('aria-hidden', 'true');
-  head.append(grip, toolElement('strong', '', TOOL_TYPES[type]));
+  const headTitle = toolElement('strong', 'tools-window-title', toolLabel(type));
+  headTitle.insertAdjacentHTML('afterbegin', icon(TOOL_TYPES[type]?.icon || 'tools'));
+  head.append(grip, headTitle);
   const collapse = toolButton('—', () => toggleToolCollapse(w), 'tools-collapse');
   collapse.setAttribute('aria-label', '접어두기');
   collapse.setAttribute('aria-expanded', 'true');
@@ -875,6 +893,7 @@ function buildToolSoundLight(w) {
   const lamps = SOUND_LIGHT_LAMPS.map(lamp => {
     const el = toolElement('span', 'tool-sound-lamp');
     el.dataset.lamp = lamp;
+    el.insertAdjacentHTML('afterbegin', soundFace(lamp));
     capsule.append(el);
     return el;
   });
@@ -902,6 +921,9 @@ function buildToolSoundLight(w) {
   sensitivity.max = '10';
   sensitivity.step = '1';
   sensitivity.value = '5';
+  // 감도 슬라이더: 손잡이가 스프링처럼 살짝 튀며 따라온다(js/shared/elastic-control.js).
+  sensitivity.dataset.elasticRange = '';
+  sensitivity.className = 'elastic-range';
   sensitivity.setAttribute('aria-label', '기준 민감도');
   const sensitivityValue = toolElement('output', 'tool-sound-sensitivity-value', '5');
   const sensitivityLabel = toolElement('label', 'tool-sound-sensitivity');

@@ -7,6 +7,8 @@ import { state, store } from '../shared/state.js';
 import { commit, db, students, name, up } from '../shared/data.js';
 import { btn, esc, input, select, textarea, toast, checkbox, undoToast } from '../shared/ui.js';
 import { modal, closeModal } from '../components/modal.js';
+import { slideAction } from '../shared/slide-action.js';
+import { icon } from '../components/icons.js';
 let economyTeacherTab = 'assets';
 let openGiftItemId = null, economyDrawerScope = '', economyInlineBusy = false, selectedGiftStudentId = null;
 // The whole card opens details; buttons keep their own action and keyboard semantics.
@@ -386,7 +388,7 @@ function drawGroupBuyDialog() {
   const max = Math.max(0, Math.min(data.balance || 0, item.groupGoal - item.groupCollected));
   const canFund = !!config.studentId && !item.isFunded && !item.isUsed && max > 0;
   const rows = [...(item.contributors || [])].sort((a,b) => b.amount - a.amount || a.studentId.localeCompare(b.studentId));
-  const body = `<div class="group-buy-detail" data-item-id="${esc(item.id)}"><p>${esc(item.description || '')}</p>${groupBuyProgress(item)}<p>남은 금액 <strong>${esc(Math.max(0, item.groupGoal - item.groupCollected))}포인트</strong></p><section aria-label="기여도 순위"><h3>기여도 순위 (참여자 명단)</h3><ol class="group-buy-ranking" aria-live="polite">${rows.map((c, i) => `<li class="${c.studentId === config.studentId ? 'is-me' : ''}">${i + 1}등 ${esc(c.name)} (${esc(c.amount)}포인트)${c.studentId === config.studentId ? ' · 나의 기여' : ''}</li>`).join('') || '<li>첫 기여를 기다리고 있어요.</li>'}</ol></section>${config.studentId ? `<p>내 보유 잔액 <strong>${esc(data.balance)}포인트</strong></p>${canFund ? input('기여할 포인트', 'amount', Math.min(Number(value) || 1, max), 'number', `required min="1" max="${Math.min(1000000000, data.balance)}" step="1"`) + `<div class="group-buy-quick">${[1,5,10].map(n => btn('+' + n + '포인트', () => {
+  const body = `<div class="group-buy-detail" data-item-id="${esc(item.id)}"><p>${esc(item.description || '')}</p>${groupBuyProgress(item)}<p>남은 금액 <strong>${esc(Math.max(0, item.groupGoal - item.groupCollected))}포인트</strong></p><section aria-label="기여도 순위"><h3>기여도 순위 (참여자 명단)</h3><ol class="group-buy-ranking" aria-live="polite">${rows.map((c, i) => `<li class="${c.studentId === config.studentId ? 'is-me' : ''}">${i + 1}등 ${esc(c.name)} (${esc(c.amount)}포인트)${c.studentId === config.studentId ? ' · 나의 기여' : ''}</li>`).join('') || '<li>첫 기여를 기다리고 있어요.</li>'}</ol></section>${config.studentId ? `<p>내 보유 잔액 <strong>${esc(data.balance)}포인트</strong></p>${canFund ? `<label class="elastic-stepper-label">기여할 포인트<span class="elastic-stepper" data-elastic-stepper data-step-field="amount"><button type="button" class="ui-icon-button" data-step="-1" aria-label="기여 금액 줄이기" title="기여 금액 줄이기">${icon('minus')}</button><input name="amount" type="number" required min="1" max="${Math.min(1000000000, data.balance)}" step="1" value="${Math.min(Number(value) || 1, max)}" aria-label="기여할 포인트"><button type="button" class="ui-icon-button" data-step="1" aria-label="기여 금액 늘리기" title="기여 금액 늘리기">${icon('plus')}</button></span></label>` + `<div class="group-buy-quick">${[1,5,10].map(n => btn('+' + n + '포인트', () => {
     const field = document.querySelector('#modal [name=amount]');
     if (field) field.value = Math.min(max, (Number(field.value) || 0) + n);
   })).join('')}${btn('전액', () => { const field = document.querySelector('#modal [name=amount]'); if (field) field.value = max; })}</div>` : `<p>${item.isFunded ? '🎉 모금 완료!' : '기여할 수 있는 잔액이 없습니다.'}</p>`}` : item.isFunded && !item.isUsed ? btn('보상 사용 완료', () => teacherUseGroupBuy(item.id)) : ''}</div>`;
@@ -404,7 +406,7 @@ function studentItemDetail(itemId, act) {
   const item = data?.items?.find(i => i.id === itemId && !i.isGroupBuy);
   if (!item) return toast('판매 중인 물품이 아닙니다.');
   const disabled = item.stock === 0 || data.balance < item.price;
-  modal(item.name, `<div class="shop-item-detail"><p>${esc(item.description || '등록된 설명이 없습니다.')}</p><dl><dt>가격</dt><dd>${esc(item.price)}포인트</dd><dt>내 잔액</dt><dd>${esc(data.balance)}포인트</dd><dt>재고</dt><dd>${item.stock === null ? '무제한' : esc(item.stock) + '개'}</dd></dl></div>`, null, '저장', '', {footer: btn(item.stock === 0 ? '품절' : data.balance < item.price ? '잔액 부족' : '구매하기', async () => { await act('buy', item.id, item.name); closeModal(); }, 'primary', disabled ? 'disabled' : '')});
+  modal(item.name, `<div class="shop-item-detail"><p>${esc(item.description || '등록된 설명이 없습니다.')}</p><dl><dt>가격</dt><dd>${esc(item.price)}포인트</dd><dt>내 잔액</dt><dd>${esc(data.balance)}포인트</dd><dt>재고</dt><dd>${item.stock === null ? '무제한' : esc(item.stock) + '개'}</dd></dl></div>`, null, '저장', '', {footer: btn('취소', closeModal) + slideAction(disabled ? (item.stock === 0 ? '품절' : '잔액 부족') : '밀어서 구매', async () => { await act('buy', item.id, item.name); closeModal(); }, {done: '구매 중…', cls: 'slide-action-buy', attrs: disabled ? 'disabled' : ''})});
 }
 
 async function economyInlineAction(action, studentId, target, amount = 0) {
