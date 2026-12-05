@@ -46,11 +46,44 @@ export function validateClassConstitution(text) {
 export function classConstitution(settings = {}) {
   return typeof settings.classConstitution === 'string' && settings.classConstitution.trim() ? settings.classConstitution : DEFAULT_CLASS_CONSTITUTION;
 }
-export function constitutionPages(text) {
+export function constitutionSections(text) {
   const pages = [];
   for (const line of String(text || DEFAULT_CLASS_CONSTITUTION).split(/\r?\n/)) {
     if (/^제\s*\d+\s*편\s*/.test(line.trim())) pages.push({title: line.trim(), body: ''});
     else { if (!pages.length) pages.push({title: '우리 반 학급 헌법', body: ''}); pages[pages.length - 1].body += line + '\n'; }
   }
   return pages.map(page => ({...page, body: page.body.trim()}));
+}
+
+// 학생 책자는 장·소제목과 읽을 분량으로 나누며, 교사의 원문은 바꾸지 않는다.
+export function constitutionPages(text) {
+  const pages = []; let part = '', title = '우리 반 학급 헌법', blocks = [], size = 0, headingNeedsPage = false;
+  const flush = () => { if (blocks.length) pages.push({part, title, blocks, body: blocks.map(b => b.text).join('\n')}); blocks = []; size = 0; };
+  const lines = String(text || DEFAULT_CLASS_CONSTITUTION).replace(/\r\n?/g, '\n').split('\n');
+  for (let index = 0; index < lines.length; index++) {
+    const line = lines[index].trim(); if (!line) continue;
+    if (/^제\s*\d+\s*편/.test(line)) { flush(); if (headingNeedsPage) pages.push({part,title,blocks:[],body:''}); part = line; title = line; headingNeedsPage = true; continue; }
+    const chapter = /^제\s*\d+\s*장/.test(line);
+    const subtitle = /^(?:도로교통법|교육법|형사·환경보호법|[12]단계\s*[·:：])/.test(line);
+    const following = lines[index + 1]?.trim() || '';
+    const shortHeading = line.length <= 24 && (!index || !lines[index - 1].trim()) && (following.length > 24 || /^제\s*\d+\s*조/.test(following)) && !/[.!?。]$/.test(line) && !/^(?:제\s*\d+\s*조|[①-⑳]|[0-9]+[.)])/.test(line);
+    if (chapter || subtitle || shortHeading) { flush(); if (headingNeedsPage && title !== part) pages.push({part,title,blocks:[],body:''}); title = line; headingNeedsPage = true; continue; }
+    // 긴 단락도 유니코드 글자 단위로 나눠 누락·잘림을 막는다.
+    headingNeedsPage = false;
+    const chars = Array.from(line);
+    while (chars.length) {
+      let limit = Math.min(260, chars.length);
+      if (chars.length > limit) {
+        let sentence = -1, space = -1;
+        for (let i = 130; i < limit; i++) { if (/[.!?。]/.test(chars[i])) sentence = i + 1; if (/\s/.test(chars[i])) space = i + 1; }
+        limit = sentence > 0 ? sentence : space > 0 ? space : limit;
+      }
+      const fragment = chars.splice(0, limit).join('');
+      if (blocks.length && size + fragment.length > 300) flush();
+      blocks.push({type: /^제\s*\d+\s*조/.test(fragment) ? 'article' : /^[①-⑳]/.test(fragment) ? 'clause' : 'paragraph', text: fragment}); size += fragment.length;
+    }
+  }
+  flush(); if (headingNeedsPage) pages.push({part,title,blocks:[],body:''});
+  // 제목만 적은 짧은 헌법도 읽을 수 있다.
+  return pages.length ? pages : [{part, title, blocks: [], body: ''}];
 }

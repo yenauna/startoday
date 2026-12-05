@@ -8,7 +8,7 @@ function fixture() {
  return C.applyOps(d,C.teacherBalanceAdjustOps(d,'s',100,'체험 지급'));
 }
 test('헌법 기본 초안은 세 편·권리·1인1표·생활법률·2단계 조언을 포함하고 이전 설정도 읽힌다',()=>{
- const text=C.classConstitution({}),pages=C.constitutionPages(text);assert.equal(pages.length,3);
+ const text=C.classConstitution({}),pages=C.constitutionPages(text);assert(pages.length>3);assert.equal(C.constitutionSections(text).length,3);
  for(const term of ['민주','주권','평등권','자유권','참정권','1인 1표','청구권','사회권','1/2','우측','연필과 샤프','8:55','핸드폰','1단계','2단계','조언','0포인트'])assert(text.includes(term),term);
  assert.equal(C.classConstitution({classConstitution:'새 약속'}),'새 약속');assert.equal(C.constitutionPages('제목 없는\n새 약속').length,1);
  assert.equal(C.validateClassConstitution(' 새\r\n약속 '),'새\n약속');for(const bad of ['',null,4,'x'.repeat(30001)])assert.throws(()=>C.validateClassConstitution(bad));

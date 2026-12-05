@@ -1450,18 +1450,35 @@ body > .tools-board .tools-window-grip { color: #8FA3BD; }
 .constitution-prose{white-space:pre-wrap;line-height:1.85;font-size:var(--type-body);word-break:keep-all;overflow-wrap:anywhere}
 .constitution-edit-field{display:grid;gap:var(--space-1)}
 .constitution-edit-field textarea{min-height:50vh;max-height:70vh;resize:vertical;line-height:1.8;background:var(--nebula-glass);border-radius:var(--radius-action);padding:var(--space-2);border:1px solid var(--nebula-edge);color:var(--st-text)}
-.constitution-book{max-width:860px;margin-inline:auto;background:var(--nebula-glass);border:1px solid var(--nebula-edge);backdrop-filter:blur(22px) saturate(160%)}
-.constitution-book-heading{margin-bottom:var(--space-2);padding-bottom:var(--space-2);border-bottom:1px solid var(--nebula-edge)}
-.constitution-book-heading>.ui-icon{width:28px;height:28px;flex:none;color:#9a7844}
-.constitution-book-heading h2{margin:0;font-size:var(--type-title)}
-.constitution-book-heading p{margin:var(--space-1) 0 0;font-size:var(--type-label);color:var(--st-text-muted)}
-.constitution-book-page{max-height:60vh;min-height:260px;overflow:auto;padding:var(--space-1) var(--space-2);transform-origin:left center}
-.constitution-book-page h3{font-size:var(--type-title);margin:var(--space-1) 0 var(--space-2);color:#526882}
-.constitution-book-nav{display:flex;align-items:center;justify-content:space-between;gap:var(--space-1);padding-top:var(--space-2);margin-top:var(--space-2);border-top:1px solid var(--nebula-edge)}
-.constitution-book-nav>span{font-size:var(--type-label);color:var(--st-text-muted);font-variant-numeric:tabular-nums}
-@keyframes constitution-page-forward{from{transform:perspective(1000px) rotateY(5deg) translateX(8px);opacity:.75}to{transform:none;opacity:1}}
-@keyframes constitution-page-back{from{transform:perspective(1000px) rotateY(-5deg) translateX(-8px);opacity:.75}to{transform:none;opacity:1}}
-@media(prefers-reduced-motion:no-preference){.constitution-book-page.is-forward{animation:constitution-page-forward .32s ease-out}.constitution-book-page.is-back{animation:constitution-page-back .32s ease-out}}
+/* 종이는 법전 콘텐츠 안에서만 사용하며 바깥 패널의 유리는 유지한다. */
+.constitution-book{max-width:1060px;margin-inline:auto;background:var(--nebula-glass);border:1px solid var(--nebula-edge);perspective:1400px;--book-ink:#554634;--book-muted:#79674d;--book-paper:#fcf9f2}
+.constitution-cover-stage{perspective:1200px;padding:var(--space-3) var(--space-1);display:grid;place-items:center}
+#app button.constitution-cover{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--space-3);width:min(330px,100%);min-height:400px;padding:var(--space-3);border-radius:var(--radius-action)!important;border:1px solid #b5c8cf;background:linear-gradient(90deg,#8baab4 0 20px,#a8c1c9 20px 24px,#cbdce0 25px,#dce7e6 100%);box-shadow:inset 2px 0 3px #ffffff85,inset -2px 0 4px #6e8a8b25,5px 8px 18px #42596b29,4px 3px 0 #f7f2e7,6px 5px 0 #ded8c9;color:#394e54;transform:rotateY(-8deg);transform-origin:left center;white-space:normal}
+.constitution-cover::after{content:'';position:absolute;inset:var(--space-2) var(--space-2) var(--space-2) 36px;border:1px solid #f9ffff90;border-radius:var(--radius-action);pointer-events:none}
+.constitution-cover-label{font-size:var(--type-metric);font-weight:800;border-block:1px solid #7d9b9d80;padding:var(--space-2) var(--space-1);letter-spacing:.05em}
+.constitution-cover-emblem .ui-icon{width:48px;height:48px;color:#8b734b}
+.constitution-cover-note{font-size:var(--type-label);color:#465f65}
+.constitution-cover-actions{justify-content:center}
+.constitution-spread{position:relative;display:grid;grid-template-columns:minmax(0,1fr);perspective:1400px;touch-action:pan-y;border-radius:var(--radius-card);box-shadow:2px 3px 0 #ece5d6,4px 6px 0 #d9d1c1,0 12px 25px #5966761f;outline-offset:var(--space-1)}
+.constitution-book-page{touch-action:pan-y;position:relative;display:flex;flex-direction:column;min-width:0;min-height:440px;max-height:min(650px,70vh);overflow:auto;padding:var(--space-3);background:radial-gradient(ellipse at 80% 0,#ffffffa0,transparent 65%),linear-gradient(90deg,#d6cbb452,transparent 7%),var(--book-paper);border:1px solid #e1d8c6;border-radius:var(--radius-card);color:var(--book-ink);transform-origin:left center;scrollbar-color:#b4a78c #f5f0e4}
+.constitution-book-page>header{border-bottom:1px solid #d8ccb5;padding-bottom:var(--space-2);margin-bottom:var(--space-2)}
+.constitution-book-page>header small{font-size:var(--type-label);color:var(--book-muted)}
+.constitution-book-page h3{font-size:var(--type-title);color:var(--book-ink);margin:var(--space-1) 0 0;line-height:1.5}
+.constitution-paper-content{font-size:var(--type-body);line-height:1.9;word-break:keep-all;overflow-wrap:anywhere}
+.constitution-paper-content p{margin:0 0 var(--space-2)}
+.constitution-paper-content :is(.constitution-article,.constitution-clause){display:flex;align-items:baseline;gap:var(--space-1)}
+.constitution-article-mark{flex:none;font-size:var(--type-label);font-weight:800;color:#6c5536}
+.constitution-article .constitution-article-mark{padding:0 var(--space-1);background:#e8ddc77a;border-radius:var(--radius-action);border:1px solid #cabc9e80}
+.constitution-clause{padding-left:var(--space-2)}
+.constitution-book-page>footer{margin-top:auto;padding-top:var(--space-2);text-align:center;font-size:var(--type-label);color:var(--book-muted);font-variant-numeric:tabular-nums}
+.constitution-book-nav{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:var(--space-1);padding-top:var(--space-3);margin-top:var(--space-1)}
+.constitution-book-nav>span,.constitution-book-help{font-size:var(--type-label);color:var(--st-text-muted)}
+.constitution-book-help{text-align:center;margin:var(--space-2) 0 0}
+@media(min-width:900px){.constitution-spread{grid-template-columns:repeat(2,minmax(0,1fr))}.constitution-book-page{border-radius:var(--radius-card) 0 0 var(--radius-card);min-height:500px}.constitution-book-page:nth-child(2){border-radius:0 var(--radius-card) var(--radius-card) 0;background:linear-gradient(90deg,#a99b7d26,transparent 8%),var(--book-paper);border-left:0}.constitution-book-page:first-child{background:linear-gradient(270deg,#a99b7d26,transparent 8%),var(--book-paper)}}
+@keyframes constitution-page-forward{from{transform:rotateY(-22deg);opacity:.55}to{transform:rotateY(0);opacity:1}}
+@keyframes constitution-page-back{from{transform:rotateY(22deg);opacity:.55}to{transform:rotateY(0);opacity:1}}
+@keyframes constitution-cover-open{from{transform:perspective(1200px) rotateY(-65deg);opacity:.4}to{transform:perspective(1200px) rotateY(0);opacity:1}}
+@media(prefers-reduced-motion:no-preference){.constitution-spread.is-forward .constitution-book-page:last-child{animation:constitution-page-forward .45s cubic-bezier(.16,1,.3,1)}.constitution-spread.is-back .constitution-book-page:first-child{animation:constitution-page-back .45s cubic-bezier(.16,1,.3,1)}.constitution-spread.is-opening{animation:constitution-cover-open .6s cubic-bezier(.16,1,.3,1)}#app button.constitution-cover{transition:transform .3s ease-out}#app button.constitution-cover:hover{transform:rotateY(-3deg)}}
 
 .random-coupon-settings{padding-block:var(--space-2);margin-bottom:var(--space-3);border-block:1px solid var(--nebula-edge);min-width:0}
 .random-coupon-settings h3{display:flex;gap:var(--space-1);align-items:center;font-size:var(--type-title)}
@@ -1473,37 +1490,39 @@ body > .tools-board .tools-window-grip { color: #8FA3BD; }
 .random-candidate-toggle{max-width:100%;font-size:var(--type-label);margin-bottom:var(--space-1)}
 .random-coupon-card>.ui-icon{width:30px;height:30px;color:#947040;margin-bottom:var(--space-1)}
 .random-coupon-card p{font-size:var(--type-label);line-height:1.6}
-.coupon-reveal{text-align:center;min-width:0}
+.coupon-reveal{text-align:center;min-width:0;--tear-progress:0}
 .coupon-wrap-hint{font-size:var(--type-body);line-height:1.7}
-.coupon-parcel{position:relative;width:min(260px,100%);height:200px;margin:var(--space-3) auto;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
-.coupon-wrap-half{position:absolute;inset:0 50% 0 0;border-radius:var(--radius-card) 0 0 var(--radius-card);background:var(--nebula-glass);border:1px solid var(--nebula-edge);box-shadow:inset 0 1px 0 rgba(255,255,255,.75);transform:translateX(calc(var(--tear-progress,0) * -20px)) rotate(calc(var(--tear-progress,0) * -3deg))}
-.coupon-wrap-half.is-right{inset:0 0 0 50%;border-radius:0 var(--radius-card) var(--radius-card) 0;transform:translateX(calc(var(--tear-progress,0) * 20px)) rotate(calc(var(--tear-progress,0) * 3deg))}
-.coupon-ribbon{position:absolute;inset:0 calc(50% - 8px);background:rgba(222,185,111,.44);pointer-events:none}
-.coupon-parcel::after{content:'';position:absolute;top:calc(50% - 8px);left:0;right:0;height:16px;background:rgba(222,185,111,.44);pointer-events:none}
-.coupon-parcel-mark{z-index:1;position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;color:#8a6b3e}
-.coupon-parcel-mark>.ui-icon{width:54px;height:54px}
-.coupon-presentation{display:grid;place-items:center;min-height:240px;overflow:hidden;position:relative}
-.coupon-presentation>:is(.coupon-parcel,.coupon-prize){grid-area:1/1}
-.coupon-parcel{z-index:1}
-.coupon-reveal.is-revealed .coupon-parcel{visibility:hidden;pointer-events:none}
-.coupon-prize{padding:var(--space-3) var(--space-2)}
+.coupon-presentation{position:relative;display:grid;place-items:center;min-height:330px;overflow:hidden;perspective:1100px}
+.coupon-presentation>:is(.coupon-parcel,.coupon-prize,.coupon-preview){grid-area:1/1}
+.coupon-parcel{position:relative;z-index:2;width:min(310px,100%);height:240px;margin:var(--space-3) auto;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;filter:drop-shadow(0 12px 10px #66533530)}
+.coupon-parcel:active{cursor:grabbing}
+.coupon-wrap-half{position:absolute;inset:0 44% 0 0;background-color:#ebd7b9;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='58' height='58' viewBox='0 0 58 58'%3E%3Cpath d='m15 8 2 5 5 2-5 2-2 5-2-5-5-2 5-2zM36 38c-7-7-11 2 0 7 11-5 7-14 0-7z' fill='none' stroke='%23b9915e' stroke-opacity='.28' stroke-width='1'/%3E%3C/svg%3E"),linear-gradient(90deg,transparent 86%,#b78f6370 87%,#f8ecd890 92%,transparent),linear-gradient(0deg,transparent 47%,#a9815626 49%,#fff7e49c 50%,transparent 53%);border-radius:var(--radius-card);box-shadow:inset 1px 2px 0 #fff6e6,inset -6px -5px 14px #ae895430;clip-path:polygon(0 0,95% 0,91% 8%,100% 16%,90% 25%,98% 34%,88% 43%,100% 52%,90% 61%,98% 70%,89% 79%,98% 88%,91% 100%,0 100%);transform:translateX(calc(var(--tear-progress) * -36px)) rotateY(calc(var(--tear-progress) * -25deg)) rotate(calc(var(--tear-progress) * -8deg));transform-origin:left center}
+.coupon-wrap-half.is-right{inset:0 0 0 44%;clip-path:polygon(8% 0,100% 0,100% 100%,5% 100%,12% 90%,2% 81%,11% 72%,0 63%,10% 54%,2% 45%,12% 36%,0 27%,10% 18%,2% 9%);transform:translateX(calc(var(--tear-progress) * 36px)) rotateY(calc(var(--tear-progress) * 25deg)) rotate(calc(var(--tear-progress) * 8deg));transform-origin:right center;background-color:#e5cfac}
+.coupon-crease{position:absolute;inset:calc(50% - 9px) 0 auto;height:18px;background:linear-gradient(#fbf0dd,#b8916059 45%,#edd7b5 56%);box-shadow:0 2px 3px #78553220;opacity:calc(1 - var(--tear-progress));pointer-events:none}
+.coupon-seal{position:absolute;left:calc(50% - 24px);top:calc(50% - 24px);width:48px;height:48px;display:grid;place-items:center;background:#f8edd8;border:1px solid #c7a975;border-radius:50%;box-shadow:0 3px 5px #76573726;transform:rotate(calc(var(--tear-progress) * 24deg));opacity:calc(1 - var(--tear-progress));pointer-events:none}
+.coupon-seal .ui-icon{width:27px;height:27px}
+.coupon-parcel-tag{position:absolute;right:var(--space-2);top:var(--space-2);padding:var(--space-1);background:#fff6e5;color:#705c3b;font-size:var(--type-label);border-radius:var(--radius-action);border:1px solid #c9b18c;transform:rotate(6deg);box-shadow:0 2px 4px #76573720;opacity:calc(1 - var(--tear-progress));pointer-events:none}
+.coupon-parcel-tag::before{content:'';position:absolute;left:var(--space-1);top:-13px;height:14px;width:1px;background:#9c8054;transform:rotate(-20deg)}
+.coupon-prize,.coupon-preview{position:relative;width:min(270px,92%);min-width:0;padding:var(--space-3) var(--space-2);background:radial-gradient(ellipse at 20% 0,#fff5ce,transparent 70%),#fcf9f2;border:1px solid #cfbc8c;border-radius:var(--radius-card);box-shadow:inset 0 0 0 5px #fcf9f2,inset 0 0 0 6px #d8c79f,0 7px 20px #77663f21;color:#54432d}
+.coupon-preview{opacity:calc(.2 + var(--tear-progress) * .8);transform:scale(calc(.9 + var(--tear-progress) * .1));pointer-events:none}
+.coupon-ticket-symbol>.ui-icon{width:34px;height:34px;color:#957031}
+.coupon-ticket-caption{display:block;font-size:var(--type-label);color:#78603c;margin:var(--space-1) 0}
+.coupon-prize h3,.coupon-preview h3{font-size:var(--type-metric-sm);line-height:1.5;word-break:keep-all;overflow-wrap:anywhere;margin:var(--space-2) 0}
+.coupon-prize p,.coupon-preview p{font-size:var(--type-label);line-height:1.6;margin:0}
 .coupon-prize[hidden]{display:none}
-.coupon-prize>.ui-icon,.coupon-prize>span>.ui-icon{width:38px;height:38px;color:#a17a3f}
-.coupon-prize h3{font-size:var(--type-metric-sm);line-height:1.5;word-break:keep-all;overflow-wrap:anywhere}
+.coupon-reveal.is-revealed .coupon-preview{display:none}
+.coupon-reveal.is-revealed .coupon-parcel{visibility:hidden;pointer-events:none}
+.coupon-ticket-sparkles{position:absolute;inset:0;pointer-events:none;display:flex;align-items:center;justify-content:space-between;padding:var(--space-1);color:#a37a26;font-size:var(--type-title)}
 .coupon-reveal-actions{justify-content:center}
-@keyframes coupon-wrap-left{to{transform:translateX(-130%) rotate(-16deg);opacity:0}}
-@keyframes coupon-wrap-right{to{transform:translateX(130%) rotate(16deg);opacity:0}}
+@keyframes coupon-wrap-left{0%{transform:translateX(calc(var(--tear-start,0) * -36px)) rotateY(-5deg)}35%{transform:translate(-35px,0) rotateY(-30deg) rotate(-9deg)}100%{transform:translate(-140px,50px) rotateY(-65deg) rotate(-28deg) scale(.65);opacity:0}}
+@keyframes coupon-wrap-right{0%{transform:translateX(calc(var(--tear-start,0) * 36px)) rotateY(5deg)}35%{transform:translate(35px,0) rotateY(30deg) rotate(9deg)}100%{transform:translate(140px,65px) rotateY(65deg) rotate(30deg) scale(.65);opacity:0}}
 @keyframes coupon-wrap-away{to{opacity:0;visibility:hidden}}
-@media(prefers-reduced-motion:no-preference){
- .coupon-prize:not([hidden]){animation:constitution-page-forward .32s ease-out}
- .coupon-reveal.is-revealed .coupon-parcel{visibility:visible;animation:coupon-wrap-away .45s ease-out forwards}
- .coupon-reveal.is-revealed .coupon-wrap-half.is-left{animation:coupon-wrap-left .45s ease-out forwards}
- .coupon-reveal.is-revealed .coupon-wrap-half.is-right{animation:coupon-wrap-right .45s ease-out forwards}
- .coupon-reveal.is-revealed .coupon-ribbon,.coupon-reveal.is-revealed .coupon-parcel-mark,.coupon-reveal.is-revealed .coupon-parcel::after{animation:coupon-wrap-away .25s ease-out forwards}
-}
+@keyframes coupon-ticket-arrive{from{transform:scale(.92);opacity:.5}to{transform:none;opacity:1}}
+@keyframes coupon-ticket-glint{0%{opacity:0;transform:scale(.7) rotate(-12deg)}45%{opacity:1}100%{opacity:.65;transform:scale(1) rotate(0)}}
+@media(prefers-reduced-motion:no-preference){.coupon-reveal.is-revealed .coupon-prize{animation:coupon-ticket-arrive .6s cubic-bezier(.16,1,.3,1)}.coupon-reveal.is-revealed .coupon-parcel{visibility:visible;animation:coupon-wrap-away .65s ease-out forwards}.coupon-reveal.is-revealed .coupon-wrap-half.is-left{animation:coupon-wrap-left .65s ease-out forwards}.coupon-reveal.is-revealed .coupon-wrap-half.is-right{animation:coupon-wrap-right .65s ease-out forwards}.coupon-reveal.is-revealed :is(.coupon-crease,.coupon-seal,.coupon-parcel-tag){animation:coupon-wrap-away .2s ease-out forwards}.coupon-ticket-sparkles{animation:coupon-ticket-glint .8s ease-out both}}
 @media(max-width:640px){
  #random-coupon-settings{grid-template-columns:minmax(0,1fr)}
- .constitution-book-page{padding-inline:var(--space-1);max-height:58vh}
+ .constitution-book-page{padding:var(--space-2);max-height:70vh;min-height:400px}
  .constitution-teacher>.toolbar{align-items:flex-start}
  .random-candidate-toggle{font-size:var(--type-label)}
 }

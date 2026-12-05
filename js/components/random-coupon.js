@@ -15,12 +15,13 @@ export function randomCouponCard(data, act) {
   }, 'village-buy', data.balance < config.price ? 'disabled' : '')}</article>`;
 }
 export function openRandomCouponParcel(transaction) {
-  const el = modal('선물이 도착했어요', `<div class="coupon-reveal"><p class="coupon-wrap-hint">소포를 누르거나 포장지를 옆으로 끌어 뜯어 보세요.</p><div class="coupon-presentation"><div class="coupon-parcel" aria-hidden="true"><div class="coupon-wrap-half is-left"></div><div class="coupon-wrap-half is-right"></div><span class="coupon-ribbon"></span><span class="coupon-parcel-mark">${icon('gift')}</span></div><div class="coupon-prize" hidden role="status" aria-live="polite"><span>${icon('sparkles')}</span><h3>${esc(transaction.itemName)}</h3><p>${esc(transaction.itemCategory || '기타')} · 내 보관함에 추가했어요.</p></div></div><div class="row coupon-reveal-actions"></div></div>`);
+  const ticket = `<span class="coupon-ticket-symbol">${icon('sparkles')}</span><span class="coupon-ticket-caption">나에게 온 작은 선물</span><h3>${esc(transaction.itemName)}</h3><p>${esc(transaction.itemCategory || '기타')} · 내 보관함에 추가했어요.</p>`;
+  const el = modal('선물이 도착했어요', `<div class="coupon-reveal"><p class="coupon-wrap-hint">소포를 누르거나 포장지를 옆으로 끌어 뜯어 보세요.</p><div class="coupon-presentation"><div class="coupon-preview" aria-hidden="true">${ticket}</div><div class="coupon-parcel" aria-hidden="true"><div class="coupon-wrap-half is-left"></div><div class="coupon-wrap-half is-right"></div><span class="coupon-crease"></span><span class="coupon-seal">${icon('gold-star')}</span><span class="coupon-parcel-tag">선물이 도착했어요</span></div><div class="coupon-prize" hidden role="status" aria-live="polite">${ticket}<span class="coupon-ticket-sparkles" aria-hidden="true">✦ · ✧</span></div></div><div class="row coupon-reveal-actions"></div></div>`);
   const root = el.querySelector('.coupon-reveal'), parcel = root.querySelector('.coupon-parcel'), actions = root.querySelector('.coupon-reveal-actions');
-  let opened = false, pointer = null;
+  let opened = false, pointer = null, suppressClick = false;
   const reveal = () => {
     if (opened) return;
-    opened = true; root.classList.add('is-revealed'); root.querySelector('.coupon-prize').hidden = false;
+    opened = true; root.style.setProperty('--tear-start', pointer?.progress || 0); root.classList.add('is-revealed'); root.querySelector('.coupon-prize').hidden = false;
     root.querySelector('.coupon-wrap-hint').textContent = '반짝, 나에게 온 선물이에요!';
     actions.innerHTML = '<p class="muted">내 보관함에서 언제든 확인하고 사용할 수 있어요.</p>';
     const heading = root.querySelector('.coupon-prize h3');
@@ -28,22 +29,23 @@ export function openRandomCouponParcel(transaction) {
   };
   actions.innerHTML = btn('포장지 뜯기', reveal, 'primary');
   actions.querySelector('button').focus({preventScroll: true});
-  parcel.onclick = reveal;
+  parcel.onclick = () => { if (!suppressClick) reveal(); suppressClick = false; };
   parcel.onpointerdown = event => {
     if (opened || event.button !== 0 || !event.isPrimary) return;
-    pointer = {id: event.pointerId, x: event.clientX, y: event.clientY, progress: 0};
+    suppressClick = false; pointer = {id: event.pointerId, x: event.clientX, y: event.clientY, progress: 0};
     parcel.setPointerCapture(event.pointerId);
   };
   parcel.onpointermove = event => {
     if (!pointer || pointer.id !== event.pointerId) return;
     pointer.progress = Math.min(1, Math.hypot(event.clientX - pointer.x, event.clientY - pointer.y) / Math.max(64, parcel.clientWidth * .28));
-    parcel.style.setProperty('--tear-progress', pointer.progress);
+    root.style.setProperty('--tear-progress', window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : pointer.progress);
   };
   const finish = event => {
     if (!pointer || event.pointerId !== pointer.id) return;
     const complete = event.type === 'pointerup' && pointer.progress >= 1;
-    pointer = null; parcel.style.setProperty('--tear-progress', '0');
+    suppressClick = event.type !== 'pointerup' || pointer.progress > .04;
     if (complete) reveal();
+    pointer = null; root.style.setProperty('--tear-progress', '0');
   };
   parcel.onpointerup = finish; parcel.onpointercancel = finish; parcel.onlostpointercapture = finish;
 }
