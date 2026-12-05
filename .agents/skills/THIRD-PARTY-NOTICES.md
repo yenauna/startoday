@@ -1,6 +1,6 @@
 # Third-party skills in this folder
 
-The skills below were installed from public MIT-licensed repositories. Their folder contents are kept as upstream published them; only the location changed.
+The skills below were installed from public MIT or Apache-2.0 licensed repositories. Their folder contents are kept as upstream published them; only the location changed.
 
 | Source | Upstream commit | Skills installed here |
 | --- | --- | --- |
@@ -8,6 +8,7 @@ The skills below were installed from public MIT-licensed repositories. Their fol
 | https://github.com/dominikmartn/hue | `6bdb9379` (2026-11-10) | `hue` |
 | https://github.com/arham777/ui-ux-kit | `af67a2cb` (2026-06-26) | `ui-ux-kit` |
 | https://github.com/cloudflare/security-audit-skill | `c1c8a8c1` (2026-09-14) | `security-audit` |
+| https://github.com/GoogleChrome/modern-web-guidance | `9eb7c288` (2026-11-30, v1.0.3) | `modern-web-guidance` |
 
 `interface-design/` is part of this repository and is not covered here.
 
@@ -109,3 +110,7 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+### modern-web-guidance
+
+Apache License 2.0 (Google Chrome team). The full text ships with the skill at `modern-web-guidance/LICENSE` and matches https://github.com/GoogleChrome/modern-web-guidance/blob/main/LICENSE.

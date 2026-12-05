@@ -6,6 +6,18 @@
 
 검증 명령: `npm test`(단위), `npm run check`(문법), `npm run build`(체험 HTML), 브라우저 회귀는 `node tests/*.browser.mjs`(Playwright/Chromium 경로는 `CHROMIUM_EXECUTABLE_PATH`, 모듈은 `PLAYWRIGHT_MODULE`).
 
+## 모던 웹 가이던스 (`.agents/skills/modern-web-guidance`)
+
+HTML·CSS·클라이언트 JS(모달·`<dialog>`·`popover`·표·폼·검증·자동완성·접근성·스크롤·애니메이션·날짜/시간대·성능 등)를 새로 만들거나 고칠 때는 먼저 `.agents/skills/modern-web-guidance/SKILL.md`를 읽고 그 절차대로 근거를 찾은 뒤 구현한다. 검색·조회는 `npx -y modern-web-guidance@latest search "<2~5단어 영어 질의>"` → `retrieve "<id>"`로 하고(Node 22 이상·네트워크 필요), 저장소의 가이드 214개는 오프라인 참고용 사본이다. 들어 있는 것은 Chrome 팀 `Modern Web Guidance`(GoogleChrome/modern-web-guidance `9eb7c288`, Apache-2.0, 가이드 판 `2026_11_26-0b45137d`)이고, 가이드가 코드에 영향을 주었으면 PR 설명에 `Modern Web Guidance`를 한 줄 적는다.
+
+**겉모습(시각 디자인)은 이 앱의 디자인 시스템이 먼저다.** 가이드는 안쪽 뼈대와 동작에만 적용하고, 색·질감·여백·둥글기·버튼 높이·글자 위계는 아래 '디자인 토큰 네 줄'·'리퀴드글래스 불투명도 고정'·'버튼·컨트롤 규격' 절과 `css/common.css`·`css/nebula.css`의 토큰이 최우선이다.
+
+- `<input type="date">`·기본 `<select>`·기본 `<button>`·기본 체크박스/라디오 같은 브라우저 기본 폼 UI로 기존 커스텀 UI(파스텔 유리 달력, `.choice-chip`, 유리 버튼, 모달 입력)를 대체하거나 덮어쓰지 않는다. 투박한 기본폼은 쓰지 않는다.
+- 가이드 예시 코드에서 구조·동작·접근성 속성만 가져오고, 색·질감·둥글기·높이·간격 값은 위 토큰(`--space-*`·`--radius-*`·`--button-height`·`--type-*`, `--nebula-glass`)으로 바꿔 넣는다.
+- 모달을 `<dialog>`/`showModal()`로 바꾸더라도 유리 질감·`#modal .dialog-head` 정렬·`ui-icon-button` 닫기 규격은 그대로 둔다. `showModal()`에서 가져올 것은 배경 비활성·포커스 트랩·Esc 닫기 같은 동작이다.
+- 가이드가 권하는 새 기능(브라우저 내장 AI·WebMCP·뷰 트랜지션 등)을 요청 없이 새로 넣지 않는다. 모션은 `prefers-reduced-motion`과 '시안 1' 배경 규칙을 따른다.
+- 브라우저 지원 기준: Baseline Widely available 기능은 폴백 없이 쓴다. 그보다 새로운 기능은 가이드의 폴백을 따르되, 폴백이 20줄을 넘거나 외부 의존성이 필요하면 쓰지 않는다(학생 태블릿·휴대폰에서도 열리는 앱이다).
+
 ## 디자인 토큰 네 줄 (2026-12-05)
 
 여백·둥글기·버튼 높이·글자 위계는 `css/common.css` 끝 `:root`의 아래 네 묶음이 원본이다. 새 화면·부품은 개별 값을 새로 적지 않고 이 토큰을 쓴다.
