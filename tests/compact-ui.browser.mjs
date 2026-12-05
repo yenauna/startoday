@@ -25,7 +25,7 @@ try{
    // 좁은 화면은 하단 탭 바가 주 메뉴다. 햄버거·드로어는 화면에 없고, 탭 한 번으로 기록을 연다.
    assert.equal(await page.locator('#navigation-toggle').isVisible(),false);
    assert.equal(await page.locator('.mobile-tabbar').isVisible(),true);
-   assert.equal(await page.locator('.mobile-tabbar button').count(),7);
+   assert.equal(await page.locator('.mobile-tabbar button').count(),6);
    await page.locator('.mobile-tabbar [data-mobile-tab="기록"]').click();
    await page.locator('.teacher-section-tabs').waitFor();
   }else if(width<1100){
@@ -35,7 +35,7 @@ try{
    await page.getByRole('button',{name:'메뉴 열기',exact:true}).click();await page.waitForFunction(()=>getComputedStyle(document.querySelector('#navigation-drawer')).transform==='matrix(1, 0, 0, 1, 0, 0)');await page.screenshot({path:`/tmp/compact-drawer-${width}.png`});await page.keyboard.press('Escape');await menu('기록');
   }else{
    // 넓은 PC는 학급명 옆 인라인 메뉴 6개, 햄버거는 숨긴다.
-   assert.equal(await page.locator('#navigation-toggle').isVisible(),false);assert.equal(await page.locator('.mobile-tabbar').isVisible(),false);assert.equal(await page.locator('#header-menu').isVisible(),true);assert.equal(await page.locator('#header-menu .header-menu-tab').count(),7);
+   assert.equal(await page.locator('#navigation-toggle').isVisible(),false);assert.equal(await page.locator('.mobile-tabbar').isVisible(),false);assert.equal(await page.locator('#header-menu').isVisible(),true);assert.equal(await page.locator('#header-menu .header-menu-tab').count(),6);
    await page.locator('#header-menu [data-header-tab="기록"]').click();await page.locator('.teacher-section-tabs').waitFor();assert.equal(await page.locator('#header-menu .header-menu-tab.active').innerText(),'기록');
   }
   await page.evaluate(async()=>{const {state}=await import('/js/shared/state.js');state.recordFilters={from:'2026-11-01',to:'2026-11-22',student:'',kind:'',area:'',q:''};(await import('/js/app.js')).render();});

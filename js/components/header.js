@@ -29,7 +29,7 @@ export function openNavigation(){
  drawer.onclose=()=>{$('#navigation-toggle')?.setAttribute('aria-expanded','false');$('#navigation-toggle')?.focus({preventScroll:true});};
  drawer.onpointerdown=e=>{if(e.target===drawer){const r=drawer.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)closeNavigation();}};
 }
-const MENU_ICONS={'대시보드':'dashboard','기록':'records','일정':'calendar','경제':'economy','광장':'meeting','설정':'settings','디자인':'palette'};
+const MENU_ICONS={'대시보드':'dashboard','기록':'records','일정':'calendar','경제':'economy','광장':'meeting','설정':'settings'};
 // 선택된 탭 뒤에서 물방울처럼 미끄러지는 유리 알약(js/shared/nav-glass-pill.js가 위치를 잡는다).
 const NAV_PILL='<span class="nav-glass-pill" aria-hidden="true"><span class="nav-glass-pill-fill"></span></span>';
 // 넓은 PC 화면은 주 메뉴 6개를 상단바 안(학급명 바로 옆)에 인라인으로 펼치고,

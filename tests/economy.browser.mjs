@@ -78,7 +78,11 @@ try {
   await page.getByRole('button',{name:'상점',exact:true}).click();
   page.on('dialog',d=>d.accept());
   await page.locator('.economy-item').filter({has:page.getByRole('heading',{name:'검증 쿠폰',exact:true})}).getByRole('button',{name:'구매하기'}).click();
-  await page.waitForFunction(async()=>{const {store}=await import('/js/shared/state.js');return store.db.shop_items.find(i=>i.id===window.econItem).stock===0;});
+  // 일반 상품 구매도 확인 창에서 'N포인트로 구매하기'를 끝까지 밀어야 결제된다.
+  assert.equal(await page.locator('#modal .shop-item-detail').count(),1);assert.equal(await page.locator('#modal [data-slide-action]').getAttribute('aria-label'),'10포인트로 구매하기');
+  await page.locator('#modal [data-slide-action]').press('Enter');
+  await page.locator('#modal').waitFor({state:'hidden'});
+  assert.equal(await page.evaluate(async()=>(await import('/js/shared/state.js')).store.db.shop_items.find(i=>i.id===window.econItem).stock),0);
   const current=await page.evaluate(async()=>{const {store}=await import('/js/shared/state.js');return (await import('/js/core.js')).studentBalance(store.db,window.econStudent);});assert.equal(current,initial-10);
   await page.getByRole('button',{name:'내 자산',exact:true}).click();
   await page.getByRole('button',{name:'환불',exact:true}).click();
@@ -118,7 +122,9 @@ try {
   await page.getByRole('button',{name:'상점',exact:true}).click();
   const freeCard=page.locator('.economy-item').filter({has:page.getByRole('heading',{name:'5분 자유시간권',exact:true})});
   await freeCard.getByRole('button',{name:'구매하기',exact:true}).click();
-  await page.waitForFunction(async()=>{const {state}=await import('/js/shared/state.js');return state.studentSnapshot.economy.transactions.some(t=>t.itemName==='5분 자유시간권'&&t.status==='보유');});
+  await page.locator('#modal [data-slide-action]').press('Enter');
+  await page.locator('#modal').waitFor({state:'hidden'});
+  assert((await page.evaluate(async()=>(await import('/js/shared/state.js')).state.studentSnapshot.economy.transactions)).some(t=>t.itemName==='5분 자유시간권'&&t.status==='보유'));
   await page.getByRole('button',{name:'내 자산',exact:true}).click();
   await page.locator('.economy-item').filter({has:page.getByRole('heading',{name:'5분 자유시간권',exact:true})}).getByRole('button',{name:'사용하기'}).click();
   await page.waitForFunction(async()=>{const {state}=await import('/js/shared/state.js');return state.studentSnapshot.economy.transactions.some(t=>t.itemName==='5분 자유시간권'&&t.status==='사용완료');});

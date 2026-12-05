@@ -1,8 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
+import {existsSync, readFileSync} from 'node:fs';
 import vm from 'node:vm';
-import {DESIGN_THEMES, designThemeKey, applyDesignTheme} from '../js/shared/design-theme.js';
 
 const read = path => readFileSync(new URL(path, import.meta.url), 'utf8');
 
@@ -74,17 +73,6 @@ function fakeButton(kind) {
   };
   return button;
 }
-
-test('디자인 색감은 기본이 지금의 맑은 하늘이고, 모르는 값도 기본으로 떨어진다', () => {
-  assert.equal(DESIGN_THEMES[0].key, 'sky');
-  assert.equal(designThemeKey('sage'), 'sage');
-  assert.equal(designThemeKey('없는시안'), 'sky');
-  const root = {attributes: {}, setAttribute(name, value) { this.attributes[name] = value; }, removeAttribute(name) { delete this.attributes[name]; }};
-  assert.equal(applyDesignTheme('sage', root), 'sage');
-  assert.equal(root.attributes['data-design'], 'sage');
-  assert.equal(applyDesignTheme('sky', root), 'sky');
-  assert.equal('data-design' in root.attributes, false);
-});
 
 test('4줄 디자인 토큰이 한곳에 있고 보조 버튼·숫자 위계가 토큰을 쓴다', () => {
   const css = read('../css/common.css');
@@ -181,14 +169,12 @@ test('클라우드 학생 payload에 노래 신청 설정이 1줄로 추가된�
   assert(payload.slice(0, 20000).includes("'songRequestsEnabled',coalesce((config->>'songRequestsEnabled')::boolean,true)"));
 });
 
-test('임시 디자인 탭은 주 메뉴·라우팅·화면에 있고 색감 토큰은 불투명도 규칙을 지킨다', () => {
-  assert(read('../js/shared/teacher-navigation.js').includes("'디자인'"));
-  assert(read('../js/app.js').includes("'디자인':designView"));
-  assert(read('../js/tabs/design-preview.js').includes('data-design-theme'));
+test('색감 시안은 기본 맑은 하늘 하나로 확정하고 임시 디자인 탭 코드는 남기지 않는다', () => {
+  assert.equal(read('../js/shared/teacher-navigation.js').includes("'디자인'"), false);
+  assert.equal(readFileSync(new URL('../js/app.js', import.meta.url), 'utf8').includes('designView'), false);
+  assert.equal(existsSync(new URL('../js/tabs/design-preview.js', import.meta.url)), false);
+  assert.equal(existsSync(new URL('../js/shared/design-theme.js', import.meta.url)), false);
   const nebula = read('../css/nebula.css');
-  const sage = nebula.slice(nebula.indexOf('html[data-design="sage"] {'));
-  assert(sage.includes('--nebula-page: #FAF8F3'));
-  assert(sage.includes('--nebula-glass: linear-gradient(135deg, #FFFDF87A 0%, #FFFDF83D 55%, #FFFDF86B 100%)'));
-  assert(sage.includes('--student-pending-glass'));
-  assert.equal(/#FFFDF8F2|#FFFDF8F0 0%, #FFFDF8FF/.test(sage), false);
+  assert.equal(nebula.includes('data-design'), false);
+  assert.match(nebula, /--nebula-page: #F4F8FF/);
 });

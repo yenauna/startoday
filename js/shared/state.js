@@ -44,9 +44,6 @@ export const state = {
   saveNotice: '',
   locked: false,
   dragSlot: null,
-  // 2026-12-05 임시 '디자인' 탭 전용: 'sky'(현재 맑은 하늘) | 'sage'(시안 B 웜 아이보리·세이지 민트).
-  // 저장하지 않는다. 비교가 끝나면 탭과 함께 지운다.
-  designTheme: 'sky',
   clockTimer: undefined
 };
 export const store = new Store();

@@ -2800,7 +2800,7 @@ input[type="checkbox"]:not(:where([role="switch"],.toggle,.switch,[data-custom-s
 @media(max-width:760px) {
   #navigation-toggle, #navigation-drawer { display:none !important; }
   /* 화면 아래에 살짝 떠 있는 밝은 간유리 캡슐. 선택된 탭은 그 안의 유리 알약이 감싼다. */
-  .mobile-tabbar { position:fixed; left:8px; right:8px; bottom:calc(8px + env(safe-area-inset-bottom)); z-index:90; display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:2px; padding:5px 6px; border:1px solid rgba(255,255,255,.92); border-radius:var(--radius-pill); background:var(--nebula-readable, rgba(252,254,255,.74)); box-shadow:0 12px 30px rgba(38,61,96,.16), inset 0 1.5px 1px rgba(255,255,255,.94); -webkit-backdrop-filter:blur(40px) saturate(160%); backdrop-filter:blur(40px) saturate(160%); }
+  .mobile-tabbar { position:fixed; left:8px; right:8px; bottom:calc(8px + env(safe-area-inset-bottom)); z-index:90; display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:2px; padding:5px 6px; border:1px solid rgba(255,255,255,.92); border-radius:var(--radius-pill); background:var(--nebula-readable, rgba(252,254,255,.74)); box-shadow:0 12px 30px rgba(38,61,96,.16), inset 0 1.5px 1px rgba(255,255,255,.94); -webkit-backdrop-filter:blur(40px) saturate(160%); backdrop-filter:blur(40px) saturate(160%); }
   .mobile-tabbar > button { position:relative; z-index:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; min-width:0; min-height:50px; padding:5px 2px; border:0; background:transparent; box-shadow:none; color:#40506B; font-size:10.5px; font-weight:650; line-height:1.15; white-space:nowrap; }
   .mobile-tabbar > button .ui-icon { width:19px; height:19px; }
   .mobile-tabbar > button.active,.mobile-tabbar > button.active:hover { background:transparent; color:var(--st-selected-text); font-weight:750; }
@@ -3179,50 +3179,6 @@ input[type="checkbox"]:not(:where([role="switch"],.toggle,.switch,[data-custom-s
 .elastic-range:focus-visible { outline: 2px solid var(--st-blue-text, #2F5D8C); outline-offset: 3px; border-radius: var(--radius-pill); }
 #tool-sound-sensitivity { display: flex; align-items: center; gap: 10px; }
 #tool-sound-sensitivity .elastic-range { flex: 1 1 auto; min-width: 90px; }
-
-/* 27-7) 임시 '디자인' 탭 — 색감 시안 비교 */
-.design-compare-page { display: grid; gap: var(--space-2); min-width: 0; }
-.design-compare-head {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  padding: var(--space-2);
-  border: 1px solid var(--nebula-edge, #E3E9F2);
-  border-radius: var(--radius-card);
-  background: var(--nebula-glass);
-}
-.design-compare-title h2 { margin: 0 0 4px; font-size: var(--type-title); font-weight: 800; }
-.design-compare-title h2 small { margin-left: 6px; font-size: 11px; font-weight: 700; color: var(--st-text-muted); }
-.design-compare-title p { margin: 0; max-width: 62ch; font-size: 13px; line-height: 1.55; color: var(--st-text-muted); word-break: keep-all; }
-.design-switch { display: flex; flex-wrap: wrap; gap: 6px; }
-.design-switch button.is-active, .design-switch button.active { font-weight: 800; }
-.design-swatch-list { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
-.design-swatch-row {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 6px 10px;
-  padding: 8px var(--space-2);
-  border: 1px solid transparent;
-  border-radius: var(--radius-action);
-  background: var(--nebula-glass);
-  font-size: 13px;
-}
-.design-swatch-row.is-current { border-color: rgba(120, 160, 200, .55); font-weight: 700; }
-.design-swatch-note { font-size: 12px; color: var(--st-text-muted); word-break: keep-all; }
-.design-swatch-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-left: auto; }
-.design-swatch { display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; color: var(--st-text-muted); }
-.design-swatch i { width: 14px; height: 14px; border-radius: 5px; border: 1px solid rgba(24, 43, 73, .16); }
-.design-compare-live { display: grid; gap: var(--space-1); min-width: 0; }
-.design-compare-live-head { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; color: var(--st-text-muted); }
-.design-compare-live-head .ui-icon { width: 16px; height: 16px; }
-.design-live-frame { display: grid; gap: var(--space-2); min-width: 0; }
-@media(max-width:640px) {
-  .design-compare-head { padding: var(--space-2) 14px; }
-  .design-swatch-chips { margin-left: 0; }
-}
 
 /* 27-8) 소리신호등 — 교실 TV 뒤쪽에서도 한눈에 읽히게.
    파스텔 유리 결은 그대로 두고, 켜진 램프만 채도·명도를 올리고 안쪽에 작은 표정을 그린다. */

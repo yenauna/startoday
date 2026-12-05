@@ -61,17 +61,17 @@ try{
  await page.getByRole('button',{name:'+5포인트',exact:true}).click();assert.equal(await page.locator('#modal [name=amount]').inputValue(),'6');
  await page.getByRole('button',{name:'+10포인트',exact:true}).click();assert.equal(await page.locator('#modal [name=amount]').inputValue(),'16');
  await page.getByRole('button',{name:'전액',exact:true}).click();assert.equal(await page.locator('#modal [name=amount]').inputValue(),'35');
- await page.locator('#modal [name=amount]').fill('10');await page.getByRole('button',{name:'기여하기',exact:true}).click();
+ await page.locator('#modal [name=amount]').fill('10');const slider=await page.locator('#modal [data-slide-action]').boundingBox();await page.mouse.move(slider.x+10,slider.y+slider.height/2);await page.mouse.down();await page.mouse.move(slider.x+slider.width-6,slider.y+slider.height/2,{steps:10});await page.mouse.up();
  await page.waitForFunction(()=>document.querySelector('.group-buy-ranking .is-me')?.textContent.includes('(40포인트)'));
  assert.equal(await page.locator('.village-wallet').getAttribute('aria-label'),`내 지갑 ${initialBalance-10}포인트`);
  const second=await context.newPage();await second.goto(url);await second.getByRole('button',{name:'가상 명단으로 먼저 살펴보기',exact:true}).click();await preview(second,1);
  await second.locator('.group-buy-card').filter({hasText:'금요일 보드게임 파티'}).getByRole('button',{name:'함께 모으기(기부)',exact:true}).click();
- await second.locator('#modal [name=amount]').fill('10');await second.getByRole('button',{name:'기여하기',exact:true}).click();
+ await second.locator('#modal [name=amount]').fill('10');await second.locator('#modal [data-slide-action]').press('Enter');
  await page.waitForFunction(()=>document.querySelector('#modal .group-buy-progress-text')?.textContent.includes('현재 85'));
  assert.match(await page.locator('.group-buy-ranking li').nth(1).innerText(),/나래 \(35포인트\)/);
  await page.screenshot({path:'/tmp/group-buy-390.png',fullPage:false});
  // Exceeding the remaining goal within the wallet is automatically capped to 15.
- await page.locator('#modal [name=amount]').fill('30');await page.getByRole('button',{name:'기여하기',exact:true}).click();
+ await page.locator('#modal [name=amount]').fill('30');await page.locator('#modal [data-slide-action]').press('Enter');
  await page.waitForFunction(()=>document.querySelector('#modal .group-buy-progress-text')?.textContent.includes('현재 100'));
  assert.equal(await page.locator('#modal [name=amount]').count(),0);
  assert.equal(await group.getByRole('button',{name:'🎉 모금 완료!',exact:true}).isDisabled(),true);
@@ -107,7 +107,7 @@ try{
  await page.locator('#modal button[type=submit]').click();await page.locator('.student-shell').waitFor();
  await page.getByRole('button',{name:'시장',exact:true}).click();await page.getByRole('button',{name:'상점',exact:true}).click();
  await page.locator('.group-buy-card').filter({hasText:'학급 영화 감상'}).getByRole('button',{name:'함께 모으기(기부)',exact:true}).click();
- await page.locator('#modal [name=amount]').fill('3');await page.getByRole('button',{name:'기여하기',exact:true}).click();
+ await page.locator('#modal [name=amount]').fill('3');await page.locator('#modal [data-slide-action]').press('Enter');
  await page.waitForFunction(()=>document.querySelector('#modal .group-buy-ranking .is-me')?.textContent.includes('(3포인트)'));
  assert.equal(await page.evaluate(async()=>(await import('/js/shared/state.js')).state.impersonatingStudentId),null);
  assert.deepEqual(errors,[]);
