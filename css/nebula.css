@@ -213,7 +213,15 @@
 
   /* 2026-12-05: 상단바는 화면 위에 살짝 떠 있는 밝은 간유리 캡슐이다. 바탕(.sticky-navigation)은
      투명하게 두고 캡슐(header.top)이 유리·테두리·그림자를 가진다. 어두운 스모크드 유리는 쓰지 않는다. */
-  #app .sticky-navigation { background: transparent; box-shadow: none; border-bottom: 0; padding: 8px 0 6px; -webkit-backdrop-filter: none; backdrop-filter: none; }
+  /* 캡슐은 떠 있으되, 스크롤한 내용이 위·옆 틈으로 그대로 비치지 않도록 바탕에 짧은 스크림을 깐다. */
+  #app .sticky-navigation {
+    background: linear-gradient(180deg, var(--nebula-page) 0%, var(--nebula-page) calc(100% - 18px), rgba(255, 255, 255, 0) 100%);
+    box-shadow: none;
+    border-bottom: 0;
+    padding: 8px 0 6px;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
   #app .sticky-navigation > header.top {
     width: calc(100% - 24px);
     max-width: 1728px;
