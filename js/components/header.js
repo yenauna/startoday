@@ -9,6 +9,7 @@ import { render, navigate } from '../app.js';
 import * as C from '../core.js';
 import { db, name, settings } from '../shared/data.js';
 import { state, store } from '../shared/state.js';
+import { syncNavGlassPills } from '../shared/nav-glass-pill.js';
 import { $, btn, esc, opts, toast, dateField } from '../shared/ui.js';
 const classroom=(...args)=>screenAction('classroom','classroom',...args);
 import { recordButtons, saveDirectRecords, demoResetButton } from '../tabs/dashboard.js';
@@ -24,16 +25,18 @@ export function closeNavigation(){
 }
 export function openNavigation(){
  const drawer=$('#navigation-drawer');if(!drawer)return;
- drawer.showModal();$('#navigation-toggle')?.setAttribute('aria-expanded','true');
+ drawer.showModal();$('#navigation-toggle')?.setAttribute('aria-expanded','true');syncNavGlassPills();
  drawer.onclose=()=>{$('#navigation-toggle')?.setAttribute('aria-expanded','false');$('#navigation-toggle')?.focus({preventScroll:true});};
  drawer.onpointerdown=e=>{if(e.target===drawer){const r=drawer.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)closeNavigation();}};
 }
 const MENU_ICONS={'대시보드':'dashboard','기록':'records','일정':'calendar','경제':'economy','광장':'meeting','설정':'settings','디자인':'palette'};
+// 선택된 탭 뒤에서 물방울처럼 미끄러지는 유리 알약(js/shared/nav-glass-pill.js가 위치를 잡는다).
+const NAV_PILL='<span class="nav-glass-pill" aria-hidden="true"><span class="nav-glass-pill-fill"></span></span>';
 // 넓은 PC 화면은 주 메뉴 6개를 상단바 안(학급명 바로 옆)에 인라인으로 펼치고,
 // 중간 너비는 햄버거 드로어, 모바일은 하단 탭 바를 쓴다.
 function headerMenu(){
  const pending=teacherPending(db());
- return `<nav id="header-menu" class="header-menu" aria-label="주 메뉴">${TEACHER_MENU.map(tab=>{
+ return `<nav id="header-menu" class="header-menu" aria-label="주 메뉴" data-nav-glass="header">${NAV_PILL}${TEACHER_MENU.map(tab=>{
   const count=tab==='기록'?pending.records:tab==='광장'?pending.total:0;
   return btn(icon(MENU_ICONS[tab])+`<span>${tab}</span>`+pendingBadge(count),()=>navigate(tab),'header-menu-tab'+(state.tab===tab?' active':''),`data-header-tab="${tab}" aria-label="${tab}" aria-description="처리 대기 ${count}건" ${state.tab===tab?'aria-current="page"':''}`);
  }).join('')}</nav>`;
@@ -41,12 +44,12 @@ function headerMenu(){
 // 중간 너비(761~1099px)의 주 메뉴는 햄버거 드로어로 연다. pc화면·로그아웃은 설정 탭 맨 위로 옮겼다.
 function navigationDrawer(){
  const tabs=TEACHER_MENU,pending=teacherPending(db());
- return `<dialog id="navigation-drawer" class="navigation-drawer" aria-labelledby="navigation-title"><div class="drawer-heading"><h2 id="navigation-title">오늘의 별</h2>${btn('닫기',closeNavigation)}</div><nav class="drawer-tabs" aria-label="주 메뉴">${tabs.map(tab=>btn(icon(MENU_ICONS[tab])+`<span>${tab}</span>`+pendingBadge(tab==='기록'?pending.records:tab==='광장'?pending.total:0),()=>{closeNavigation();navigate(tab);},state.tab===tab?'active':'',`aria-label="${tab}" aria-description="처리 대기 ${tab==='기록'?pending.records:tab==='광장'?pending.total:0}건" ${state.tab===tab?'aria-current="page"':''}`)).join('')}</nav></dialog>`;
+ return `<dialog id="navigation-drawer" class="navigation-drawer" aria-labelledby="navigation-title"><div class="drawer-heading"><h2 id="navigation-title">오늘의 별</h2>${btn('닫기',closeNavigation)}</div><nav class="drawer-tabs" aria-label="주 메뉴" data-nav-glass="drawer">${NAV_PILL}${tabs.map(tab=>btn(icon(MENU_ICONS[tab])+`<span>${tab}</span>`+pendingBadge(tab==='기록'?pending.records:tab==='광장'?pending.total:0),()=>{closeNavigation();navigate(tab);},state.tab===tab?'active':'',`aria-label="${tab}" aria-description="처리 대기 ${tab==='기록'?pending.records:tab==='광장'?pending.total:0}건" ${state.tab===tab?'aria-current="page"':''}`)).join('')}</nav></dialog>`;
 }
 // 모바일은 햄버거 대신 하단 탭 바에서 주 메뉴 6개를 한 번에 꺼낸다(대기 건수 배지 포함).
 function mobileTabBar(){
  const pending=teacherPending(db());
- return `<nav class="mobile-tabbar" aria-label="주 메뉴">${TEACHER_MENU.map(tab=>{
+ return `<nav class="mobile-tabbar" aria-label="주 메뉴" data-nav-glass="mobile">${NAV_PILL}${TEACHER_MENU.map(tab=>{
   const count=tab==='기록'?pending.records:tab==='광장'?pending.total:0;
   return btn(icon(MENU_ICONS[tab])+`<span>${tab}</span>`+pendingBadge(count),()=>navigate(tab),state.tab===tab?'active':'',`data-mobile-tab="${tab}" aria-label="${tab}" aria-description="처리 대기 ${count}건" ${state.tab===tab?'aria-current="page"':''}`);
  }).join('')}</nav>`;

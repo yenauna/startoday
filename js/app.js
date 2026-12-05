@@ -21,6 +21,7 @@ import { $, toast, btn } from './shared/ui.js';
 import { dashboard } from './tabs/dashboard.js';
 import { designView } from './tabs/design-preview.js';
 import { applyDesignTheme } from './shared/design-theme.js';
+import { captureNavGlassPills, syncNavGlassPills } from './shared/nav-glass-pill.js';
 if (window.top !== window.self) {
   document.documentElement.innerHTML = '';
   location.replace('about:blank');
@@ -127,10 +128,12 @@ export function render() {
   applyDesignTheme(state.designTheme);
   document.title = state.tab === '기록' && state.recordsSection==='통계' ? '통계 · 오늘의 별' : '오늘의 별';
   const selectionBefore = captureSelectionMotion();
+  const navGlassBefore = captureNavGlassPills();
   const shell=renderShell(renderTab);
   $('#app').innerHTML=store.partial?`<aside class="boot-status" role="status"><span>${store.hydrationError?'과거 자료를 이어 받지 못했습니다. 연결을 확인해 주세요.':'기본 화면이 준비되었습니다. 과거 자료를 이어 불러오는 중…'}</span>${store.hydrationError?btn('다시 시도',()=>{store.ensureFullSnapshot().catch(()=>{});render();}):''}${btn('로그아웃',async()=>{await store.logout();render();})}</aside><div class="boot-preview" inert aria-busy="true">${shell}</div>`:shell;
   if(store.partial&&!store.hydrationError&&!store.fullLoad&&!hydrationScheduled){hydrationScheduled=true;requestAnimationFrame(()=>{hydrationScheduled=false;store.ensureFullSnapshot().catch(()=>{});});}
   syncQuickComposerDialog();
+  syncNavGlassPills(navGlassBefore);
   bindQuickInput();
   animateSelectionMotion(selectionBefore);
   bindTimetableDrag();

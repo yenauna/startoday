@@ -2770,15 +2770,26 @@ input[type="checkbox"]:not(:where([role="switch"],.toggle,.switch,[data-custom-s
 /* 24) 교사 주 메뉴의 3단계 내비게이션.
    넓은 PC(1100px 이상)는 학급명 옆 상단 인라인 메뉴, 중간 너비(761~1099px)는 햄버거 드로어,
    모바일(760px 이하)은 하단 탭 바를 쓴다. 학급명과 주 메뉴는 gap 8px + margin-left 14px로
-   22px 벌려 로고·학급명 덩어리와 메뉴가 한 덩어리로 붙어 보이지 않게 한다. */
+   22px 벌려 로고·학급명 덩어리와 메뉴가 한 덩어리로 붙어 보이지 않게 한다.
+   2026-12-05: 어두운 유리 대신 앱의 맑은 하늘에 맞춘 밝은 간유리 캡슐로 두고, 선택된 탭은
+   그 위에서 물방울처럼 미끄러지는 유리 알약 하나로 표시한다. 알약의 위치·이동은
+   js/shared/nav-glass-pill.js가 잡고, 여기서는 캡슐과 알약의 결만 정한다. */
+/* 선택 알약: 도형은 위치만 옮기고, 안쪽 유리가 이동할 때 살짝 늘었다 줄어 물방울처럼 보인다. */
+.nav-glass-pill { position:absolute; left:0; top:0; width:0; height:0; border-radius:var(--radius-pill); opacity:0; pointer-events:none; z-index:0; transition:transform .46s cubic-bezier(.32,.72,.24,1), width .46s cubic-bezier(.32,.72,.24,1), height .46s cubic-bezier(.32,.72,.24,1); }
+.nav-glass-pill.is-visible { opacity:1; }
+.nav-glass-pill-fill { position:absolute; inset:0; border-radius:inherit; border:1px solid rgba(255,255,255,.96); background:linear-gradient(135deg, rgba(255,255,255,.62) 0%, rgba(255,255,255,.36) 55%, rgba(255,255,255,.54) 100%), var(--st-selected-bg, #D3DEED); box-shadow:inset 0 1.5px 1px rgba(255,255,255,.98), inset 0 -2px 5px rgba(38,61,96,.05), 0 4px 12px rgba(38,61,96,.12); -webkit-backdrop-filter:blur(14px) saturate(150%); backdrop-filter:blur(14px) saturate(150%); }
+.nav-glass-pill.is-gliding .nav-glass-pill-fill { animation:nav-glass-pill-glide .5s cubic-bezier(.32,.72,.24,1); }
+@keyframes nav-glass-pill-glide { 0% { transform:scale(1,1); } 40% { transform:scale(1.06,.965); } 72% { transform:scale(.985,1.01); } 100% { transform:scale(1,1); } }
+@media(prefers-reduced-motion:reduce) { .nav-glass-pill { transition:none; } .nav-glass-pill.is-gliding .nav-glass-pill-fill { animation:none; } }
 .header-menu { display:none; }
 @media(min-width:1100px) {
   .sticky-navigation #navigation-toggle { display:none !important; }
-  .sticky-navigation .header-menu { display:flex; align-items:center; gap:2px; flex:0 0 auto; min-width:0; margin-left:14px; }
-  .header-menu > .header-menu-tab { position:relative; display:inline-flex; align-items:center; justify-content:center; gap:6px; min-height:34px; padding:5px 9px; border:0; background:transparent; box-shadow:none; color:#40506B; font-size:13px; font-weight:650; line-height:1.15; white-space:nowrap; word-break:keep-all; flex:0 0 auto; }
+  /* 메뉴는 상단 캡슐 안에 놓인 밝은 간유리 트랙이고, 그 안에서 알약이 탭 사이를 미끄러진다. */
+  .sticky-navigation .header-menu { position:relative; display:flex; align-items:center; gap:2px; flex:0 0 auto; min-width:0; margin-left:14px; padding:2px; border:1px solid rgba(255,255,255,.62); border-radius:var(--radius-pill); background:linear-gradient(135deg, rgba(255,255,255,.18) 0%, rgba(255,255,255,.07) 55%, rgba(255,255,255,.14) 100%); box-shadow:inset 0 1px 0 rgba(255,255,255,.72); }
+  .header-menu > .header-menu-tab { position:relative; z-index:1; display:inline-flex; align-items:center; justify-content:center; gap:6px; min-height:34px; padding:5px 9px; border:0; background:transparent; box-shadow:none; color:#40506B; font-size:13px; font-weight:650; line-height:1.15; white-space:nowrap; word-break:keep-all; flex:0 0 auto; }
   .header-menu > .header-menu-tab .ui-icon { width:17px; height:17px; flex:none; }
-  .header-menu > .header-menu-tab:hover { background:rgba(255,255,255,.55); }
-  .header-menu > .header-menu-tab.active { background:var(--st-selected-bg); color:var(--st-selected-text); font-weight:750; }
+  .header-menu > .header-menu-tab:hover { background:rgba(255,255,255,.5); }
+  .header-menu > .header-menu-tab.active,.header-menu > .header-menu-tab.active:hover { background:transparent; color:var(--st-selected-text); font-weight:750; }
   .header-menu .teacher-pending-count { min-width:18px; height:18px; padding:0 4px; font-size:10.5px; }
 }
 @media(min-width:1100px) and (max-width:1199px) {
@@ -2788,15 +2799,17 @@ input[type="checkbox"]:not(:where([role="switch"],.toggle,.switch,[data-custom-s
 .mobile-tabbar { display:none; }
 @media(max-width:760px) {
   #navigation-toggle, #navigation-drawer { display:none !important; }
-  .mobile-tabbar { position:fixed; left:0; right:0; bottom:0; z-index:90; display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:2px; padding:5px 4px calc(5px + env(safe-area-inset-bottom)); background:rgba(247,250,254,.9); border-top:1px solid rgba(255,255,255,.92); box-shadow:0 -4px 18px rgba(38,61,96,.1); -webkit-backdrop-filter:blur(18px) saturate(150%); backdrop-filter:blur(18px) saturate(150%); }
-  .mobile-tabbar > button { position:relative; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; min-width:0; min-height:50px; padding:5px 2px; border:0; background:transparent; box-shadow:none; color:#40506B; font-size:10.5px; font-weight:650; line-height:1.15; white-space:nowrap; }
+  /* 화면 아래에 살짝 떠 있는 밝은 간유리 캡슐. 선택된 탭은 그 안의 유리 알약이 감싼다. */
+  .mobile-tabbar { position:fixed; left:8px; right:8px; bottom:calc(8px + env(safe-area-inset-bottom)); z-index:90; display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:2px; padding:5px 6px; border:1px solid rgba(255,255,255,.92); border-radius:var(--radius-pill); background:var(--nebula-readable, rgba(252,254,255,.74)); box-shadow:0 12px 30px rgba(38,61,96,.16), inset 0 1.5px 1px rgba(255,255,255,.94); -webkit-backdrop-filter:blur(30px) saturate(160%); backdrop-filter:blur(30px) saturate(160%); }
+  .mobile-tabbar > button { position:relative; z-index:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; min-width:0; min-height:50px; padding:5px 2px; border:0; background:transparent; box-shadow:none; color:#40506B; font-size:10.5px; font-weight:650; line-height:1.15; white-space:nowrap; }
   .mobile-tabbar > button .ui-icon { width:19px; height:19px; }
-  .mobile-tabbar > button.active { background:var(--st-selected-bg); color:var(--st-selected-text); font-weight:750; }
+  .mobile-tabbar > button.active,.mobile-tabbar > button.active:hover { background:transparent; color:var(--st-selected-text); font-weight:750; }
   .mobile-tabbar .teacher-pending-count { position:absolute; top:2px; right:calc(50% - 21px); min-width:16px; height:16px; padding:0 3px; border:1.5px solid #fff; font-size:9.5px; }
-  body .shell { padding-bottom:70px; }
+  body .shell { padding-bottom:calc(84px + env(safe-area-inset-bottom)); }
 }
 @media(max-width:350px) {
-  .mobile-tabbar > button { font-size:9.5px; }
+  .mobile-tabbar { left:5px; right:5px; padding-inline:4px; }
+  .mobile-tabbar > button { font-size:9px; padding-inline:1px; }
 }
 
 /* 25) 설정 탭 맨 위의 화면·계정 줄: pc화면 점검과 로그아웃을 한 자리에 둔다. */
