@@ -1465,7 +1465,7 @@ body > .tools-board .tools-window-grip { color: #8FA3BD; }
 .coupon-parcel::before{content:'';position:absolute;inset:0;z-index:0;border-radius:5px;box-shadow:0 26px 30px -16px #5f4a2c66,0 2px 0 #ffffff59;pointer-events:none;transition:opacity .4s ease}
 .coupon-parcel::after{content:'';position:absolute;inset:0;z-index:6;border-radius:3px;pointer-events:none;box-shadow:inset 0 0 0 1px #ffffffa8,inset 0 0 0 2px #a97f4a1f;background:radial-gradient(96% 72% at 2% -20%,#ffffff52,transparent 58%),radial-gradient(96% 96% at 94% 112%,#6f4c220f,transparent 64%),linear-gradient(178deg,#ffffff12,#6f4c2212);transition:opacity .45s ease}
 #modal .coupon-strip{position:absolute;margin:0;padding:0;border:0;background:none;font:inherit;color:#6c5432;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;z-index:2;transform-origin:var(--hinge,50% 100%);transform:translate3d(calc(var(--dx,0)*var(--pull,0)*1px),calc(var(--dy,0)*var(--pull,0)*1px),0) rotate3d(var(--ax,1),var(--ay,0),0,calc(var(--peel,0)*var(--deg,72)*1deg));transition:transform .48s cubic-bezier(.22,1.32,.36,1),opacity .34s ease,filter .2s}
-.coupon-strip.is-dragging{transition:none;filter:drop-shadow(0 8px 10px #6b4f2a45)}
+.coupon-strip.is-dragging{transition:none;filter:drop-shadow(0 12px 12px #5d44235c)}
 #modal .coupon-strip.is-torn{z-index:7;opacity:0;transition:transform .48s cubic-bezier(.22,1.32,.36,1),opacity .34s ease,filter .2s;filter:drop-shadow(0 12px 14px #6b4f2a4d)}
 .coupon-strip[hidden]{display:none}
 .coupon-strip:active{cursor:grabbing}
@@ -1486,7 +1486,7 @@ body > .tools-board .tools-window-grip { color: #8FA3BD; }
 .coupon-strip.is-lane-a>.coupon-strip-lip,.coupon-strip.is-lane-c>.coupon-strip-lip{top:0;border-radius:46% 46% 0 0/70% 70% 0 0;background:linear-gradient(0deg,#fffdf6,#f4e4c6 42%,#d5bd93);box-shadow:inset 0 2px 0 #ffffffb3,0 -7px 9px -5px #5a41234d}
 .coupon-strip.is-lane-b>.coupon-strip-lip,.coupon-strip.is-lane-d>.coupon-strip-lip{bottom:0}
 /* 들린 종이는 빛을 덜 받아 끝 쪽이 어두워진다. */
-.coupon-strip-sheet::after{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:calc(var(--peel,0)*1.1);background:linear-gradient(var(--shade-angle,180deg),#5f422400 34%,#5f42241f 82%,#4c34122e)}
+.coupon-strip-sheet::after{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:calc(var(--peel,0)*1.1);background:linear-gradient(var(--shade-angle,180deg),#5f422400 26%,#5f42242e 74%,#3f2a0d42)}
 /* 이웃 조각이 뜯긴 자리는 종이가 찢긴 듯한 톱니 가장자리로 남는다. */
 .coupon-parcel[data-torn~="lane-b"] .coupon-strip.is-lane-a>.coupon-strip-sheet,.coupon-parcel[data-torn~="lane-c"] .coupon-strip.is-lane-b>.coupon-strip-sheet,.coupon-parcel[data-torn~="lane-d"] .coupon-strip.is-lane-c>.coupon-strip-sheet{clip-path:polygon(0 0,95% 0,90% 4%,97% 9%,92% 15%,96% 22%,88% 28%,94% 34%,93% 41%,98% 47%,89% 54%,96% 60%,91% 67%,97% 73%,90% 80%,95% 86%,92% 93%,96% 100%,0 100%)}
 .coupon-parcel[data-torn~="lane-a"] .coupon-strip.is-lane-b>.coupon-strip-sheet,.coupon-parcel[data-torn~="lane-b"] .coupon-strip.is-lane-c>.coupon-strip-sheet,.coupon-parcel[data-torn~="lane-c"] .coupon-strip.is-lane-d>.coupon-strip-sheet{clip-path:polygon(100% 0,5% 0,10% 4%,3% 9%,8% 15%,4% 22%,12% 28%,6% 34%,7% 41%,2% 47%,11% 54%,4% 60%,9% 67%,3% 73%,10% 80%,5% 86%,8% 93%,4% 100%,100% 100%)}
@@ -1504,10 +1504,10 @@ body > .tools-board .tools-window-grip { color: #8FA3BD; }
 /* 리본 띠와 매듭 */
 .coupon-strip.is-ribbon>.coupon-strip-sheet{background-color:#dda49a;background-image:linear-gradient(180deg,#ffffff59,#ffffff00 26%,#7a3a2c14 88%),repeating-linear-gradient(90deg,#ffffff1a 0 1.5px,#ffffff00 1.5px 7px),linear-gradient(180deg,#f1ccc1,#dda197 38%,#c8867a 72%,#d69c92);border-radius:2px;box-shadow:inset 0 3px 0 #ffffff6b,inset 0 -3px 0 #7a403412,0 3px 8px #5432283d}
 .coupon-ribbon-knot{position:absolute;left:50%;top:50%;width:68px;height:40px;transform:translate(-50%,-50%);pointer-events:none}
-.coupon-ribbon-knot i{position:absolute;top:5px;width:31px;height:28px;border:1px solid #ffffff80;border-radius:52% 48% 46% 54%/60% 56% 44% 40%;background:linear-gradient(155deg,#f5d5ca,#dda094 56%,#c07c72);box-shadow:inset -3px -3px 7px #7d41363d,inset 3px 3px 7px #ffffff8c,0 3px 6px #5a32243d}
+.coupon-ribbon-knot i{position:absolute;top:5px;width:31px;height:28px;border:1px solid #a86c5f3d;border-radius:52% 48% 46% 54%/60% 56% 44% 40%;background:linear-gradient(158deg,#e6ad9f,#d3907f 58%,#bd7b6f);box-shadow:inset 0 -4px 7px #8d4f4238,inset 0 2px 4px #ffffff4a,0 3px 6px #5a32243d}
 .coupon-ribbon-knot i:first-child{left:0;transform:rotate(-14deg)}
 .coupon-ribbon-knot i:last-child{right:0;transform:rotate(14deg)}
-.coupon-ribbon-knot b{position:absolute;left:50%;top:50%;width:17px;height:17px;transform:translate(-50%,-50%) rotate(10deg);border-radius:5px 6px 4px 6px;background:linear-gradient(150deg,#f9e0d6,#cd8b7e);box-shadow:inset 0 0 0 1px #ffffff8c,0 2px 5px #502d231f}
+.coupon-ribbon-knot b{position:absolute;left:50%;top:50%;width:17px;height:17px;transform:translate(-50%,-50%) rotate(10deg);border-radius:5px 6px 4px 6px;background:linear-gradient(150deg,#dda193,#c07f72);box-shadow:inset 0 0 0 1px #ffffff4d,0 2px 5px #502d231f}
 .coupon-ribbon-knot::before,.coupon-ribbon-knot::after{content:'';position:absolute;top:calc(50% - 4px);width:15px;height:26px;border-radius:3px 3px 7px 7px;background:linear-gradient(180deg,#eec3b8,#cd8b7e 78%,#bb7368);box-shadow:0 2px 4px #5a32242e;clip-path:polygon(0 0,100% 0,100% 76%,50% 100%,0 76%)}
 .coupon-ribbon-knot::before{left:calc(50% - 19px);transform:rotate(14deg)}
 .coupon-ribbon-knot::after{right:calc(50% - 19px);transform:rotate(-14deg)}
