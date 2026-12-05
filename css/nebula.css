@@ -211,7 +211,28 @@
     box-shadow: var(--glass-bevel);
   }
 
-  #app .sticky-navigation .top { background: transparent; box-shadow: none; }
+  /* 2026-12-05: 상단바는 화면 위에 살짝 떠 있는 밝은 간유리 캡슐이다. 바탕(.sticky-navigation)은
+     투명하게 두고 캡슐(header.top)이 유리·테두리·그림자를 가진다. 어두운 스모크드 유리는 쓰지 않는다. */
+  #app .sticky-navigation { background: transparent; box-shadow: none; border-bottom: 0; padding: 8px 0 6px; -webkit-backdrop-filter: none; backdrop-filter: none; }
+  #app .sticky-navigation > header.top {
+    width: calc(100% - 24px);
+    max-width: 1728px;
+    margin: 0 auto;
+    padding-inline: 14px;
+    border: 1px solid var(--nebula-edge);
+    border-radius: var(--radius-pill, 9999px);
+    background: var(--nebula-readable);
+    box-shadow: 0 12px 30px rgba(38, 61, 96, .12), inset 0 1.5px 1px rgba(255, 255, 255, .96);
+    -webkit-backdrop-filter: blur(22px) saturate(150%);
+    backdrop-filter: blur(22px) saturate(150%);
+  }
+  @media(max-width:760px) {
+    #app .sticky-navigation { padding: 6px 0 4px; }
+    #app .sticky-navigation > header.top { width: calc(100% - 12px); padding-inline: 8px; }
+  }
+  @media(max-width:350px) {
+    #app .sticky-navigation > header.top { width: calc(100% - 8px); padding-inline: 5px; }
+  }
   #app .sticky-navigation .tabs button,
   #app .student-home-topbar .economy-subtabs button {
     border-radius: 999px;
@@ -228,6 +249,21 @@
 
   #app :is(.top button, .student-home-topbar button, .login button, .record-action) {
     box-shadow: var(--glass-bevel);
+  }
+
+  /* 주 메뉴 탭은 유리 트랙 위의 글자·아이콘만 두고, 선택 표시는 미끄러지는 알약 하나가 맡는다. */
+  #app .sticky-navigation .header-menu > .header-menu-tab,
+  #app .sticky-navigation .header-menu > .header-menu-tab.active,
+  #app .sticky-navigation .header-menu > .header-menu-tab.active:hover {
+    background: transparent;
+    box-shadow: none;
+  }
+  #app .sticky-navigation .header-menu > .header-menu-tab:hover { background: rgba(255, 255, 255, .42); }
+  #app .mobile-tabbar > button,
+  #app .mobile-tabbar > button.active,
+  #app .mobile-tabbar > button.active:hover {
+    background: transparent;
+    box-shadow: none;
   }
 
   #app .record-action.record-praise:hover { background: #B7CFEA; }
@@ -398,13 +434,14 @@
  #app .brand-home small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:26ch}
  #app .top .navigation-toggle{flex:none;color:var(--text)}
  #app .sticky-navigation .navigation-toggle{padding:5px;width:30px;height:30px;min-width:30px;min-height:30px}
- #app .navigation-drawer{position:fixed;inset:0 auto 0 0;margin:0;width:min(300px,86vw);max-width:86vw;height:100dvh;max-height:100dvh;padding:20px 16px;border:0;border-radius:0 20px 20px 0;background:var(--nebula-readable,#faf8ff);color:var(--text);box-shadow:8px 0 32px #38344e26;overflow-y:auto;transform:translateX(0);opacity:1;transition:transform .22s ease-out,opacity .22s ease-out;overscroll-behavior:contain}
+ #app .navigation-drawer{position:fixed;inset:10px auto 10px 10px;margin:0;width:min(320px,86vw);max-width:86vw;height:auto;max-height:calc(100dvh - 20px);padding:18px 14px;border:1px solid var(--nebula-edge,#E7EEF7);border-radius:26px;background:var(--nebula-readable,#faf8ff);color:var(--text);box-shadow:0 24px 60px #172a4447,inset 0 1.5px 1px #FFFFFFF2;overflow-y:auto;transform:translateX(0);opacity:1;transition:transform .28s cubic-bezier(.32,.72,.24,1),opacity .22s ease-out;-webkit-backdrop-filter:blur(28px) saturate(160%);backdrop-filter:blur(28px) saturate(160%);overscroll-behavior:contain}
  #app .navigation-drawer::backdrop{background:#28203945;backdrop-filter:blur(4px)}
  #app .drawer-heading{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px}
  #app .drawer-heading h2{margin:0}
- #app .drawer-tabs{display:flex;flex-direction:column;gap:5px}
- #app .drawer-tabs button{text-align:left;min-height:44px;padding:10px 14px;box-shadow:none;background:transparent;border-color:transparent}
- #app .drawer-tabs button.active{background:var(--st-selected-bg,#e5dff2);color:var(--st-selected-text,#443663);font-weight:700}
+ #app .drawer-tabs{position:relative;display:flex;flex-direction:column;gap:4px}
+ #app .drawer-tabs>button{position:relative;z-index:1;text-align:left;min-height:44px;padding:10px 14px;border:0;box-shadow:none;background:transparent;border-color:transparent}
+ #app .drawer-tabs>button:hover{background:rgba(255,255,255,.5)}
+ #app .drawer-tabs button.active,.drawer-tabs button.active:hover{background:transparent;color:var(--st-selected-text,#443663);font-weight:750}
  #app .drawer-footer{border-top:1px solid var(--line);margin-top:20px;padding-top:16px}
  #app #record-filter{align-items:center;gap:8px}
  #app #record-filter>input:not([type=hidden]),#app #record-filter>select{min-height:40px;flex:1 1 120px;min-width:0;width:auto}
@@ -461,7 +498,7 @@
  .password-strength[data-level=medium] .password-strength-track:after{width:60%;background:#92711d}
  .password-strength[data-level=strong] .password-strength-track:after{width:100%;background:#247050}
  .password-strength small{color:#625573}
- @starting-style{#app .navigation-drawer[open]{transform:translateX(-100%);opacity:0}}
+ @starting-style{#app .navigation-drawer[open]{transform:translateX(-14px) scale(.985);opacity:0}}
  @media(max-width:640px){
   #app .top{padding:2px 8px;min-height:30px}
   #app .header-leading{gap:4px}
@@ -791,7 +828,7 @@
  .mobile-quick-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;flex:1 1 100%;width:100%;margin:0}
  .mobile-quick-actions .record-action{min-width:0;min-height:42px;padding:6px 3px;font-size:13px;white-space:nowrap}
  /* 하단 탭 바(60px 남짓) 위에 떠 있어야 하므로 기록 막대의 바닥 여백을 탭 바 높이만큼 올린다. */
- @media(max-width:760px){.mobile-record-bar:not([hidden]){display:flex;inset:auto 12px calc(64px + env(safe-area-inset-bottom))}body.has-mobile-record-bar .shell{padding-bottom:150px}}
+ @media(max-width:760px){.mobile-record-bar:not([hidden]){display:flex;inset:auto 12px calc(84px + env(safe-area-inset-bottom))}body.has-mobile-record-bar .shell{padding-bottom:172px}}
  @media(min-width:761px){.mobile-record-bar{display:none}}
 }
 
@@ -1148,15 +1185,15 @@
   #app .constellation-hero .icon-button:hover { background: #FFFFFF1F; }
 }
 @media screen {
-  /* 메뉴 서랍은 긴 목록을 읽는 면이라 상단 메뉴바보다 조금 더 불투명하게 둔다. */
+  /* 메뉴 서랍은 긴 목록을 읽는 면이라 상단 메뉴바와 같은 읽기용 유리를 쓰되, 둥글게 떠 있는 패널로 둔다. */
   #app .navigation-drawer {
-    background: linear-gradient(160deg, #FBFCFF, #EEF5FD);
-    border-right: 1px solid rgba(255, 255, 255, .92);
-    box-shadow: 8px 0 32px rgba(38, 61, 96, .16);
+    background: var(--nebula-readable);
+    border: 1px solid var(--nebula-edge);
+    box-shadow: 0 24px 60px rgba(23, 42, 68, .28), inset 0 1.5px 1px rgba(255, 255, 255, .96);
   }
-  #app .navigation-drawer::backdrop { background: #1B2A3F4D; }
+  #app .navigation-drawer::backdrop { background: #1B2A3F4D; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
   #app .drawer-tabs button { color: #263B55; }
-  #app .drawer-tabs button.active { background: #D3DEED; color: #193452; }
+  #app .drawer-tabs button.active { background: transparent; color: #193452; }
 }
 
 /* 수업도구 창의 상단 바는 '잡아 옮기는 곳'으로 보이게 창 본문과 다른 유리 띠를 준다.
