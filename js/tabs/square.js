@@ -1,3 +1,6 @@
+import {teacherConstitutionView} from '../components/constitution-view.js';
+import {db, commit, up} from '../shared/data.js';
+import {store} from '../shared/state.js';
 import {teacherSurveys} from './surveys.js';
 import {meetingsView} from './meetings.js';
 import {teacherPraisePane} from '../components/praise-view.js';
@@ -28,6 +31,6 @@ export function teacherSquareView() {
     teacherSquareTab = key;
     render();
   }, teacherSquareTab === key ? 'active' : '', `aria-pressed="${teacherSquareTab === key}" data-square-tab="${key}"`)).join('')}</nav>`;
-  const body = teacherSquareTab === 'minutes' ? meetingsView('minutes') : teacherSquareTab === 'praise' ? teacherPraisePane() : teacherSquareTab === 'survey' ? teacherSurveys() : teacherSquareTab === 'songs' ? teacherSongPane() : meetingsView('votes');
+  const body = teacherSquareTab === 'constitution' ? teacherConstitutionView(settings(),text=>commit([up('settings',{...db().settings[0],classConstitution:text})]),render,store.mode+':'+store.classId+':'+settings().academicYear) : teacherSquareTab === 'minutes' ? meetingsView('minutes') : teacherSquareTab === 'praise' ? teacherPraisePane() : teacherSquareTab === 'survey' ? teacherSurveys() : teacherSquareTab === 'songs' ? teacherSongPane() : meetingsView('votes');
   return `<main class="teacher-square" data-square-section="${esc(teacherSquareTab)}">${nav}<div class="teacher-square-body">${body}</div></main>`;
 }

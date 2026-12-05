@@ -1,3 +1,4 @@
+import {quietStarlight} from '../components/starlight.js';
 import {symbolControlLabel} from './control-shapes.js';
 import {icon} from '../components/icons.js';
 import * as C from '../core.js';
@@ -22,7 +23,7 @@ export const btn = (label, fn, cls = '', attrs = '') => {
   return `<button type="button" class="${cls}" data-action="${id}" ${attrs}>${label}</button>`;
 };
 export const badge = (x, title = '') => `<span class="badge"${title ? ` title="${esc(title)}"` : ''}>${esc(x)}</span>`;
-export const empty = (title, desc = '') => `<div class="empty"><h3>${esc(title)}</h3>${esc(desc)}</div>`;
+export const empty = (title, desc = '') => `<div class="empty">${quietStarlight()}<h3>${esc(title)}</h3>${esc(desc)}</div>`;
 export const opts = (values, value) => values.map(v => {
   const [key, label] = Array.isArray(v) ? v : [v, v];
   return `<option value="${esc(key)}" ${String(value) === String(key) ? 'selected' : ''}>${esc(label)}</option>`;

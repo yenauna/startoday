@@ -424,3 +424,5 @@ await import('./jobs.sql.mjs');
 await import('./boot.sql.mjs');
 
 await import('./teacher-workflow.sql.mjs');
+
+await import('./constitution-coupon.sql.mjs');

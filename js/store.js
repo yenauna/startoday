@@ -4,7 +4,7 @@ import {meetingOps} from './meetings.js';
 import {praiseOps,praiseReviewOps} from './praise.js';
 import {songOps,songReviewOps} from './songs.js';
 import {financeOrderOps,financeSettleOps,validSymbol} from './finance.js';
-import { surveySubmitOps, TABLES, normalizeDB, initialDB, applyOps, uid, now, assignmentPolicyOps, areaMigrationOps, mergeRewardTitles, demoDB, DEMO_INITIAL_PASSWORD, shopBuyOps, shopRefundOps, shopUseOps, teacherGiftOps, teacherBalanceAdjustOps, shopFundGroupBuyOps, shopUseGroupBuyOps, teacherReclaimOps, teacherUndoGiftOps, resetClassOps, allTables, RESET_KEEP_TABLES } from './core.js';
+import { surveySubmitOps, TABLES, normalizeDB, initialDB, applyOps, uid, now, assignmentPolicyOps, areaMigrationOps, mergeRewardTitles, demoDB, DEMO_INITIAL_PASSWORD, shopRandomCouponOps, shopBuyOps, shopRefundOps, shopUseOps, teacherGiftOps, teacherBalanceAdjustOps, shopFundGroupBuyOps, shopUseGroupBuyOps, teacherReclaimOps, teacherUndoGiftOps, resetClassOps, allTables, RESET_KEEP_TABLES } from './core.js';
 export class Store {
   async submitLocalSurvey(studentId,surveyId,placements){
     if(!['demo','local'].includes(this.mode))throw Error('로컬 모드가 아닙니다.');
@@ -481,6 +481,7 @@ export class Store {
         if (saved) this.db = normalizeDB(JSON.parse(saved));
         const maturityOps=financeSettleOps(this.db);if(maturityOps.length)await this.commitSnapshot(maturityOps);
         const makers = {
+          random: (database,id,request)=>shopRandomCouponOps(database,id,request,Math.random,amount),
           buy: shopBuyOps,
           refund: (database,id,target)=>shopRefundOps(database,id,target,teacherRefund),
           use: shopUseOps,
@@ -488,8 +489,8 @@ export class Store {
         };
         const ops = action === 'undo_gift' ? teacherUndoGiftOps(this.db, studentId, target) : action === 'reclaim' ? teacherReclaimOps(this.db, studentId, target, amount === 1) : action === 'fund' ? shopFundGroupBuyOps(this.db, studentId, target, amount) : action === 'group_use' ? shopUseGroupBuyOps(this.db, target) : action === 'adjust' ? teacherBalanceAdjustOps(this.db, studentId, amount, memo) : makers[action]?.(this.db, studentId, target);
         if (!ops) throw Error('지원하지 않는 거래입니다.');
-        await this.commitSnapshot(ops);
-        return ops.find(op => op.table === 'economy_tx' && op.data?.type === '선물')?.id || null;
+        if(ops.length)await this.commitSnapshot(ops);
+        return action === 'random' ? target : ops.find(op => op.table === 'economy_tx' && op.data?.type === '선물')?.id || null;
       }
     };
     // Same-origin tabs serialize read/check/write; cloud transactions lock the class row.
