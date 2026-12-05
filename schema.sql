@@ -1216,17 +1216,24 @@ end $$;
 revoke all on function public.startoday_student_payload(uuid,text) from public,anon,authenticated;
 -- Remove the code-based public API so it cannot bypass mandatory password changes.
 drop function if exists public.startoday_student_login(text,text);
-create or replace function public.startoday_student_authenticate(p_school text,p_grade text,p_class text,p_no integer,p_password text)
+-- A student's name is now part of the login identity, so a mistyped number alone cannot
+-- open a classmate's screen. Every other student RPC keeps calling this with five arguments
+-- and passes no name (p_name null), so only login and password change require the name.
+drop function if exists public.startoday_student_authenticate(text,text,text,integer,text);
+create or replace function public.startoday_student_authenticate(p_school text,p_grade text,p_class text,p_no integer,p_password text,p_name text default null)
 returns jsonb language plpgsql security definer set search_path=public,pg_temp as $$
 declare matches jsonb; cid uuid; sid text; student jsonb; config jsonb; initial text; expected text;
- v_failures integer; started timestamptz; must_change boolean; v_hash text; v_temporary boolean;
+ v_failures integer; started timestamptz; must_change boolean; v_hash text; v_temporary boolean; v_name text;
 begin
- if p_school is null or length(trim(p_school))=0 or length(p_school)>200 or p_grade not in ('1','2','3','4','5','6') or p_grade is null or p_class is null or length(trim(p_class))=0 or length(p_class)>40 or p_no is null or p_no<1 or p_password is null or length(p_password)>200 or p_password ~ '[^가-힣0-9]' then return null;end if;
+ if p_school is null or length(trim(p_school))=0 or length(p_school)>200 or p_grade not in ('1','2','3','4','5','6') or p_grade is null or p_class is null or length(trim(p_class))=0 or length(p_class)>40 or p_no is null or p_no<1 or p_password is null or length(p_password)>200 or p_password ~ '[^가-힣0-9]' or length(coalesce(p_name,''))>100 then return null;end if;
+ -- Names are compared trimmed; a blank name never matches, so callers that require the name pass it through.
+ v_name:=nullif(btrim(coalesce(p_name,'')),'');
  select jsonb_agg(jsonb_build_object('cid',s.class_id,'sid',s.id)) into matches
  from public.startoday_students s join public.startoday_settings cfg on cfg.class_id=s.class_id and cfg.id='main'
  where s.data->>'deletedAt' is null and s.data->>'no'=p_no::text
  and (trim(p_school)=cfg.data->>'schoolName' or trim(p_school)=nullif(cfg.data->>'schoolCode',''))
- and cfg.data->>'grade'=p_grade and trim(cfg.data->>'classGroup')=trim(p_class);
+ and cfg.data->>'grade'=p_grade and trim(cfg.data->>'classGroup')=trim(p_class)
+ and (p_name is null or v_name=trim(coalesce(s.data->>'name','')));
  if matches is null or jsonb_array_length(matches)<>1 then return null;end if;
  cid:=(matches->0->>'cid')::uuid;sid:=matches->0->>'sid';
  -- Same lock ordering as teacher commits; re-read credentials after locking.
@@ -1234,7 +1241,8 @@ begin
  select s.data,cfg.data into student,config from public.startoday_students s join public.startoday_settings cfg on cfg.class_id=s.class_id and cfg.id='main'
  where s.class_id=cid and s.id=sid and s.data->>'deletedAt' is null and s.data->>'no'=p_no::text
  and (trim(p_school)=cfg.data->>'schoolName' or trim(p_school)=nullif(cfg.data->>'schoolCode',''))
- and cfg.data->>'grade'=p_grade and trim(cfg.data->>'classGroup')=trim(p_class);
+ and cfg.data->>'grade'=p_grade and trim(cfg.data->>'classGroup')=trim(p_class)
+ and (p_name is null or v_name=trim(coalesce(s.data->>'name','')));
  if student is null then return null;end if;
  -- Fail closed: a class that never set its own initial password has no shared value to fall back on.
  initial:=nullif(btrim(coalesce(config->>'defaultStudentPassword','')),'');
@@ -1272,23 +1280,28 @@ begin
  must_change:=coalesce(student->>'passwordChanged','false')<>'true' or student->>'passwordResetRequired'='true' or coalesce(must_change,false);
  return jsonb_build_object('cid',cid,'sid',sid,'student',student,'config',config,'mustChangePassword',coalesce(must_change,false));
 end $$;
-revoke all on function public.startoday_student_authenticate(text,text,text,integer,text) from public,anon,authenticated;
-create or replace function public.startoday_student_login(p_school text,p_grade text,p_class text,p_no integer,p_password text)
+revoke all on function public.startoday_student_authenticate(text,text,text,integer,text,text) from public,anon,authenticated;
+drop function if exists public.startoday_student_login(text,text,text,integer,text);
+create or replace function public.startoday_student_login(p_school text,p_grade text,p_class text,p_no integer,p_password text,p_name text default null)
 returns jsonb language plpgsql security definer set search_path=public,pg_temp as $$
 declare verified jsonb;
 begin
- verified:=public.startoday_student_authenticate(p_school,p_grade,p_class,p_no,p_password);
+ -- The name is part of what a student types to sign in: a wrong number alone must not open another student's screen.
+ if p_name is null or btrim(p_name)='' then return null;end if;
+ verified:=public.startoday_student_authenticate(p_school,p_grade,p_class,p_no,p_password,p_name);
  if verified is null then return null;end if;
  if verified->>'mustChangePassword'='true' then return jsonb_build_object('mustChangePassword',true);end if;
  return public.startoday_student_payload((verified->>'cid')::uuid,verified->>'sid')||jsonb_build_object('mustChangePassword',false);
 end $$;
-revoke all on function public.startoday_student_login(text,text,text,integer,text) from public;
-grant execute on function public.startoday_student_login(text,text,text,integer,text) to anon,authenticated;
-create or replace function public.startoday_student_change_password(p_school text,p_grade text,p_class text,p_no integer,p_old_password text,p_new_password text)
+revoke all on function public.startoday_student_login(text,text,text,integer,text,text) from public;
+grant execute on function public.startoday_student_login(text,text,text,integer,text,text) to anon,authenticated;
+drop function if exists public.startoday_student_change_password(text,text,text,integer,text,text);
+create or replace function public.startoday_student_change_password(p_school text,p_grade text,p_class text,p_no integer,p_old_password text,p_new_password text,p_name text default null)
 returns jsonb language plpgsql security definer set search_path=public,pg_temp as $$
 declare verified jsonb; cid uuid; sid text; initial text; rev bigint; owner uuid;
 begin
- verified:=public.startoday_student_authenticate(p_school,p_grade,p_class,p_no,p_old_password);
+ if p_name is null or btrim(p_name)='' then return null;end if;
+ verified:=public.startoday_student_authenticate(p_school,p_grade,p_class,p_no,p_old_password,p_name);
  if verified is null then return null;end if;
  initial:=nullif(btrim(coalesce(verified->'config'->>'defaultStudentPassword','')),'');
  -- The class initial password is one-shot: it may only open a change for a student who has none yet.
@@ -1303,8 +1316,8 @@ begin
  delete from public.startoday_student_login_attempts where class_id=cid and student_id=sid;
  return public.startoday_student_payload(cid,sid)||jsonb_build_object('mustChangePassword',false);
 end $$;
-revoke all on function public.startoday_student_change_password(text,text,text,integer,text,text) from public;
-grant execute on function public.startoday_student_change_password(text,text,text,integer,text,text) to anon,authenticated;
+revoke all on function public.startoday_student_change_password(text,text,text,integer,text,text,text) from public;
+grant execute on function public.startoday_student_change_password(text,text,text,integer,text,text,text) to anon,authenticated;
 -- Teacher reset also clears a failed-login lock, including reset to the same value.
 create or replace function public.startoday_student_reset_attempts() returns trigger language plpgsql security definer set search_path=public,pg_temp as $$
 begin

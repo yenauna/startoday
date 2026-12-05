@@ -32,7 +32,7 @@ try {
   }};
   (await import('/js/app.js')).render();ui.studentLoginDialog();
  });
- await page.locator('#modal [name=schoolName]').fill('아바타초등학교');await page.locator('#modal [name=grade]').fill('5');await page.locator('#modal [name=classGroup]').fill('1');await page.locator('#modal [name=no]').fill('1');await page.locator('#modal [name=password]').fill('나만암호7');await page.locator('#modal button[type=submit]').click();await page.locator('.student-shell').waitFor();
+ await page.locator('#modal [name=schoolName]').fill('아바타초등학교');await page.locator('#modal [name=grade]').fill('5');await page.locator('#modal [name=classGroup]').fill('1');await page.locator('#modal [name=no]').fill('1');await page.locator('#modal [name=name]').fill('가온');await page.locator('#modal [name=password]').fill('나만암호7');await page.locator('#modal button[type=submit]').click();await page.locator('.student-shell').waitFor();
  await page.getByRole('button',{name:'아바타 옷장',exact:true}).click();await page.getByRole('button',{name:'옷 가게',exact:true}).click();
  for(const category of ['옷','효과','배경','머리'])await page.getByRole('button',{name:category,exact:true}).click();
  const hair=page.locator('[data-avatar-id=hair_1]');await hair.getByRole('button',{name:'구매',exact:true}).click();await page.waitForFunction(()=>document.querySelector('#toast')?.textContent.includes('최신 schema.sql'));assert.equal(await hair.getByRole('button',{name:'구매',exact:true}).isEnabled(),true);

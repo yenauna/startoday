@@ -12,7 +12,8 @@ export function studentPasswordInfo(student, config) {
   };
 }
 export function studentIdentityMatches(student, config, identity) {
-  return !student.deletedAt && Number(student.no) === Number(identity.no) && [config.schoolName, config.schoolCode].filter(Boolean).includes(identity.school) && String(config.grade || '') === String(identity.grade) && String(config.classGroup || '').trim() === String(identity.classGroup).trim();
+  // 이름까지 넷이 모두 맞아야 한다 — 번호를 잘못 눌러 옆자리 친구 화면으로 들어가지 않게.
+  return !student.deletedAt && Number(student.no) === Number(identity.no) && [config.schoolName, config.schoolCode].filter(Boolean).includes(identity.school) && String(config.grade || '') === String(identity.grade) && String(config.classGroup || '').trim() === String(identity.classGroup).trim() && String(student.name || '').trim() === String(identity.name || '').trim() && !!String(identity.name || '').trim();
 }
 export function isKoreanPassword(password) {
   return typeof password === 'string' && Array.from(password).length >= 5 && password.length <= 200 && /^[가-힣0-9]+$/.test(password) && /[가-힣]/.test(password);

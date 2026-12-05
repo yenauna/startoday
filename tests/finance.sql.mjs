@@ -16,7 +16,7 @@ try{
  await pg.query('select public.startoday_commit($1,$2,$3::jsonb)',[cid,snap.revision,JSON.stringify(C.TABLES.flatMap(t=>d[t].map(data=>({table:t,id:data.id,data}))))]);
  const teacher=async(action,student=null,payload={})=>(await pg.query('select public.startoday_teacher_finance($1,$2,$3,$4::jsonb) as data',[cid,student,action,JSON.stringify(payload)])).rows[0].data;
  await pg.query("select public.startoday_economy_action($1,'s','adjust',null,1000,'元金')",[cid]);
- await as('anon');await pg.query("select public.startoday_student_change_password('FINANCE001','5','1',1,'바람123','별빛123')");
+ await as('anon');await pg.query("select public.startoday_student_change_password('FINANCE001','5','1',1,'바람123','별빛123','가온')");
  const student=async(action,payload={})=>(await pg.query("select public.startoday_student_finance('FINANCE001','5','1',1,'별빛123',$1,$2::jsonb) as data",[action,JSON.stringify(payload)])).rows[0].data;
  await assert.rejects(pg.query("select public.startoday_student_finance('FINANCE001','5','1',1,'오류123','refresh','{}')"),/AUTH_REQUIRED/);
  await assert.rejects(pg.query('select * from public.startoday_bank_deposits'),/permission denied/);
@@ -51,7 +51,7 @@ try{
  await pg.query('select public.startoday_commit($1,$2,$3::jsonb)',[cid,snap.revision,JSON.stringify([{table:'settings',id:'main',data:cfg}])]);
  await pg.exec('reset role');await pg.query("update public.startoday_stock_quotes set updated_at=clock_timestamp()-interval '31 minutes' where class_id=$1",[cid]);
  await as('anon');await assert.rejects(student('buy',{requestId:C.uid(),symbol:'005930.KS',amountPoints:1}),/QUOTE_STALE/);
- const peer=(await pg.query("select public.startoday_student_change_password('FINANCE001','5','1',2,'바람123','다른별123') as data")).rows[0].data;
+ const peer=(await pg.query("select public.startoday_student_change_password('FINANCE001','5','1',2,'바람123','다른별123','나래') as data")).rows[0].data;
  assert.equal(peer.economy.finance.deposits.length,0);assert.equal(peer.economy.finance.orders.length,0);assert.equal(peer.economy.finance.holdings.length,0);
  await assert.rejects(pg.query("select public.startoday_student_finance('FINANCE001','5','1',2,'다른별123','quote',$1::jsonb)",[JSON.stringify({requestId:C.uid(),symbol:'005930.KS',priceKrw:1})]),/INVALID_FINANCE_ACTION/);
  await pg.exec('reset role');

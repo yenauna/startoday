@@ -18,7 +18,7 @@ try {
  d.students=[{id:'s',no:1,name:'가상학생'}];d.shop_items=[{id:item,name:'환불쿠폰',category:'기타',price:7,stock:3}];
  await pg.query('select public.startoday_commit($1,$2,$3::jsonb)',[cid,0,JSON.stringify(C.TABLES.flatMap(t=>d[t].map(data=>({table:t,id:data.id,data}))))]);
  await as('anon');
- assert((await pg.query("select public.startoday_student_change_password('REFUND001','5','1',1,'바람123','별빛123') as data")).rows[0].data);
+ assert((await pg.query("select public.startoday_student_change_password('REFUND001','5','1',1,'바람123','별빛123','가상학생') as data")).rows[0].data);
  await as('authenticated',owner);
  const action=async(kind,target=null,amount=0)=>(await pg.query('select public.startoday_economy_action($1,$2,$3,$4,$5,$6) as data',[cid,'s',kind,target,amount,'테스트'])).rows[0].data;
  await action('adjust',null,100);const bought=await action('buy',item),purchase=bought.transactionId;assert(purchase);

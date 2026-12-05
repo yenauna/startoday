@@ -17,7 +17,7 @@ const a={id:'project',title:'누적 리코더',date:C.addDays(C.today(),30),endD
 d.assignments=[a];d.attendance=[{id:'ex',date:C.today(),studentId:'one',excluded:true}];d.shop_items=[{id:C.uid(),name:'스티커',price:10,stock:2}];
 async function commit(ops){const s=await snap();return pg.query('select public.startoday_commit($1,$2,$3::jsonb)',[cid,s.revision,JSON.stringify(ops)]);}
 await commit(C.TABLES.flatMap(table=>d[table].map(data=>({table,id:data.id,data}))));
-async function login(){await pg.exec('set role anon');await identity('');return(await pg.query('select public.startoday_student_login($1,$2,$3,$4,$5) as data',['프로젝트초등학교','5','1',1,'나만암호7'])).rows[0].data;}
+async function login(){await pg.exec('set role anon');await identity('');return(await pg.query('select public.startoday_student_login($1,$2,$3,$4,$5,$6) as data',['프로젝트초등학교','5','1',1,'나만암호7','가온'])).rows[0].data;}
 let student=await login();assert.equal(student.tasks.find(t=>t.id===a.id).status,'진행중');assert.deepEqual(student.tasks.find(t=>t.id===a.id).questSubtasks,a.questSubtasks);
 await pg.exec('set role authenticated');await identity(owner);
 for(const item of ['작은별','학교종','아리랑']){const s=await snap();await commit(C.questSubtaskOps(s.data,a,C.today(),'one',item,true));}

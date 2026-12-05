@@ -37,6 +37,11 @@ function fixture() {
     };
   const fieldsDOM=new Map();
   function fieldNode(selector){if(!fieldsDOM.has(selector))fieldsDOM.set(selector,{value:'',dataset:{},hidden:true,textContent:'',attributes:{},setAttribute(k,v){this.attributes[k]=v;},removeAttribute(k){delete this.attributes[k];},focus(){},addEventListener(){},querySelector(){return fieldNode('meter-label');}});return fieldsDOM.get(selector);}
+  const memory={
+    saved:null,
+    remembered:[],
+    forgotten:0
+  };
   const context = {
     C,
     constellationHero:()=>'',
@@ -47,7 +52,7 @@ function fixture() {
     bindPraiseDraft:()=>{},
     praiseStudentMode:()=>'',
     document: {
-      querySelector: selector => /newPassword|student-password-strength|name=password|student-login-error/.test(selector)?fieldNode(selector):null
+      querySelector: selector => /newPassword|student-password-strength|name=password|name=name|student-login-error/.test(selector)?fieldNode(selector):null
     },
     koreanPasswordField: () => '',
     bindKoreanPasswordFields: () => {},
@@ -55,6 +60,9 @@ function fixture() {
     bindSchoolPicker: () => {},
     recentStudentSchool: () => ({}),
     rememberStudentSchool: () => {},
+    savedStudentLogin: () => memory.saved,
+    rememberStudentLogin: value => memory.remembered.push(value),
+    forgetStudentLogin: () => { memory.forgotten += 1; },
     toast: () => {},
     state,
     store,
@@ -85,6 +93,7 @@ function fixture() {
   return {
     source,
     fieldsDOM,
+    memory,
     state,
     store,
     context,
@@ -170,11 +179,11 @@ test('학생 projection은 본인의 칭찬 허용 필드만 반환하고 점수
 test('학교·학년·반·번호 로그인은 잘못된 비밀번호를 거부하고 세션에 비밀번호를 남기지 않음', async () => {
   const f = fixture();
   f.context.studentLoginDialog();
-  const fields = new Map([['schoolName', '체험초등학교'], ['schoolCode', ''], ['grade', '5'], ['classGroup', '1'], ['no', '1'], ['password', 'wrong']]);
+  const fields = new Map([['schoolName', '체험초등학교'], ['schoolCode', ''], ['grade', '5'], ['classGroup', '1'], ['no', '1'], ['name', '가온'], ['password', 'wrong']]);
   await assert.rejects(f.dialog.submit(fields));
   fields.set('password','틀린암호7');await f.dialog.submit(fields);
   assert.equal(f.fieldsDOM.get('#student-login-error').hidden,false);
-  assert.match(f.fieldsDOM.get('#student-login-error').textContent,/비밀번호가 맞지/);
+  assert.match(f.fieldsDOM.get('#student-login-error').textContent,/이름이나 비밀번호가 맞지/);
   assert.notEqual(f.state.viewMode,'student');
   fields.set('password', '푸른바람7');
   await f.dialog.submit(fields);
@@ -184,6 +193,56 @@ test('학교·학년·반·번호 로그인은 잘못된 비밀번호를 거부�
   f.context.leaveStudentView();
   assert.equal(f.state.studentUser, null);
   assert.equal(f.store.db, null);
+});
+test('이름이 다른 학생으로는 로그인되지 않고, 기억하기를 체크하면 이름·비밀번호 없이 학교·학년·반·번호만 남긴다', async () => {
+  const f = fixture();
+  f.context.studentLoginDialog();
+  assert.match(f.dialog.body, /name="rememberLogin"/);
+  assert.match(f.dialog.body, /학교·학년·반·번호 기억하기/);
+  assert(!f.dialog.body.includes('name="rememberLogin" checked'));
+  const fields = new Map([['schoolName', '체험초등학교'], ['schoolCode', ''], ['grade', '5'], ['classGroup', '1'], ['no', '1'], ['name', '다온'], ['password', '푸른바람7']]);
+  await f.dialog.submit(fields);
+  assert.equal(f.state.viewMode, 'teacher');
+  assert.match(f.fieldsDOM.get('#student-login-error').textContent, /이름이나 비밀번호가 맞지/);
+  fields.set('name', ' 가온 ');
+  fields.set('rememberLogin', 'on');
+  await f.dialog.submit(fields);
+  assert.equal(f.state.viewMode, 'student');
+  assert.deepEqual(JSON.parse(JSON.stringify(f.memory.remembered)), [{
+    schoolName: '체험초등학교',
+    schoolCode: '',
+    grade: '5',
+    classGroup: '1',
+    no: 1
+  }]);
+  assert.equal(f.memory.forgotten, 0);
+  assert(!JSON.stringify(f.memory.remembered).includes('가온'));
+  assert(!JSON.stringify(f.memory.remembered).includes('푸른바람7'));
+  assert.equal(f.state.studentUser.name, '가온');
+});
+test('기억하기를 체크하지 않고 로그인하면 저장된 학교·학년·반·번호를 지운다', async () => {
+  const f = fixture();
+  f.memory.saved = {
+    schoolName: '체험초등학교',
+    schoolCode: '',
+    grade: '5',
+    classGroup: '1',
+    no: 1
+  };
+  f.context.studentLoginDialog();
+  assert.match(f.dialog.body, /name="rememberLogin" checked/);
+  const fields = new Map([['schoolName', '체험초등학교'], ['schoolCode', ''], ['grade', '5'], ['classGroup', '1'], ['no', '1'], ['name', '가온'], ['password', '푸른바람7']]);
+  await f.dialog.submit(fields);
+  assert.equal(f.state.viewMode, 'student');
+  assert.equal(f.memory.forgotten, 1);
+  assert.equal(f.memory.remembered.length, 0);
+});
+test('이름을 비우면 제출 전에 막고 학생 화면을 열지 않는다', async () => {
+  const f = fixture();
+  f.context.studentLoginDialog();
+  await assert.rejects(f.dialog.submit(new Map([['schoolName', '체험초등학교'], ['schoolCode', ''], ['grade', '5'], ['classGroup', '1'], ['no', '1'], ['name', '   '], ['password', '푸른바람7']])), /이름을 입력해 주세요/);
+  assert.equal(f.state.viewMode, 'teacher');
+  assert.equal(f.memory.remembered.length + f.memory.forgotten, 0);
 });
 test('대리 접속 복귀는 교사 DB와 모드를 유지하고 학생 로그아웃은 로그인 화면으로 복귀', () => {
   const f = fixture();
@@ -210,7 +269,7 @@ test('클라우드 인증 실패나 RPC 미설치 시 체험 자료로 우회하
     throw Error('must not load demo');
   };
   f.context.studentLoginDialog();
-  await assert.rejects(f.dialog.submit(new Map([['schoolName', '체험초등학교'], ['schoolCode', ''], ['grade', '5'], ['classGroup', '1'], ['no', '1'], ['password', '13579']])), /schema.sql/);
+  await assert.rejects(f.dialog.submit(new Map([['schoolName', '체험초등학교'], ['schoolCode', ''], ['grade', '5'], ['classGroup', '1'], ['no', '1'], ['name', '가온'], ['password', '13579']])), /schema.sql/);
   assert.equal(f.state.viewMode, 'teacher');
   assert.equal(f.state.studentUser, undefined);
   assert.equal(f.store.db, null);
@@ -220,7 +279,7 @@ test('초기 비밀번호 로그인은 대시보드 데이터 없이 변경 모�
   delete f.source.students[0].password;
   delete f.source.students[0].passwordChanged;
   f.context.studentLoginDialog();
-  await f.dialog.submit(new Map([['schoolName', '체험초등학교'], ['schoolCode', ''], ['grade', '5'], ['classGroup', '1'], ['no', '1'], ['password', '13579']]));
+  await f.dialog.submit(new Map([['schoolName', '체험초등학교'], ['schoolCode', ''], ['grade', '5'], ['classGroup', '1'], ['no', '1'], ['name', '가온'], ['password', '13579']]));
   assert.equal(f.state.studentPasswordPending, true);
   assert.equal(f.state.studentUser, null);
   assert.equal(f.state.studentSnapshot, null);
@@ -236,6 +295,7 @@ test('학생 식별은 학교·학년·반·번호를 모두 비교하며 이름
     student = f.source.students[0],
     config = f.source.settings[0],
     identity = {
+      name: '가온',
       school: '체험초등학교',
       grade: '5',
       classGroup: '1',
@@ -250,9 +310,17 @@ test('학생 식별은 학교·학년·반·번호를 모두 비교하며 이름
     classGroup: '오'
   }, {
     no: 2
+  }, {
+    name: '다온'
+  }, {
+    name: ''
   }]) assert(!Auth.studentIdentityMatches(student, config, {
     ...identity,
     ...patch
+  }));
+  assert(Auth.studentIdentityMatches(student, config, {
+    ...identity,
+    name: ' 가온 '
   }));
   assert(!Auth.studentIdentityMatches({
     ...student,
@@ -326,12 +394,12 @@ test('클라우드 칭호 변경은 학생 인증 RPC만 사용하고 교사 저
  const snapshot=f.context.studentSnapshot(f.source,f.source.students[0],date),requests=[],signals=[];
  f.context.kingdomCards=()=>'';f.store.mode='none';f.store.db=null;f.store.signalChange=(...args)=>signals.push(args);f.store.commit=()=>{throw Error('teacher write forbidden');};
  f.store.client={rpc:async(method,args)=>{requests.push({method,args});if(method==='startoday_student_login')return{data:{...snapshot,mustChangePassword:false}};assert.equal(method,'startoday_student_title_set');assert.equal(args.p_password,'푸른바람7');assert.equal(args.p_title,'learning:1');return{data:{classId:'class',revision:7,snapshot:{...snapshot,student:{...snapshot.student,equippedTitle:'learning:1'}}}};}};
- f.context.studentLoginDialog();await f.dialog.submit(new Map([['schoolName','체험초등학교'],['schoolCode',''],['grade','5'],['classGroup','1'],['no','1'],['password','푸른바람7']]));
+ f.context.studentLoginDialog();await f.dialog.submit(new Map([['schoolName','체험초등학교'],['schoolCode',''],['grade','5'],['classGroup','1'],['no','1'],['name','가온'],['password','푸른바람7']]));
  await f.context.equipStudentTitle('learning:1');assert.equal(f.state.studentSnapshot.student.equippedTitle,'learning:1');assert.equal(requests.length,2);assert.equal(signals[0][0],'cloud');assert.equal(signals[0][2],7);assert(!JSON.stringify(f.state.studentSnapshot).includes('password'));assert.equal(f.store.db,null);
 });
 test('교사 대리 접속 칭호 변경은 기존 저장 경로를 사용하고 미획득 칭호는 차단',async()=>{const f=fixture(),date=C.today();f.context.kingdomCards=()=>'';f.context.localStorage={getItem:()=>null};f.source.records=Array.from({length:15},(_,i)=>({id:'r'+i,date,kind:'칭찬',studentIds:['one'],text:'청소',areas:['생활']}));f.context.previewStudent('one');await f.context.equipStudentTitle('life:1');assert.equal(f.store.db.students[0].equippedTitle,'life:1');assert.equal(f.state.impersonatingStudentId,'one');await assert.rejects(f.context.equipStudentTitle('learning:3'),/획득/);assert.equal(f.store.db.students[0].equippedTitle,'life:1');});
 
-test('클라우드 별명 변경은 본인 인증 RPC만 호출하고 새 안전한 프로필을 반영',async()=>{const f=fixture(),snapshot=f.context.studentSnapshot(f.source,f.source.students[0]),calls=[];f.store.mode='none';f.store.db=null;f.store.signalChange=()=>{};f.store.commit=()=>{throw Error('teacher write forbidden');};f.store.client={rpc:async(method,args)=>{calls.push({method,args});return method==='startoday_student_login'?{data:{...snapshot,mustChangePassword:false}}:{data:{classId:'c',revision:9,snapshot:{...snapshot,student:{...snapshot.student,nickname:'반짝별'}}}};}};f.context.studentLoginDialog();await f.dialog.submit(new Map([['schoolName','체험초등학교'],['schoolCode',''],['grade','5'],['classGroup','1'],['no','1'],['password','푸른바람7']]));await f.context.saveStudentNickname('반짝별');assert.equal(calls[1].method,'startoday_student_nickname_set');assert.equal(calls[1].args.p_nickname,'반짝별');assert.equal(calls[1].args.p_password,'푸른바람7');assert.equal(f.state.studentUser.nickname,'반짝별');assert.equal(f.store.db,null);});
+test('클라우드 별명 변경은 본인 인증 RPC만 호출하고 새 안전한 프로필을 반영',async()=>{const f=fixture(),snapshot=f.context.studentSnapshot(f.source,f.source.students[0]),calls=[];f.store.mode='none';f.store.db=null;f.store.signalChange=()=>{};f.store.commit=()=>{throw Error('teacher write forbidden');};f.store.client={rpc:async(method,args)=>{calls.push({method,args});return method==='startoday_student_login'?{data:{...snapshot,mustChangePassword:false}}:{data:{classId:'c',revision:9,snapshot:{...snapshot,student:{...snapshot.student,nickname:'반짝별'}}}};}};f.context.studentLoginDialog();await f.dialog.submit(new Map([['schoolName','체험초등학교'],['schoolCode',''],['grade','5'],['classGroup','1'],['no','1'],['name','가온'],['password','푸른바람7']]));await f.context.saveStudentNickname('반짝별');assert.equal(calls[1].method,'startoday_student_nickname_set');assert.equal(calls[1].args.p_nickname,'반짝별');assert.equal(calls[1].args.p_password,'푸른바람7');assert.equal(f.state.studentUser.nickname,'반짝별');assert.equal(f.store.db,null);});
 
 test('칭찬 편지함 기간은 전체/30일/7일/이번 달로 필터링하고 점수·칭호·안전 필터는 유지',()=>{
  const f=fixture(),date='2026-11-12';
@@ -361,7 +429,7 @@ test('클라우드 공동구매 기여는 본인 인증·금액 RPC로 보내고
    d=C.applyOps(d,C.shopFundGroupBuyOps(d,'one',d.shop_items[0].id,args.p_amount));
    snapshot=f.context.studentSnapshot(d,d.students[0]);return{data:{classId:'c',revision:4,snapshot}};
  }};
- f.context.studentLoginDialog();await f.dialog.submit(new Map([['schoolName','체험초등학교'],['schoolCode',''],['grade','5'],['classGroup','1'],['no','1'],['password','푸른바람7']]));
+ f.context.studentLoginDialog();await f.dialog.submit(new Map([['schoolName','체험초등학교'],['schoolCode',''],['grade','5'],['classGroup','1'],['no','1'],['name','가온'],['password','푸른바람7']]));
  await f.context.studentEconomyAct('fund',d.shop_items[0].id,'',10);
  assert.equal(f.state.studentSnapshot.economy.balance,40);
  assert.equal(f.state.studentSnapshot.economy.items[0].groupCollected,10);
@@ -391,7 +459,7 @@ test('클라우드 아바타 구매·장착은 학생 인증 RPC로만 처리하
   assert.equal(args.p_password,'푸른바람7');assert.equal(args.p_item_id,'hair_1');
   return {data:{classId:'c',revision:3,snapshot:{...snapshot,avatar:{...snapshot.avatar,owned:['hair_1'],equipped:method==='startoday_avatar_equip'?{'머리':'hair_1'}:{}}}}};
  }};
- f.context.studentLoginDialog();await f.dialog.submit(new Map([['schoolName','체험초등학교'],['grade','5'],['classGroup','1'],['no','1'],['password','푸른바람7']]));
+ f.context.studentLoginDialog();await f.dialog.submit(new Map([['schoolName','체험초등학교'],['grade','5'],['classGroup','1'],['no','1'],['name','가온'],['password','푸른바람7']]));
  await f.context.studentAvatarAct('buy','hair_1');assert.deepEqual(f.state.studentSnapshot.avatar.owned,['hair_1']);
  await f.context.studentAvatarAct('equip','hair_1');assert.equal(f.state.studentSnapshot.avatar.equipped['머리'],'hair_1');
  assert.deepEqual(requests.map(r=>r.method),['startoday_student_login','startoday_avatar_buy','startoday_avatar_equip']);assert.equal(f.store.db,null);
@@ -411,7 +479,7 @@ test('클라우드 아바타 RPC 실패 후 저장 잠금이 풀리고 다시 �
  const f=fixture(),snapshot=f.context.studentSnapshot(f.source,f.source.students[0]);let fail=true;
  f.store.mode='none';f.store.db=null;f.store.signalChange=()=>{};
  f.store.client={rpc:async method=>method==='startoday_student_login'?{data:{...snapshot,mustChangePassword:false}}:fail?{error:{code:'PGRST202',message:'not found'}}:{data:{classId:'c',revision:1,snapshot:{...snapshot,avatar:{...snapshot.avatar,owned:['hair_1']}}}}};
- f.context.studentLoginDialog();await f.dialog.submit(new Map([['schoolName','체험초등학교'],['grade','5'],['classGroup','1'],['no','1'],['password','푸른바람7']]));
+ f.context.studentLoginDialog();await f.dialog.submit(new Map([['schoolName','체험초등학교'],['grade','5'],['classGroup','1'],['no','1'],['name','가온'],['password','푸른바람7']]));
  await assert.rejects(f.context.studentAvatarAct('buy','hair_1'),/최신 schema.sql/);
  fail=false;await f.context.studentAvatarAct('buy','hair_1');assert.deepEqual(f.state.studentSnapshot.avatar.owned,['hair_1']);
 });

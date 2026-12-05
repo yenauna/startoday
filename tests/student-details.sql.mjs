@@ -11,7 +11,7 @@ async function role(teacher){await pg.exec(teacher?'set role authenticated':'set
 async function snap(){return (await pg.query('select public.startoday_snapshot() as data')).rows[0].data;}
 await role(true);const initial=await snap(),cid=initial.class_id;
 async function commit(ops){await role(true);const s=await snap();return pg.query('select public.startoday_commit($1,$2,$3::jsonb)',[cid,s.revision,JSON.stringify(ops)]);}
-async function login(){await role(false);return (await pg.query('select public.startoday_student_login($1,$2,$3,$4,$5) as data',['세부초등학교','5','1',1,'나만암호7'])).rows[0].data;}
+async function login(){await role(false);return (await pg.query('select public.startoday_student_login($1,$2,$3,$4,$5,$6) as data',['세부초등학교','5','1',1,'나만암호7','가온'])).rows[0].data;}
 const d=C.initialDB(),date=C.today();Object.assign(d.settings[0],{schoolName:'세부초등학교',grade:5,classGroup:'1',defaultStudentPassword:'바람123'});delete d.settings[0].studentPraisePeriod;
 d.students=[{id:'one',no:1,name:'가온',password:'나만암호7',passwordChanged:true},{id:'two',no:2,name:'나래'}];
 d.records=Array.from({length:65},(_,i)=>({id:'letter-'+i,date:C.addDays(date,-i),kind:'칭찬',studentIds:['one'],text:'편지 '+i,areas:['학습'],createdAt:C.now()}));

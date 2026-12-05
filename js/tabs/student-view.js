@@ -15,7 +15,7 @@ import * as C from '../core.js';
 import { state, store } from '../shared/state.js';
 import { btn, esc, input, toast, run } from '../shared/ui.js';
 import { koreanPasswordField, bindKoreanPasswordFields } from '../components/korean-password.js';
-import { schoolPickerFields, bindSchoolPicker, recentStudentSchool, rememberStudentSchool } from '../components/school-picker.js';
+import { schoolPickerFields, bindSchoolPicker, recentStudentSchool, rememberStudentLogin, forgetStudentLogin, savedStudentLogin } from '../components/school-picker.js';
 import { studentPasswordInfo, studentIdentityMatches, validateStudentPassword, studentPasswordStrength } from '../shared/student-auth.js';
 
 // Credentials stay in this module's memory only, cleared on logout; never in DOM/storage/channels.
@@ -197,7 +197,8 @@ export async function authenticateStudent(identity, password) {
       error
     } = await store.client.rpc('startoday_student_login', {
       ...studentRpcIdentity(identity),
-      p_password: password
+      p_password: password,
+      p_name: String(identity.name || '')
     });
     studentRpcError(error);
     return data;
@@ -222,7 +223,8 @@ export async function changeStudentPassword(identity, previous, password) {
     } = await store.client.rpc('startoday_student_change_password', {
       ...studentRpcIdentity(identity),
       p_old_password: previous,
-      p_new_password: password
+      p_new_password: password,
+      p_name: String(identity.name || '')
     });
     studentRpcError(error);
     return data;
@@ -295,7 +297,16 @@ export function studentLoginDialog() {
       config = JSON.parse(localStorage.getItem('startoday-demo-v1'))?.settings?.[0] || {};
     } catch {}
   }
-  const recent = recentStudentSchool();
+  // '기억하기'는 학교·학년·반·번호만 이 기기에 남긴다. 이름·비밀번호는 저장하지 않고 매번 직접 입력한다.
+  const saved = savedStudentLogin(),
+    recent = recentStudentSchool(),
+    remember = {
+      schoolName: saved?.schoolName || recent.name || (demo ? config.schoolName || '체험초등학교' : ''),
+      schoolCode: saved?.schoolCode || recent.code || (demo ? config.schoolCode || '' : ''),
+      grade: saved?.grade || (demo ? config.grade || 5 : ''),
+      classGroup: saved?.classGroup || (demo ? config.classGroup || '1' : ''),
+      no: saved?.no || ''
+    };
   modal('학생 로그인', `<div class="student-login-fields">${btn('가상 명단(1~20번) 번호로 즉시 로그인 준비', () => {
     store.demo();
     const form = document.querySelector('#modal-form'),
@@ -305,29 +316,43 @@ export function studentLoginDialog() {
     form.elements.grade.value = config.grade;
     form.elements.classGroup.value = config.classGroup;
     form.elements.password.value = config.defaultStudentPassword || C.DEMO_INITIAL_PASSWORD;
-  })}${schoolPickerFields(recent.name || (demo ? config.schoolName || '체험초등학교' : ''), recent.code || (demo ? config.schoolCode || '' : ''))}<div class="formgrid">${input('학년', 'grade', demo ? config.grade || 5 : '', 'number', 'required min="1" max="6"')}${input('반', 'classGroup', demo ? config.classGroup || '1' : '', 'text', 'required maxlength="40"')}${input('번호', 'no', '', 'number', 'required min="1" step="1"')}${koreanPasswordField('비밀번호', 'password', '', 'required autocomplete="current-password" aria-describedby="student-login-error"')}<p id="student-login-error" class="field-error" role="alert" hidden></p></div><p class="muted">반 공통 초기 비밀번호는 선생님께 확인하세요. 새 체험 명단의 초기 비밀번호는 ${C.DEMO_INITIAL_PASSWORD}입니다. 기존 영문 비밀번호는 선생님께 초기화를 요청하세요.</p></div>`, async f => {
+  })}${schoolPickerFields(remember.schoolName, remember.schoolCode)}<div class="formgrid">${input('학년', 'grade', remember.grade, 'number', 'required min="1" max="6"')}${input('반', 'classGroup', remember.classGroup, 'text', 'required maxlength="40"')}${input('번호', 'no', remember.no, 'number', 'required min="1" step="1" inputmode="numeric"')}${input('이름', 'name', '', 'text', 'required maxlength="30" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="이름" aria-describedby="student-login-error"')}<div class="student-login-password">${koreanPasswordField('비밀번호', 'password', '', 'required autocomplete="current-password" aria-describedby="student-login-error"')}</div><p id="student-login-error" class="field-error" role="alert" hidden></p></div><label class="student-login-remember"><input type="checkbox" name="rememberLogin" ${saved ? 'checked' : ''}><span class="student-login-remember-copy"><strong>학교·학년·반·번호 기억하기</strong><small>이 기기에만 저장하고, 이름과 비밀번호는 저장하지 않아요.</small></span></label><p class="muted">반 공통 초기 비밀번호는 선생님께 확인하세요. 새 체험 명단의 초기 비밀번호는 ${C.DEMO_INITIAL_PASSWORD}입니다. 기존 영문 비밀번호는 선생님께 초기화를 요청하세요.</p></div>`, async f => {
     const identity = {
-      school: (f.get('schoolCode') || f.get('schoolName')).trim(),
+      name: String(f.get('name') || '').trim(),
+      school: String(f.get('schoolCode') || f.get('schoolName') || '').trim(),
       grade: String(Number(f.get('grade'))),
-      classGroup: f.get('classGroup').trim(),
+      classGroup: String(f.get('classGroup') || '').trim(),
       no: Number(f.get('no'))
     };
+    if (!identity.name) throw Error('이름을 입력해 주세요.');
     if (!identity.school || !identity.classGroup || !Number.isInteger(identity.no) || identity.no < 1 || !/^[1-6]$/.test(identity.grade)) throw Error('학교, 학년, 반, 번호를 확인하세요.');
     const password = f.get('password'),
       snapshot = await authenticateStudent(identity, password);
     if (!snapshot) {
       const field=document.querySelector('#modal [name=password]'),error=document.querySelector('#student-login-error');
-      error.textContent='비밀번호가 맞지 않거나 로그인 정보가 올바르지 않습니다. 학교·학년·반·번호도 확인해 주세요.';error.hidden=false;field.setAttribute('aria-invalid','true');field.focus();return;
+      error.textContent='이름이나 비밀번호가 맞지 않거나 로그인 정보가 올바르지 않습니다. 학교·학년·반·번호와 이름도 확인해 주세요.';error.hidden=false;field.setAttribute('aria-invalid','true');field.focus();return;
     }
-    rememberStudentSchool(f.get('schoolName').trim(), f.get('schoolCode') || '');
+    if (f.get('rememberLogin')) rememberStudentLogin({
+      schoolName: String(f.get('schoolName') || '').trim(),
+      schoolCode: String(f.get('schoolCode') || ''),
+      grade: identity.grade,
+      classGroup: identity.classGroup,
+      no: identity.no
+    }); else forgetStudentLogin();
     if (snapshot.mustChangePassword) {
       requireStudentPassword(identity, password);
       return;
     }
     enterStudent(snapshot, identity, password);
   }, '로그인');
-  const loginPassword=document.querySelector('#modal [name=password]');
-  loginPassword.addEventListener('input',()=>{loginPassword.removeAttribute('aria-invalid');document.querySelector('#student-login-error').hidden=true;});
+  const loginPassword = document.querySelector('#modal [name=password]'),
+    loginName = document.querySelector('#modal [name=name]');
+  const clearLoginError = () => {
+    loginPassword?.removeAttribute('aria-invalid');
+    document.querySelector('#student-login-error')?.setAttribute('hidden', '');
+  };
+  loginPassword?.addEventListener('input', clearLoginError);
+  loginName?.addEventListener('input', clearLoginError);
   bindSchoolPicker(document.querySelector('#modal-form'));
   bindKoreanPasswordFields(document.querySelector('#modal-form'));
 }
@@ -923,7 +948,7 @@ async function studentEconomyAct(action, target, label, amount = 0) {
       } = await store.client.rpc(action === 'refresh' ? 'startoday_student_login' : action === 'fund' ? 'startoday_shop_fund_group_buy' : 'startoday_shop_' + action, {
         ...studentRpcIdentity(credentials.identity),
         p_password: credentials.password,
-        ...(action === 'refresh' ? {} : action === 'fund' ? { p_student_id: id, p_item_id: target, p_amount: amount } : { [action === 'buy' ? 'p_item_id' : 'p_tx_id']: target })
+        ...(action === 'refresh' ? { p_name: String(credentials.identity.name || '') } : action === 'fund' ? { p_student_id: id, p_item_id: target, p_amount: amount } : { [action === 'buy' ? 'p_item_id' : 'p_tx_id']: target })
       });
       if (error) throw Error(economyMessage(error));
       if (credentials !== checkerCredentials || id !== state.studentUser?.id) return;
