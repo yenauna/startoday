@@ -62,6 +62,7 @@ try{
  // 5) 학생 로그인(체험 명단)도 같은 정책에서 정상 동작한다.
  await page.evaluate(async()=>(await import('/js/tabs/student-view.js')).studentLoginDialog());
  await page.locator('#modal [name=no]').fill('1');
+ await page.locator('#modal [name=name]').fill('가온');
  await page.locator('#modal [name=password]').fill('바람123');
  await page.locator('#modal button[type=submit]').click();
  await page.locator('#modal [name=newPassword]').fill('바람별빛7');

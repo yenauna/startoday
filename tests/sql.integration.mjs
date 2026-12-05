@@ -71,8 +71,10 @@ await commit([{table:'assignments',id:'a1',data:{...studentDb.assignments[0],mem
 const mathRule=studentDb.subject_rules.find(rule=>rule.code==='수학');
 await commit([{table:'subject_rules',id:mathRule.id,data:{...mathRule,color:'#E8F4F0',accentColor:'#20604A',colorSource:'custom',defaultColorValue:null}},...C.taskStateOps(studentDb,studentDb.assignments[0],day,'s1','완료','SECRET_TASK_MEMO'),{table:'routines',id:'student-routine',data:{id:'student-routine',title:'우유 급식',target:'all',exceptions:{[day]:{exempt:true,memo:'SECRET_ROUTINE_MEMO'}},sortOrder:0}},{table:'timetables',id:'student-slot',data:{id:'student-slot',date:day,period:1,subjectCode:'수학',locationOverride:'우리 교실',memo:'[준비물] 태블릿\n15분에 이동',publicMemo:'[준비물] 태블릿\n15분에 이동',privateMemo:'당일 공개 수업 안내'}}]);
 await commit([{table:'assignments',id:'future-own',data:{id:'future-own',title:'내 다음 달 과제',date:C.addDays(day,35),repeat:{type:'none'},target:{studentIds:['s1']},privateMemo:'PRIVATE_ASSIGNMENT'}},{table:'assignments',id:'future-other',data:{id:'future-other',title:'OTHER_TASK_SECRET',date:C.addDays(day,35),repeat:{type:'none'},target:{studentIds:['s2']}}},{table:'events',id:'public-event',data:{id:'public-event',date:C.addDays(day,35),title:'운동회',description:'체육복\n입기',privateMemo:'PRIVATE_EVENT'}}]);
-async function schoolLogin(password='바람123',school='NEIS001',grade='5',group='오',no=1){return (await pg.query('select public.startoday_student_login($1,$2,$3,$4,$5) as data',[school,grade,group,no,password])).rows[0].data;}
-async function changePassword(oldPassword,newPassword){return (await pg.query('select public.startoday_student_change_password($1,$2,$3,$4,$5,$6) as data',['NEIS001','5','오',1,oldPassword,newPassword])).rows[0].data;}
+// 이름은 로그인 자격의 일부다. 번호만 맞고 이름이 다르면 다른 학생 화면이 열리지 않는다.
+const studentNames={1:'가상학생',2:'다른학생',7:'옛학생',8:'초기학생',9:'영문학생'};
+async function schoolLogin(password='바람123',school='NEIS001',grade='5',group='오',no=1,name=studentNames[no]){return (await pg.query('select public.startoday_student_login($1,$2,$3,$4,$5,$6) as data',[school,grade,group,no,password,name])).rows[0].data;}
+async function changePassword(oldPassword,newPassword,name='가상학생'){return (await pg.query('select public.startoday_student_change_password($1,$2,$3,$4,$5,$6,$7) as data',['NEIS001','5','오',1,oldPassword,newPassword,name])).rows[0].data;}
 await pg.exec('set role anon');
 await assert.rejects(pg.query('select * from public.startoday_students'),/permission denied/);
 await assert.rejects(pg.query('select public.startoday_snapshot()'),/permission denied/);
@@ -83,6 +85,13 @@ assert.equal(await schoolLogin('바람123','NEIS001','4'),null);assert.equal(awa
 assert.deepEqual(await schoolLogin(),{mustChangePassword:true});
 assert.deepEqual(await schoolLogin('바람123','가상초등학교'),{mustChangePassword:true});
 await assert.rejects(pg.query("select public.startoday_student_login('1','12345')"),/does not exist/);
+// 번호를 잘못 눌러도 이름이 다르면 다른 친구 화면이 열리지 않고, 이름 없이 부르는 옛 호출도 거부한다.
+assert.equal(await schoolLogin('바람123','NEIS001','5','오',1,'다른학생'),null);
+assert.equal(await schoolLogin('바람123','NEIS001','5','오',1,'가'),null);
+assert.equal(await schoolLogin('바람123','NEIS001','5','오',1,''),null);
+assert.equal((await pg.query('select public.startoday_student_login($1,$2,$3,$4,$5) as data',['NEIS001','5','오',1,'바람123'])).rows[0].data,null);
+assert.deepEqual(await schoolLogin('바람123','NEIS001','5','오',1,'  가상학생  '),{mustChangePassword:true});
+assert.equal(await changePassword('바람123','새암호7','다른학생'),null);
 assert.equal(await changePassword('wrong','새암호7'),null);
 for(const invalid of ['바람123','12345','바람12','ㄱㄴ123','바람abc123','행복!123','ab1','!!!!'])await assert.rejects(changePassword('바람123',invalid),/INVALID_STUDENT_PASSWORD/);
 const teacherRevision=revision;
@@ -358,8 +367,8 @@ assert.equal((await pg.query("select count(*)::int as n from public.startoday_st
 assert.equal((await pg.query("select count(*)::int as n from public.startoday_student_secrets where class_id=$1 and student_id='legacy-hash' and password_hash ~ '^\\$2[aby]\\$'",[classId])).rows[0].n,1);
 // Old plaintext keeps working after the hash upgrade; a reset row follows the current class initial.
 await pg.exec('set role anon');
-async function legacyLogin(no,password){return (await pg.query('select public.startoday_student_login($1,$2,$3,$4,$5) as data',['NEIS001','5','오',no,password])).rows[0].data;}
-async function changePasswordFor(no,oldPassword,newPassword){const r=await pg.query('select public.startoday_student_change_password($1,$2,$3,$4,$5,$6) as data',['NEIS001','5','오',no,oldPassword,newPassword]);return r.rows[0].data;}
+async function legacyLogin(no,password,name=studentNames[no]){return (await pg.query('select public.startoday_student_login($1,$2,$3,$4,$5,$6) as data',['NEIS001','5','오',no,password,name])).rows[0].data;}
+async function changePasswordFor(no,oldPassword,newPassword,name=studentNames[no]){const r=await pg.query('select public.startoday_student_change_password($1,$2,$3,$4,$5,$6,$7) as data',['NEIS001','5','오',no,oldPassword,newPassword,name]);return r.rows[0].data;}
 assert.equal((await legacyLogin(7,'옛날암호7')).student.id,'legacy-hash');
 assert.equal((await legacyLogin(7,'틀린암호7')),null);
 assert.deepEqual(await legacyLogin(8,'예전암호8'),null);

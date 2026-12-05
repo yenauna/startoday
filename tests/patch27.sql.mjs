@@ -27,7 +27,7 @@ const q={id:'delete-project',title:'삭제 프로젝트',date:C.today(),target:'
 await commit([{table:'assignments',id:q.id,data:q}]);await commit(C.questStampOps((await snap()).data,q,C.today(),'one',1));await commit(C.deleteLongAssignmentOps((await snap()).data,q.id));const state=await snap();assert.ok(state.data.assignments[0].deletedAt);assert.equal(state.data.assignmentStates.length,0);assert.ok(!state.data.records.some(r=>r.autoRef));assert.equal(state.data.students[0].rewardTitles.length,1);
 await identity(other);await assert.rejects(action('undo_gift',gift.transactionId),/FORBIDDEN/);
 await pg.exec('set role anon');await identity('');await assert.rejects(action('undo_gift',gift.transactionId),/permission denied/);
-const view=(await pg.query('select public.startoday_student_login($1,$2,$3,$4,$5) as data',['정돈초등학교','5','1',1,'나만암호7'])).rows[0].data;
+const view=(await pg.query('select public.startoday_student_login($1,$2,$3,$4,$5,$6) as data',['정돈초등학교','5','1',1,'나만암호7','가온'])).rows[0].data;
 assert.equal(view.timetable.length,1);assert.equal(view.timetable[0].publicMemo,'공개 준비물');
 assert.equal(view.timetable[0].privateMemo,'날짜 메모 0');
 assert.ok(!JSON.stringify(view).includes('교사 전용'));

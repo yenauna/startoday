@@ -1,9 +1,54 @@
 import { esc } from '../shared/ui.js';
+// '학교·학년·반·번호 기억하기' stores only the class identity a student chose to keep on this
+// device. Names and passwords never come near this key; the student types them every time.
+const STUDENT_LOGIN_MEMORY_KEY = 'startoday-student-login';
 export function recentStudentSchool() {
   try {
     return JSON.parse(localStorage.getItem('startoday-recent-school')) || {};
   } catch {
     return {};
+  }
+}
+export function savedStudentLogin() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(STUDENT_LOGIN_MEMORY_KEY));
+    if (!saved || typeof saved !== 'object' || !String(saved.schoolName || '').trim()) return null;
+    const grade = String(saved.grade || '').trim(),
+      no = Number(saved.no);
+    return {
+      schoolName: String(saved.schoolName).slice(0, 200),
+      schoolCode: String(saved.schoolCode || '').slice(0, 40),
+      grade: /^[1-6]$/.test(grade) ? grade : '',
+      classGroup: String(saved.classGroup || '').slice(0, 40),
+      no: Number.isInteger(no) && no > 0 && no < 1000 ? no : ''
+    };
+  } catch {
+    return null;
+  }
+}
+export function rememberStudentLogin({
+  schoolName = '',
+  schoolCode = '',
+  grade = '',
+  classGroup = '',
+  no = ''
+} = {}) {
+  rememberStudentSchool(schoolName, schoolCode);
+  try {
+    localStorage.setItem(STUDENT_LOGIN_MEMORY_KEY, JSON.stringify({
+      schoolName: String(schoolName),
+      schoolCode: String(schoolCode),
+      grade: String(grade),
+      classGroup: String(classGroup),
+      no: String(no)
+    }));
+  } catch {}
+}
+export function forgetStudentLogin() {
+  for (const key of [STUDENT_LOGIN_MEMORY_KEY, 'startoday-recent-school']) {
+    try {
+      localStorage.removeItem(key);
+    } catch {}
   }
 }
 export function rememberStudentSchool(name, code = '') {

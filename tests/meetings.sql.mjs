@@ -14,7 +14,7 @@ try{
  const teacher=async(action,payload={},studentId=null)=>(await pg.query('select public.startoday_teacher_meeting($1,$2,$3::jsonb,$4) as data',[cid,action,JSON.stringify(payload),studentId])).rows[0].data;
  const student=async(no,action,payload={})=>(await pg.query("select public.startoday_student_meeting('MEETING001','5','1',$1,$2,$3,$4::jsonb) as data",[no,'별빛학생'+no,action,JSON.stringify(payload)])).rows[0].data;
  await teacher('officers',{chairIds:['s1'],viceChairIds:['s2','s3']});
- await as('anon');for(const no of [1,2,3,4])await pg.query("select public.startoday_student_change_password('MEETING001','5','1',$1,'바람123',$2)",[no,'별빛학생'+no]);
+ await as('anon');for(const no of [1,2,3,4])await pg.query("select public.startoday_student_change_password('MEETING001','5','1',$1,'바람123',$2,$3)",[no,'별빛학생'+no,'학생'+no]);
  await assert.rejects(pg.query("select public.startoday_student_meeting('MEETING001','5','1',1,'잘못123','refresh','{}')"),/MEETING_AUTH_REQUIRED/);
  await assert.rejects(pg.query('select * from public.startoday_meeting_ballots'),/permission denied/);await assert.rejects(pg.query('select public.startoday_meeting_payload($1,$2,true)',[cid,'s1']),/permission denied/);
  const id=C.uid();let result=await student(4,'propose',{id,title:'우리 반 약속',description:'모두를 위한 약속',kind:'yesno',openNow:true});assert.equal(result.snapshot.meeting.topics[0].status,'pending');assert(!('results'in result.snapshot.meeting.topics[0]));

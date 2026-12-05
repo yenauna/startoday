@@ -15,7 +15,7 @@ try{
  await pg.query('select public.startoday_commit($1,$2,$3::jsonb)',[cid,snap.revision,JSON.stringify(C.TABLES.flatMap(t=>d[t].map(data=>({table:t,id:data.id,data}))))]);
  const teacher=async(action,payload={})=>(await pg.query('select public.startoday_teacher_song($1,$2,$3::jsonb,null) as data',[cid,action,JSON.stringify(payload)])).rows[0].data;
  const student=async(no,action,payload={},password=null)=>(await pg.query("select public.startoday_student_song('SONG001','5','1',$1,$2,$3,$4::jsonb) as data",[no,password||('별빛학생'+no),action,JSON.stringify(payload)])).rows[0].data;
- await as('anon');for(const no of [1,2,3,4])await pg.query("select public.startoday_student_change_password('SONG001','5','1',$1,'바람123',$2)",[no,'별빛학생'+no]);
+ await as('anon');for(const no of [1,2,3,4])await pg.query("select public.startoday_student_change_password('SONG001','5','1',$1,'바람123',$2,$3)",[no,'별빛학생'+no,'학생'+no]);
  const track=(id,name,artist='아이유')=>({trackId:String(id),title:name,artist,playTime:'04:27',albumImage:'https://cdn.music-flo.com/image/album.jpg',songKey:C.songKey(name,artist)});
  await assert.rejects(pg.query("select public.startoday_student_song('SONG001','5','1',1,'잘못123','refresh','{}')"),/SONG_AUTH_REQUIRED/);
  await assert.rejects(pg.query('select * from public.startoday_song_requests'),/permission denied/);

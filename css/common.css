@@ -665,6 +665,43 @@ input, select, textarea, .input, .textarea, #notice-editor, .quick input, .quick
 .school-search-results { display:grid; gap:5px; max-height:220px; overflow-y:auto; }
 .school-search-results button { min-height:44px; text-align:left; white-space:normal; overflow-wrap:anywhere; }
 .student-login-fields { display:grid; gap:14px; }
+.student-login-password { grid-column:1 / -1; min-width:0; }
+/* '학교·학년·반·번호 기억하기' — a 맑은 유리 row with a small rounded-square check.
+   The check mark is a masked SVG so it follows the app's pastel ink in every state. */
+.student-login-remember {
+  --remember-check:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'><polyline points='20 6 9 17 4 12'></polyline></svg>");
+  display:flex; align-items:center; gap:10px; min-width:0; min-height:44px; padding:8px 12px;
+  border:1px solid rgba(255,255,255,.76); border-radius:var(--radius-action,10px);
+  background:linear-gradient(135deg,rgba(255,255,255,.52),rgba(226,238,255,.44));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.72); color:var(--st-text); cursor:pointer;
+}
+.student-login-remember:has(input:focus-visible) { outline:2px solid var(--st-blue-text); outline-offset:2px; }
+.student-login-remember input[type="checkbox"] {
+  appearance:none; -webkit-appearance:none; flex:0 0 20px; inline-size:20px; block-size:20px;
+  min-width:20px; min-height:20px; margin:0; padding:0; display:inline-grid; place-content:center;
+  border:1.5px solid #9db4d2; border-radius:5px; background:rgba(255,255,255,.82);
+  box-shadow:inset 0 1px 2px rgba(38,61,96,.08); cursor:pointer;
+}
+.student-login-remember input[type="checkbox"]::before {
+  content:''; inline-size:11px; block-size:11px; background-color:var(--st-blue-text);
+  mask:var(--remember-check) no-repeat center / contain; -webkit-mask:var(--remember-check) no-repeat center / contain;
+  scale:0;
+}
+.student-login-remember input[type="checkbox"]:checked {
+  border-color:#5d8dc4; background:linear-gradient(140deg,#cfe2f8,#a9c8ec); box-shadow:0 1px 4px rgba(60,94,138,.22);
+}
+.student-login-remember input[type="checkbox"]:is(:checked,:indeterminate)::before { scale:1; }
+.student-login-remember-copy { display:grid; gap:2px; min-width:0; }
+.student-login-remember-copy strong { font-size:13px; font-weight:650; line-height:1.35; }
+.student-login-remember-copy small { color:var(--st-text-muted); font-size:11.5px; line-height:1.45; }
+@media(prefers-reduced-motion:no-preference){
+  .student-login-remember input[type="checkbox"],.student-login-remember input[type="checkbox"]::before { transition:background-color .18s ease,border-color .18s ease,box-shadow .18s ease,scale .18s ease; }
+}
+@media(forced-colors:active){
+  .student-login-remember input[type="checkbox"] { appearance:auto; -webkit-appearance:auto; }
+  .student-login-remember input[type="checkbox"]::before { display:none; }
+}
+@media(max-width:640px){ .student-login-remember { padding:8px 10px; gap:8px; } }
 
 .korean-password-field { position:relative; display:flex; align-items:stretch; min-width:0; }
 .korean-password-field input { width:100%; min-width:0; min-height:44px; padding-right:48px; font-size:16px; }
