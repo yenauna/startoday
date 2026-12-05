@@ -327,7 +327,7 @@ function villageShopView(data, category, changeCategory, act) {
     categories = ['전체', ...new Set(items.map(item => villageCategory(item.category)).filter(c => c !== '전체'))];
   const requested = villageCategory(category),
     selected = categories.includes(requested) ? requested : '전체';
-  return `<nav class="village-categories" aria-label="상품 카테고리">${categories.map(c => btn(esc(c), () => changeCategory(c), c === selected ? 'is-selected' : '', `aria-pressed="${c === selected}"`)).join('')}</nav><div class="economy-grid economy-shop-grid village-product-grid">${randomCouponCard(data,act)}${items.filter(item => selected === '전체' || villageCategory(item.category) === selected).map(item => item.isGroupBuy ? groupBuyStudentCard(item, data, act) : `<article class="economy-item village-product individual-shop-card"><span class="village-product-plaque">${esc(villageCategory(item.category))}</span><h3>${btn(esc(item.name), () => studentItemDetail(item.id, act), 'shop-item-detail-open')}</h3><div class="village-product-meta"><strong><span aria-hidden="true">★</span> ${esc(item.price)}포인트</strong><small>${item.stock === null ? '무제한' : item.stock === 0 ? '품절' : esc(item.stock) + '개 남음'}</small></div>${btn(item.stock === 0 ? '품절' : data.balance < item.price ? '잔액 부족' : '구매하기', () => act('buy', item.id, item.name), 'village-buy', item.stock === 0 || data.balance < item.price ? 'disabled' : '')}</article>`).join('') || '<p class="village-empty">등록된 상품이 없습니다.</p>'}</div>`;
+  return `<nav class="village-categories" aria-label="상품 카테고리">${categories.map(c => btn(esc(c), () => changeCategory(c), c === selected ? 'is-selected' : '', `aria-pressed="${c === selected}"`)).join('')}</nav><div class="economy-grid economy-shop-grid village-product-grid">${randomCouponCard(data,act)}${items.filter(item => selected === '전체' || villageCategory(item.category) === selected).map(item => item.isGroupBuy ? groupBuyStudentCard(item, data, act) : `<article class="economy-item village-product individual-shop-card"><span class="village-product-plaque">${esc(villageCategory(item.category))}</span><h3>${btn(esc(item.name), () => studentItemDetail(item.id, act), 'shop-item-detail-open')}</h3><div class="village-product-meta"><strong><span aria-hidden="true">★</span> ${esc(item.price)}포인트</strong><small>${item.stock === null ? '무제한' : item.stock === 0 ? '품절' : esc(item.stock) + '개 남음'}</small></div>${btn(item.stock === 0 ? '품절' : data.balance < item.price ? '잔액 부족' : '구매하기', () => studentItemDetail(item.id, act), 'village-buy', item.stock === 0 || data.balance < item.price ? 'disabled' : '')}</article>`).join('') || '<p class="village-empty">등록된 상품이 없습니다.</p>'}</div>`;
 }
 function villageEconomyFrame(title, balance, navigation, content) {
   return `<section class="village-shop" aria-label="${esc(title)}"><div class="village-interior"><header class="village-shop-header"><h2 class="village-sign">${esc(title)}</h2><span class="village-wallet" aria-label="내 지갑 ${esc(balance)}포인트"><span aria-hidden="true">★</span> ${esc(balance)}포인트</span></header>${navigation}${content}</div></section>`;
@@ -380,7 +380,8 @@ function openGroupBuy(config) {
   }, 4000);
 }
 export function syncGroupBuyDialog() {
-  if (activeGroupBuy && document.querySelector('#modal[open] .group-buy-detail')) drawGroupBuyDialog();
+  // 4초마다 새로 그리므로, 기부 슬라이드를 끄는 중에는 그리지 않는다(손잡이가 사라지면 안 된다).
+  if (activeGroupBuy && document.querySelector('#modal[open] .group-buy-detail') && !document.querySelector('#modal [data-slide-action].is-dragging')) drawGroupBuyDialog();
 }
 function drawGroupBuyDialog() {
   const config = activeGroupBuy, data = config?.getData();
@@ -400,7 +401,7 @@ function drawGroupBuyDialog() {
     const amount = Number(f.get('amount'));
     if (!Number.isSafeInteger(amount) || amount < 1) throw Error('1 이상의 정수 금액을 입력하세요.');
     await config.fund(amount);
-  } : null, '기여하기');
+  } : null, '기부하기', '', canFund ? {slide: {label: '기부하기', done: '기부 중…'}} : {});
   if (focused) document.querySelector('#modal [name=amount]')?.focus({ preventScroll: true });
 }
 
@@ -410,7 +411,7 @@ function studentItemDetail(itemId, act) {
   const item = data?.items?.find(i => i.id === itemId && !i.isGroupBuy);
   if (!item) return toast('판매 중인 물품이 아닙니다.');
   const disabled = item.stock === 0 || data.balance < item.price;
-  modal(item.name, `<div class="shop-item-detail"><p>${esc(item.description || '등록된 설명이 없습니다.')}</p><dl><dt>가격</dt><dd>${esc(item.price)}포인트</dd><dt>내 잔액</dt><dd>${esc(data.balance)}포인트</dd><dt>재고</dt><dd>${item.stock === null ? '무제한' : esc(item.stock) + '개'}</dd></dl></div>`, null, '저장', '', {footer: btn('취소', closeModal) + slideAction(disabled ? (item.stock === 0 ? '품절' : '잔액 부족') : '밀어서 구매', async () => { await act('buy', item.id, item.name); closeModal(); }, {done: '구매 중…', cls: 'slide-action-buy', attrs: disabled ? 'disabled' : ''})});
+  modal(item.name, `<div class="shop-item-detail"><p>${esc(item.description || '등록된 설명이 없습니다.')}</p><dl><dt>가격</dt><dd>${esc(item.price)}포인트</dd><dt>내 잔액</dt><dd>${esc(data.balance)}포인트</dd><dt>재고</dt><dd>${item.stock === null ? '무제한' : esc(item.stock) + '개'}</dd></dl></div>`, null, '저장', '', {footer: btn('취소', closeModal) + slideAction(disabled ? (item.stock === 0 ? '품절' : '잔액 부족') : `${item.price}포인트로 구매하기`, async () => { await act('buy', item.id, item.name); closeModal(); }, {done: '구매 중…', cls: 'slide-action-buy', attrs: disabled ? 'disabled' : ''})});
 }
 
 async function economyInlineAction(action, studentId, target, amount = 0) {

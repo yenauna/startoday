@@ -71,9 +71,8 @@ test('통계·수업도구 탭 라우팅을 지원하고 이전 학생 주소는
     syncViewportPreview() {},
     bindTimetableDrag() {},
     installGlobalEvents() {},
-    applyDesignTheme: () => {}
   };
-  for (const name of ['incidentsView', 'economyView', 'dashboard', 'recordsView', 'calendarView', 'assignmentsView', 'routinesView', 'studentsView', 'seatsView', 'settingsView', 'toolsView', 'designView']) context[name] = () => name;
+  for (const name of ['incidentsView', 'economyView', 'dashboard', 'recordsView', 'calendarView', 'assignmentsView', 'routinesView', 'studentsView', 'seatsView', 'settingsView', 'toolsView']) context[name] = () => name;
   context.installTeacherRefresh=()=>{};
   const source = readFileSync(new URL('../js/app.js', import.meta.url), 'utf8').replace(/^import .*;\n/gm, '').replaceAll('export ', '').replace(/^boot\(\);$/m, '');
   vm.createContext(context);
@@ -85,8 +84,8 @@ test('통계·수업도구 탭 라우팅을 지원하고 이전 학생 주소는
   assert.equal(context.document.title,'통계 · 오늘의 별');
   assert.equal(decodeURIComponent(location.hash), '#기록/통계');
   context.navigate('없는탭');assert.equal(state.tab,'대시보드');assert.equal(app.innerHTML,'dashboard');
-  // 2026-12-05 임시 '디자인' 탭은 실제 탭으로 열린다(색감 시안 비교).
-  context.navigate('디자인');assert.equal(state.tab,'디자인');assert.equal(app.innerHTML,'designView');assert.equal(decodeURIComponent(location.hash),'#디자인');
+  // 2026-12-05 색감 시안 비교용 임시 '디자인' 탭은 지웠고, 그 주소는 대시보드로 떨어진다.
+  context.navigate('디자인');assert.equal(state.tab,'대시보드');assert.equal(app.innerHTML,'dashboard');
   context.navigate('없는탭2');assert.equal(state.tab,'대시보드');assert.equal(app.innerHTML,'dashboard');
   context.navigate('수업도구');
   assert(app.innerHTML.endsWith('toolsView'));

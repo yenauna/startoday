@@ -40,9 +40,9 @@ function settle(button, to, done) {
     const t = Math.min(1, (now - started) / duration);
     const eased = 1 - Math.pow(1 - t, 3);
     const value = from + (to - from) * eased;
-    live.set(button, {value, raf: requestAnimationFrame(step)});
-    paint(button, value);
-    if (t < 1) return;
+    // 마지막 프레임은 다음 프레임을 예약하지 않는다. 예약해 두면 같은 완료 콜백이
+    // 한 번 더 불려 결제·기부가 두 번 실행될 수 있다.
+    if (t < 1) { live.set(button, {value, raf: requestAnimationFrame(step)}); paint(button, value); return; }
     live.set(button, {value: to, raf: 0});
     paint(button, to);
     if (done) done();
