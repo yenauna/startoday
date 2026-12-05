@@ -78,7 +78,7 @@ function paintParcel(canvas) {
 
 export function openRandomCouponParcel(transaction) {
   const ticket = `<span class="coupon-ticket-symbol">${icon('sparkles')}</span><span class="coupon-ticket-caption">나에게 온 작은 선물</span><h3>${esc(transaction.itemName)}</h3><p>${esc(transaction.itemCategory || '기타')} · 내 보관함에 추가했어요.</p>`;
-  const el = modal('선물이 도착했어요', `<div class="coupon-reveal"><p class="coupon-wrap-hint">포장지 위를 손가락으로 문질러 긁어 보세요. 절반 넘게 긁으면 선물이 나타나요.</p><div class="coupon-presentation"><div class="coupon-prize" role="status" aria-live="polite" hidden>${ticket}<span class="coupon-ticket-sparkles" aria-hidden="true">✦ · ✧</span></div><div class="coupon-parcel"><canvas class="coupon-canvas" aria-hidden="true"></canvas><span class="coupon-paper-scraps" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span></div><p class="coupon-scratch-meter" aria-hidden="true"><i></i></p></div><div class="row coupon-reveal-actions"></div></div>`);
+  const el = modal('선물이 도착했어요', `<div class="coupon-reveal"><p class="coupon-wrap-hint">포장지 위를 손가락으로 문질러 긁어 보세요. 절반 넘게 긁으면 선물이 나타나요.</p><div class="coupon-presentation"><div class="coupon-prize" role="status" aria-live="polite" aria-hidden="true">${ticket}<span class="coupon-ticket-sparkles" aria-hidden="true">✦ · ✧</span></div><div class="coupon-parcel"><canvas class="coupon-canvas" aria-hidden="true"></canvas><span class="coupon-paper-scraps" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span></div><p class="coupon-scratch-meter" aria-hidden="true"><i></i></p></div><div class="row coupon-reveal-actions"></div></div>`);
   const root = el.querySelector('.coupon-reveal'), parcel = root.querySelector('.coupon-parcel'), actions = root.querySelector('.coupon-reveal-actions');
   const canvas = root.querySelector('.coupon-canvas'), meter = root.querySelector('.coupon-scratch-meter i');
   let ctx = paintParcel(canvas), opened = false, scratching = false, last = null, measured = 0;
@@ -102,7 +102,8 @@ export function openRandomCouponParcel(transaction) {
     if (opened) return;
     opened = true; scratching = false;
     root.classList.add('is-revealed');
-    root.querySelector('.coupon-prize').hidden = false;
+    const prize = root.querySelector('.coupon-prize');
+    prize.hidden = false; prize.removeAttribute('aria-hidden');
     root.querySelector('.coupon-wrap-hint').textContent = '반짝, 나에게 온 선물이에요!';
     actions.innerHTML = '<p class="muted">내 보관함에서 언제든 확인하고 사용할 수 있어요.</p>';
     const heading = root.querySelector('.coupon-prize h3');
