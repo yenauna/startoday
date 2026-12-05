@@ -1833,6 +1833,7 @@ export function shopRefundOps(database, studentId, txId, teacher = false) {
   if (!teacher && database.settings[0]?.allowRefund === false) throw Error('환불이 허용되지 않습니다.');
   const tx = (database.economy_tx || []).find(t => t.id === txId && t.studentId === studentId && t.type === '구매' && t.status === '보유');
   if (!tx) throw Error('미사용 구매 물품만 환불할 수 있습니다.');
+  if (tx.randomCoupon === true) throw Error('랜덤 쿠폰으로 받은 선물은 환불할 수 없습니다.');
   const item = (database.shop_items || []).find(i => i.id === tx.itemId);
   return [economyUp('economy_tx', {
     ...tx,

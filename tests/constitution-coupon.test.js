@@ -30,10 +30,13 @@ test('추첨 경계·잔액·재고·보유함·원본 불변·요청 재시도�
  const snapshot=C.studentEconomySnapshot(next,'s');assert(snapshot.randomCoupon.enabled);assert.equal(snapshot.transactions.at(-1).randomCoupon,true);assert.equal(snapshot.items[0].randomCouponEligible,true);
  for(const value of [-1,1,NaN,Infinity])assert.throws(()=>C.shopRandomCouponOps(d,'s',C.uid(),()=>value));
 });
-test('꺼짐·후보 없음·부족한 잔액은 원자적으로 거절하고 무료 쿠폰·실제 결제액 환불을 지원한다',()=>{
+test('꺼짐·후보 없음·부족한 잔액은 원자적으로 거절하고 무료 쿠폰은 가능하지만 랜덤 쿠폰 선물은 환불되지 않는다',()=>{
  const d=fixture();for(const patch of [{settings:[{...d.settings[0],randomCoupon:{enabled:false,title:'선물',price:10}}]},{shop_items:[]},{economy_tx:[]}])assert.throws(()=>C.shopRandomCouponOps({...d,...patch},'s'));
  d.settings[0].randomCoupon.price=0;let next=C.applyOps(d,C.shopRandomCouponOps(d,'s',C.uid(),()=>0));assert.equal(C.studentBalance(next,'s'),100);
- d.settings[0].randomCoupon.price=7;const id=C.uid();next=C.applyOps(d,C.shopRandomCouponOps(d,'s',id,()=>.9));assert.equal(C.studentBalance(next,'s'),93);next=C.applyOps(next,C.shopRefundOps(next,'s',id,true));assert.equal(C.studentBalance(next,'s'),100);
+ d.settings[0].randomCoupon.price=7;const id=C.uid();next=C.applyOps(d,C.shopRandomCouponOps(d,'s',id,()=>.9));assert.equal(C.studentBalance(next,'s'),93);
+ assert.throws(()=>C.shopRefundOps(next,'s',id,true),/랜덤 쿠폰으로 받은 선물은 환불할 수 없습니다/);assert.equal(C.studentBalance(next,'s'),93);
+ const bought=C.applyOps(d,C.shopBuyOps(d,'s',d.shop_items[0].id)),boughtId=bought.economy_tx.at(-1).id;assert.equal(C.studentBalance(bought,'s'),90);
+ assert.equal(C.studentBalance(C.applyOps(bought,C.shopRefundOps(bought,'s',boughtId,true)),'s'),100);
 });
 test('유한 재고 후보가 품절되면 다음 추첨에서 제외한다',()=>{
  const d=fixture();d.shop_items=[{...d.shop_items[0],stock:1}];const next=C.applyOps(d,C.shopRandomCouponOps(d,'s'));assert.equal(next.shop_items[0].stock,0);assert.throws(()=>C.shopRandomCouponOps(next,'s'));assert.equal(C.studentBalance(next,'s'),90);
