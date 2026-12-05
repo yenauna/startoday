@@ -886,6 +886,13 @@ begin
   end loop;
   if (select count(*) from jsonb_array_elements((v->'todayItems')||(v->'futureItems')))<>(select count(distinct value->>'key') from jsonb_array_elements((v->'todayItems')||(v->'futureItems'))) then raise exception 'INVALID_NOTICE';end if;
  end if;
+ if t='settings' and v ? 'classConstitution' and (jsonb_typeof(v->'classConstitution') is distinct from 'string' or length(btrim(v->>'classConstitution'))<1 or length(v->>'classConstitution')>30000) then raise exception 'INVALID_CLASS_CONSTITUTION';end if;
+ if t='settings' and v ? 'randomCoupon' then
+  entry:=v->'randomCoupon';
+  if jsonb_typeof(entry) is distinct from 'object' or jsonb_typeof(entry->'enabled') is distinct from 'boolean' or jsonb_typeof(entry->'title') is distinct from 'string' or length(btrim(entry->>'title'))<1 or length(entry->>'title')>80 or jsonb_typeof(entry->'price') is distinct from 'number' then raise exception 'INVALID_RANDOM_COUPON_CONFIG';end if;
+  if (entry->>'price')::numeric<>trunc((entry->>'price')::numeric) or (entry->>'price')::numeric not between 0 and 1000000000 then raise exception 'INVALID_RANDOM_COUPON_CONFIG';end if;
+ end if;
+ if t='shop_items' and v ? 'randomCouponEligible' and jsonb_typeof(v->'randomCouponEligible') is distinct from 'boolean' then raise exception 'INVALID_RANDOM_COUPON_CANDIDATE';end if;
  if t='settings' and v ? 'allowRefund' and jsonb_typeof(v->'allowRefund')<>'boolean' then raise exception 'INVALID_REFUND_SETTING';end if;
  if t='settings' and v ? 'pointPeriod' and (jsonb_typeof(v->'pointPeriod') is distinct from 'string' or v->>'pointPeriod' not in ('all','7d','14d','30d','month')) then raise exception 'INVALID_POINT_PERIOD';end if;
  if t='settings' and v ? 'studentPraisePeriod' and (jsonb_typeof(v->'studentPraisePeriod') is distinct from 'string' or v->>'studentPraisePeriod' not in ('all','30d','7d','month','recent3')) then raise exception 'INVALID_STUDENT_PRAISE_PERIOD';end if;
@@ -1151,10 +1158,10 @@ create or replace function public.startoday_coin_balance(cid uuid,sid text) retu
  select coalesce((select sum((data->>'amount')::bigint) from public.startoday_economy_tx where class_id=cid and student_id=sid),0)
 $$;
 create or replace function public.startoday_economy_payload(cid uuid,sid text) returns jsonb language sql stable security definer set search_path=public,pg_temp as $$
- select jsonb_build_object('jobs',public.startoday_jobs_payload(cid,sid),'finance',public.startoday_finance_student_data(cid,sid),'studentId',sid,'balance',public.startoday_coin_balance(cid,sid),'allowRefund',coalesce((select data->>'allowRefund' from public.startoday_settings where class_id=cid and id='main'),'true')<>'false',
- 'items',coalesce((select jsonb_agg(jsonb_build_object('id',i.id,'category',i.data->>'category','name',i.data->>'name','description',coalesce(i.data->>'description',''),'price',i.data->'price','stock',i.data->'stock','isGroupBuy',i.is_group_buy,'groupGoal',i.group_goal,'groupCollected',i.group_collected,'isFunded',i.is_funded,'isUsed',i.is_used,
+ select jsonb_build_object('jobs',public.startoday_jobs_payload(cid,sid),'finance',public.startoday_finance_student_data(cid,sid),'studentId',sid,'balance',public.startoday_coin_balance(cid,sid),'randomCoupon',coalesce((select data->'randomCoupon' from public.startoday_settings where class_id=cid and id='main'),'{"enabled":false,"title":"랜덤 쿠폰","price":10}'::jsonb),'allowRefund',coalesce((select data->>'allowRefund' from public.startoday_settings where class_id=cid and id='main'),'true')<>'false',
+ 'items',coalesce((select jsonb_agg(jsonb_build_object('id',i.id,'category',i.data->>'category','name',i.data->>'name','description',coalesce(i.data->>'description',''),'price',i.data->'price','stock',i.data->'stock','randomCouponEligible',coalesce(i.data->'randomCouponEligible'='true'::jsonb,false),'isGroupBuy',i.is_group_buy,'groupGoal',i.group_goal,'groupCollected',i.group_collected,'isFunded',i.is_funded,'isUsed',i.is_used,
  'contributors',case when i.is_group_buy then coalesce((select jsonb_agg(jsonb_build_object('studentId',gc.student_id,'name',case when st.data->>'deletedAt' is null then coalesce(st.data->>'name','전출 학생') else '전출 학생' end,'amount',gc.amount,'isMe',gc.student_id=sid) order by gc.amount desc,gc.student_id) from public.startoday_group_buy_contribs gc left join public.startoday_students st on st.class_id=gc.class_id and st.id=gc.student_id where gc.class_id=cid and gc.item_id=i.id),'[]'::jsonb) else '[]'::jsonb end) order by i.created_at,i.id) from public.startoday_shop_items i where i.class_id=cid and i.data->>'deletedAt' is null),'[]'::jsonb),
- 'transactions',coalesce((select jsonb_agg(jsonb_build_object('id',id,'type',data->>'type','itemId',data->>'itemId','itemName',data->>'itemName','itemCategory',coalesce(nullif(data->>'itemCategory',''),(select i.data->>'category' from public.startoday_shop_items i where i.class_id=cid and i.id::text=etx.data->>'itemId'),'기타'),'amount',data->'amount','status',data->>'status','createdAt',data->>'createdAt') order by created_at,id) from public.startoday_economy_tx etx where class_id=cid and student_id=sid),'[]'::jsonb))
+ 'transactions',coalesce((select jsonb_agg(jsonb_build_object('id',id,'type',data->>'type','itemId',data->>'itemId','itemName',data->>'itemName','itemCategory',coalesce(nullif(data->>'itemCategory',''),(select i.data->>'category' from public.startoday_shop_items i where i.class_id=cid and i.id::text=etx.data->>'itemId'),'기타'),'amount',data->'amount','status',data->>'status','createdAt',data->>'createdAt','randomCoupon',coalesce(data->'randomCoupon'='true'::jsonb,false),'randomCouponTitle',coalesce(data->>'randomCouponTitle','')) order by created_at,id) from public.startoday_economy_tx etx where class_id=cid and student_id=sid),'[]'::jsonb))
 $$;
 revoke all on function public.startoday_coin_balance(uuid,text),public.startoday_economy_payload(uuid,text) from public,anon,authenticated;
 create or replace function public.startoday_avatar_catalog() returns jsonb language sql immutable set search_path=public,pg_temp as $$ select '[{"id": "hair_1", "name": "동글 밤톨머리", "category": "머리", "price": 10, "image": "assets/avatar/hair_1.png", "description": "둥근 실루엣과 도톰한 앞머리"}, {"id": "outfit_1", "name": "첫걸음 교복 · 바지", "category": "옷", "price": 10, "image": "assets/avatar/outfit_1.png", "description": "흰 셔츠와 베이지 니트 조끼, 갈색 바지"}]'::jsonb $$;
@@ -1209,7 +1216,7 @@ begin
    union all select config->'academicCalendar'->>dates.key,dates.title,'학사일정 · 설정에서 관리','null'::jsonb,null::text,false,true from (values ('term1Start','개학식'),('summerEnd','여름방학식'),('term2Start','개학식'),('winterEnd','겨울방학식'),('winterReturn','개학식'),('springEnd','종업식')) dates(key,title) where config->'academicCalendar'->>dates.key ~ '^\d{4}-\d{2}-\d{2}$' and (dates.key not in ('winterReturn','springEnd') or config->'academicCalendar'->>'springBreak'='true')
    union all select distinct holiday.value,'자율휴업일','학사일정 · 재량휴업일','null'::jsonb,null::text,false,true from jsonb_array_elements_text(case when jsonb_typeof(config->'academicCalendar'->'holidays')='array' then config->'academicCalendar'->'holidays' else '[]'::jsonb end) holiday(value)
  ) e),'[]'::jsonb)) into calendar;
- result:=jsonb_build_object('avatar',jsonb_build_object('catalog',public.startoday_avatar_catalog(),'owned',case when jsonb_typeof(student->'avatarOwned')='array' then student->'avatarOwned' else '[]'::jsonb end,'equipped',case when jsonb_typeof(student->'avatarEquipped')='object' then student->'avatarEquipped' else '{}'::jsonb end),'economy',public.startoday_economy_payload(cid,sid),'student',jsonb_build_object('id',sid,'no',student->'no','name',student->>'name','equippedTitle',student->>'equippedTitle','nickname',student->>'nickname','rewardTitles',coalesce((select jsonb_agg(jsonb_build_object('id',t->>'id','name',t->>'name')) from jsonb_array_elements(coalesce(student->'rewardTitles','[]'::jsonb)) t),'[]'::jsonb)),'titleCounts',public.startoday_kingdom_counts(cid,sid),'titleConfig',public.startoday_title_config(cid),'className',coalesce(config->>'className','우리반'),'songRequestsEnabled',coalesce((config->>'songRequestsEnabled')::boolean,true),'date',day,'lunchAfterPeriod',case when config->>'lunchAfterPeriod' in ('3','4','5') then (config->>'lunchAfterPeriod')::integer else 4 end,'score',totals,'praise',letters,'tasks',tasks,'routines',routines,'timetable',timetable,'calendar',calendar,'checkingAssignments',coalesce((select jsonb_agg(jsonb_build_object('id',a.id,'title',a.data->>'title')) from public.startoday_assignments a where a.class_id=cid and a.data->>'checkerStudentId'=sid and coalesce(a.data->>'isQuest','false')<>'true' and public.startoday_assignment_occurs(a.data,day)),'[]'::jsonb));
+ result:=jsonb_build_object('avatar',jsonb_build_object('catalog',public.startoday_avatar_catalog(),'owned',case when jsonb_typeof(student->'avatarOwned')='array' then student->'avatarOwned' else '[]'::jsonb end,'equipped',case when jsonb_typeof(student->'avatarEquipped')='object' then student->'avatarEquipped' else '{}'::jsonb end),'economy',public.startoday_economy_payload(cid,sid),'student',jsonb_build_object('id',sid,'no',student->'no','name',student->>'name','equippedTitle',student->>'equippedTitle','nickname',student->>'nickname','rewardTitles',coalesce((select jsonb_agg(jsonb_build_object('id',t->>'id','name',t->>'name')) from jsonb_array_elements(coalesce(student->'rewardTitles','[]'::jsonb)) t),'[]'::jsonb)),'titleCounts',public.startoday_kingdom_counts(cid,sid),'titleConfig',public.startoday_title_config(cid),'className',coalesce(config->>'className','우리반'),'classConstitution',config->>'classConstitution','songRequestsEnabled',coalesce((config->>'songRequestsEnabled')::boolean,true),'date',day,'lunchAfterPeriod',case when config->>'lunchAfterPeriod' in ('3','4','5') then (config->>'lunchAfterPeriod')::integer else 4 end,'score',totals,'praise',letters,'tasks',tasks,'routines',routines,'timetable',timetable,'calendar',calendar,'checkingAssignments',coalesce((select jsonb_agg(jsonb_build_object('id',a.id,'title',a.data->>'title')) from public.startoday_assignments a where a.class_id=cid and a.data->>'checkerStudentId'=sid and coalesce(a.data->>'isQuest','false')<>'true' and public.startoday_assignment_occurs(a.data,day)),'[]'::jsonb));
  result:=result||jsonb_build_object('survey',(select jsonb_build_object('id',s.id,'title',s.title,'status',s.status,'reasonTags',public.startoday_survey_reason_tags(s.data->'reasonTags'),'submitted',exists(select 1 from public.startoday_survey_responses r where r.class_id=cid and r.survey_id=s.id and r.student_id=sid),'peers',coalesce((select jsonb_agg(jsonb_build_object('id',p.id,'name',p.data->>'name') order by (p.data->>'no')::integer) from public.startoday_students p where p.class_id=cid and p.id<>sid and p.data->>'deletedAt' is null),'[]'::jsonb)) from public.startoday_surveys s where s.class_id=cid and s.status='open' order by s.created_at desc limit 1));
  return result||jsonb_build_object('meeting',public.startoday_meeting_payload(cid,sid,false))||jsonb_build_object('square',public.startoday_praise_student_payload(cid,sid))||jsonb_build_object('songs',public.startoday_song_student_payload(cid,sid));
 end $$;
@@ -1580,9 +1587,13 @@ begin
 end $$;
 revoke all on function public.startoday_economy_mutate(uuid,text,text,uuid,integer,text) from public,anon,authenticated;
 create or replace function public.startoday_economy_action(p_class_id uuid,p_student text,p_action text,p_target uuid default null,p_amount integer default 0,p_memo text default '') returns jsonb language plpgsql security definer set search_path=public,pg_temp as $$
-declare rev bigint;
+declare rev bigint;tx uuid;
 begin
  if auth.uid() is null or not exists(select 1 from public.startoday_classes where id=p_class_id and owner_id=auth.uid()) then raise exception 'FORBIDDEN';end if;
+ if p_action='random' then
+  tx:=public.startoday_random_coupon_mutate(p_class_id,p_student,p_target,p_amount);
+  return public.startoday_snapshot()||jsonb_build_object('transactionId',tx);
+ end if;
  rev:=public.startoday_economy_mutate(p_class_id,p_student,p_action,p_target,p_amount,p_memo);
  return public.startoday_snapshot()||jsonb_build_object('transactionId',(select row_id from public.startoday_audit where class_id=p_class_id and revision=rev and table_name='economy_tx' and operation=p_action order by id desc limit 1));
 end $$;
@@ -1730,3 +1741,54 @@ begin
  update public.startoday_students set data=data-'password' where data ? 'password';
 end $$;
 commit;
+
+-- Random coupons reuse purchase holdings; only the server chooses the winning item.
+drop function if exists public.startoday_random_coupon_mutate(uuid,text,uuid);
+create or replace function public.startoday_random_coupon_mutate(cid uuid,sid text,request_id uuid,expected_price integer default null)
+returns uuid language plpgsql security definer set search_path=public,pg_temp as $$
+declare c public.startoday_classes;prior public.startoday_economy_tx;item public.startoday_shop_items;config jsonb;row record;total double precision;roll double precision;cumulative double precision:=0;winner uuid;price integer;rev bigint;stamp text:=to_char(clock_timestamp() at time zone 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"');
+begin
+ select * into c from public.startoday_classes where id=cid for update;
+ if c.id is null or not exists(select 1 from public.startoday_students where class_id=cid and id=sid and data->>'deletedAt' is null) then raise exception 'INVALID_STUDENT';end if;
+ if request_id is null then raise exception 'REQUEST_CONFLICT';end if;
+ select * into prior from public.startoday_economy_tx where id=request_id;
+ if prior.id is not null then
+  if prior.class_id<>cid or prior.student_id<>sid or prior.data->'randomCoupon' is distinct from 'true'::jsonb then raise exception 'REQUEST_CONFLICT';end if;
+  return request_id;
+ end if;
+ perform public.startoday_finance_settle(cid);
+ select data->'randomCoupon' into config from public.startoday_settings where class_id=cid and id='main';
+ if config->'enabled' is distinct from 'true'::jsonb then raise exception 'RANDOM_COUPON_UNAVAILABLE';end if;
+ if jsonb_typeof(config->'price') is distinct from 'number' or jsonb_typeof(config->'title') is distinct from 'string' or length(btrim(config->>'title'))<1 or length(config->>'title')>80 then raise exception 'INVALID_RANDOM_COUPON_CONFIG';end if;
+ if (config->>'price')::numeric<>trunc((config->>'price')::numeric) or (config->>'price')::numeric not between 0 and 1000000000 then raise exception 'INVALID_RANDOM_COUPON_CONFIG';end if;
+ price:=(config->>'price')::integer;
+ if expected_price is not null and expected_price<>price then raise exception 'REQUEST_CONFLICT';end if;
+ if public.startoday_coin_balance(cid,sid)<price then raise exception 'INSUFFICIENT_BALANCE';end if;
+ select sum(1.0/greatest((i.data->>'price')::integer,1)) into total from public.startoday_shop_items i where i.class_id=cid and i.data->>'deletedAt' is null and not i.is_group_buy and i.data->'randomCouponEligible'='true'::jsonb and (i.data->>'price')::integer between 0 and 1000000000 and (i.data->'stock'='null'::jsonb or (i.data->>'stock')::integer>0);
+ if total is null or total<=0 then raise exception 'RANDOM_COUPON_UNAVAILABLE';end if;
+ roll:=random()*total;
+ for row in select i.id,1.0/greatest((i.data->>'price')::integer,1) as weight from public.startoday_shop_items i where i.class_id=cid and i.data->>'deletedAt' is null and not i.is_group_buy and i.data->'randomCouponEligible'='true'::jsonb and (i.data->>'price')::integer between 0 and 1000000000 and (i.data->'stock'='null'::jsonb or (i.data->>'stock')::integer>0) order by i.id loop
+  winner:=row.id;cumulative:=cumulative+row.weight;if roll<cumulative then exit;end if;
+ end loop;
+ select * into item from public.startoday_shop_items where class_id=cid and id=winner for update;
+ if item.id is null then raise exception 'RANDOM_COUPON_UNAVAILABLE';end if;
+ if item.data->'stock'<>'null'::jsonb then update public.startoday_shop_items set data=jsonb_set(data,'{stock}',to_jsonb((data->>'stock')::integer-1)),updated_at=now() where id=item.id;end if;
+ insert into public.startoday_economy_tx(id,owner_id,class_id,student_id,data,created_at) values(request_id,c.owner_id,cid,sid,jsonb_build_object('id',request_id,'studentId',sid,'type','구매','itemId',item.id,'itemName',item.data->>'name','itemCategory',coalesce(item.data->>'category','기타'),'amount',-price,'status','보유','memo','','randomCoupon',true,'randomCouponTitle',btrim(config->>'title'),'createdAt',stamp),clock_timestamp());
+ update public.startoday_classes set revision=revision+1 where id=cid returning revision into rev;
+ insert into public.startoday_audit(owner_id,class_id,revision,table_name,row_id,operation) values(c.owner_id,cid,rev,'economy_tx',request_id::text,'random'),(c.owner_id,cid,rev,'shop_items',item.id::text,'stock_random');
+ return request_id;
+end $$;
+revoke all on function public.startoday_random_coupon_mutate(uuid,text,uuid,integer) from public,anon,authenticated;
+drop function if exists public.startoday_shop_random(text,text,text,integer,text,uuid);
+create or replace function public.startoday_shop_random(p_school text,p_grade text,p_class text,p_no integer,p_password text,p_request_id uuid,p_expected_price integer default null)
+returns jsonb language plpgsql security definer set search_path=public,pg_temp as $$
+declare verified jsonb;cid uuid;sid text;tx uuid;
+begin
+ verified:=public.startoday_student_authenticate(p_school,p_grade,p_class,p_no,p_password);
+ if verified is null or verified->>'mustChangePassword'='true' then raise exception 'AUTH_REQUIRED';end if;
+ cid:=(verified->>'cid')::uuid;sid:=verified->>'sid';
+ tx:=public.startoday_random_coupon_mutate(cid,sid,p_request_id,p_expected_price);
+ return jsonb_build_object('classId',cid,'revision',(select revision from public.startoday_classes where id=cid),'transactionId',tx,'snapshot',public.startoday_student_payload(cid,sid));
+end $$;
+revoke all on function public.startoday_shop_random(text,text,text,integer,text,uuid,integer) from public;
+grant execute on function public.startoday_shop_random(text,text,text,integer,text,uuid,integer) to anon,authenticated;

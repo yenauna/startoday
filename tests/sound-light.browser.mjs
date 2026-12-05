@@ -93,7 +93,7 @@ try {
   await page.getByRole('button', {name: '광장', exact: true}).click();
   await page.locator('.student-square').waitFor();
   assert.equal(await page.locator('.student-square [data-square-tab=songs]').count(), 0, '학생 광장 구역에서 숨김');
-  assert.deepEqual(await page.locator('.student-square [data-square-tab]').evaluateAll(es => es.map(e => e.textContent.trim())), ['투표', '회의록', '칭찬·신고', '설문']);
+  assert.deepEqual(await page.locator('.student-square [data-square-tab]').evaluateAll(es => es.map(e => e.textContent.trim())), ['투표', '회의록', '학급 헌법', '칭찬·신고', '설문']);
   // 다시 켜면 그대로 돌아오고, 끄는 동안 신청 기록은 남아 있었다.
   await page.evaluate(async () => {
     const {store, state} = await import('/js/shared/state.js');
@@ -115,7 +115,7 @@ try {
 
   // ── 수업도구: 소리신호등 ─────────────────────────────────────────────
   await page.evaluate(async () => (await import('/js/app.js')).navigate('수업도구'));
-  const add = page.getByRole('button', {name: '🚦 소리신호등', exact: true});
+  const add = page.getByRole('button', {name: '소리신호등', exact: true});
   await add.click();
   const widget = page.locator('[data-tool-type=soundLight]');
   await widget.waitFor();
@@ -155,7 +155,7 @@ try {
   await page.waitForFunction(() => !document.querySelector('[data-tool-type=soundLight]'));
   assert.deepEqual(await page.evaluate(() => (window.__soundStream?.getTracks() || []).map(track => track.readyState)), ['ended'], '창을 닫으면 마이크 스트림이 끝난다');
   // 다른 화면으로 옮겨도 마이크가 멈춘다.
-  await page.getByRole('button', {name: '🚦 소리신호등', exact: true}).click();
+  await page.getByRole('button', {name: '소리신호등', exact: true}).click();
   await widget.waitFor();
   await widget.getByRole('button', {name: '마이크 시작', exact: true}).click();
   await page.waitForFunction(() => document.querySelector('[data-tool-type=soundLight] .tool-sound-toggle')?.textContent === '마이크 정지');

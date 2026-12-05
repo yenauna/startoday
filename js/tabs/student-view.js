@@ -1,3 +1,4 @@
+import {studentConstitutionView} from '../components/constitution-view.js';
 import {jobsMessage} from '../components/jobs-view.js';
 import {meetingView,meetingMessage} from '../components/meeting-view.js';
 import {icon} from '../components/icons.js';
@@ -111,6 +112,7 @@ export function studentSnapshot(source, student, date = C.today()) {
     songs: C.songStudentBoard(source, student.id, date),
     // 광장 '노래 신청' 사용 여부. 선생님이 설정에서 끄면 학생 화면에서도 구역을 숨긴다.
     songRequestsEnabled: C.isSongRequestsEnabled(source.settings[0]),
+    classConstitution: C.classConstitution(source.settings[0]),
     economy: C.studentEconomySnapshot(source, student.id),
     avatar: C.avatarSnapshot(student),
     schoolName: source.settings[0]?.schoolName || '',
@@ -431,7 +433,7 @@ function studentSquareView(data, student) {
   if (!isSquareTab(studentSquareTab, songRequestsOn)) studentSquareTab = firstSquareTab(songRequestsOn);
   const nav = `<nav class="economy-subtabs square-subtabs" aria-label="광장 구역">${squareTabs(songRequestsOn).map(({key,label})=>btn(label,()=>{studentSquareTab=key;render();},studentSquareTab===key?'active':'',`aria-pressed="${studentSquareTab===key}" data-square-tab="${key}"`)).join('')}</nav>`;
   const scope = store.mode + ':' + store.classId;
-  const body = studentSquareTab === 'minutes' ? meetingView(data.meeting, studentMeetingAct, render, scope + ':minutes', 'minutes') : studentSquareTab === 'songs' ? studentSongView(data.songs, student, studentSongAct, render) : studentSquareTab === 'survey' ? `<div class="row">${btn('설문 새로고침',()=>studentEconomyAct('refresh'))}</div>${studentSurveyView(data.survey, student.id, submitStudentSurvey)}` : studentSquareTab === 'praise' ? studentPraiseView(data.square, student, studentPraiseAct, render) : meetingView(data.meeting, studentMeetingAct, render, scope + ':votes', 'votes');
+  const body = studentSquareTab === 'constitution' ? studentConstitutionView(data.classConstitution || C.DEFAULT_CLASS_CONSTITUTION,render,scope) : studentSquareTab === 'minutes' ? meetingView(data.meeting, studentMeetingAct, render, scope + ':minutes', 'minutes') : studentSquareTab === 'songs' ? studentSongView(data.songs, student, studentSongAct, render) : studentSquareTab === 'survey' ? `<div class="row">${btn('설문 새로고침',()=>studentEconomyAct('refresh'))}</div>${studentSurveyView(data.survey, student.id, submitStudentSurvey)}` : studentSquareTab === 'praise' ? studentPraiseView(data.square, student, studentPraiseAct, render) : meetingView(data.meeting, studentMeetingAct, render, scope + ':votes', 'votes');
   setTimeout(bindPraiseDraft, 0);
   return `<main class="student-square" data-square-section="${esc(studentSquareTab)}">${nav}<div class="student-square-body">${body}</div></main>`;
 }
@@ -921,13 +923,14 @@ async function studentFinanceAct(action,payload={}) {
 }
 async function studentEconomyAct(action, target, label, amount = 0) {
   if (studentEconomySaving) {
-    if (action === 'fund') throw Error('처리 중입니다. 잠시 후 다시 시도하세요.');
+    if (['fund','random'].includes(action)) throw Error('처리 중입니다. 잠시 후 다시 시도하세요.');
     return;
   }
-  if (!['fund', 'refresh'].includes(action) && !confirm(`${label} · ${action === 'buy' ? '구매' : action === 'refund' ? '환불' : '사용완료'} 처리할까요?`)) return;
+  if (!['fund', 'refresh', 'random'].includes(action) && !confirm(`${label} · ${action === 'buy' ? '구매' : action === 'refund' ? '환불' : '사용완료'} 처리할까요?`)) return;
   const id = state.impersonatingStudentId || state.studentUser?.id,
     credentials = checkerCredentials,
     preview = !!state.impersonatingStudentId;
+  let won = null;
   studentEconomySaving = true;
   try {
     if (preview || ['demo', 'local'].includes(store.mode)) {
@@ -939,6 +942,7 @@ async function studentEconomyAct(action, target, label, amount = 0) {
         if (student?.id !== id || !info || info.mustChangePassword || info.password !== credentials.password) throw Error('다시 로그인해 주세요.');
       }
       if (action !== 'refresh') await store.economyAction(action, id, target, amount);
+      if(action==='random')won=C.studentEconomySnapshot(store.db,id).transactions.find(t=>t.id===target&&t.randomCoupon);
       if (!preview && credentials === checkerCredentials && id === state.studentUser?.id) state.studentSnapshot = studentSnapshot(store.db, store.db.students.find(s => s.id === id));
     } else {
       if (!credentials || !store.client) throw Error('다시 로그인해 주세요.');
@@ -948,18 +952,21 @@ async function studentEconomyAct(action, target, label, amount = 0) {
       } = await store.client.rpc(action === 'refresh' ? 'startoday_student_login' : action === 'fund' ? 'startoday_shop_fund_group_buy' : 'startoday_shop_' + action, {
         ...studentRpcIdentity(credentials.identity),
         p_password: credentials.password,
-        ...(action === 'refresh' ? { p_name: String(credentials.identity.name || '') } : action === 'fund' ? { p_student_id: id, p_item_id: target, p_amount: amount } : { [action === 'buy' ? 'p_item_id' : 'p_tx_id']: target })
+        ...(action === 'refresh' ? { p_name: String(credentials.identity.name || '') } : action === 'random' ? {p_request_id:target,p_expected_price:amount} : action === 'fund' ? { p_student_id: id, p_item_id: target, p_amount: amount } : { [action === 'buy' ? 'p_item_id' : 'p_tx_id']: target })
       });
       if (error) throw Error(economyMessage(error));
-      if (credentials !== checkerCredentials || id !== state.studentUser?.id) return;
+      if (credentials !== checkerCredentials || id !== state.studentUser?.id) throw Error('학생 화면이 변경되었습니다.');
       const snapshot = action === 'refresh' ? data : data?.snapshot;
       if (!snapshot?.student || snapshot.mustChangePassword) throw Error('거래 정보를 확인하지 못했습니다. 다시 로그인해 주세요.');
       state.studentSnapshot = snapshot;
+      if(action==='random')won=snapshot.economy?.transactions?.find(t=>t.id===data.transactionId&&t.randomCoupon);
       if (action !== 'refresh') store.signalChange('cloud', data.classId, data.revision);
     }
     render();
+    if(action==='random'){if(!won)throw Error('구매 결과를 확인하지 못했습니다. 다시 시도하세요.');return won;}
     if (action !== 'refresh') toast(action === 'fund' ? '학급 공동구매에 기여했어요.' : '처리했습니다.');
   } catch (error) {
+    if(action==='random')throw Error(economyMessage(error));
     toast(economyMessage(error));
   } finally {
     studentEconomySaving = false;

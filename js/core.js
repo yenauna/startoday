@@ -1,3 +1,5 @@
+import {validateClassConstitution} from './constitution.js';
+export * from './constitution.js';
 import {jobsSnapshot,jobSalaryCounts} from './jobs.js';
 export * from './jobs.js';
 import {validateNotice} from './notices.js';
@@ -407,6 +409,8 @@ export function applyOps(db, ops) {
       if (op.data.id !== op.id) throw Error('데이터 ID가 일치하지 않습니다.');
       const data = structuredClone(op.data);
       if(op.table==='notices')validateNotice(data);
+      if(op.table==='settings'){if(data.classConstitution!==undefined)validateClassConstitution(data.classConstitution);if(data.randomCoupon!==undefined)validateRandomCouponConfig(data.randomCoupon);}
+      if(op.table==='shop_items'&&data.randomCouponEligible!==undefined&&typeof data.randomCouponEligible!=='boolean')throw Error('랜덤 쿠폰 후보 설정을 확인하세요.');
       if (op.table === 'records') data.createdAt = (i >= 0 && list[i].createdAt) || data.createdAt || now();
       if (op.table === 'students' && i >= 0 && Array.isArray(list[i].rewardTitles)) data.rewardTitles = mergeRewardTitles(list[i].rewardTitles, data.rewardTitles);
       if (op.table === 'students' && i >= 0 && Array.isArray(list[i].avatarOwned)) {
@@ -680,6 +684,9 @@ export function validateBackup(x) {
   }
   if (x.data.areas.some(a => typeof a.name !== 'string' || !a.name.trim() || !Number.isInteger(a.sortOrder) || a.sortOrder < 0) || new Set(x.data.areas.map(a => a.name)).size !== x.data.areas.length) throw Error('분야 형식 오류');
   if (x.data.settings.length !== 1 || x.data.settings[0].id !== 'main') throw Error('설정 데이터가 올바르지 않습니다.');
+  if(x.data.settings[0].classConstitution!==undefined)validateClassConstitution(x.data.settings[0].classConstitution);
+  if(x.data.settings[0].randomCoupon!==undefined)validateRandomCouponConfig(x.data.settings[0].randomCoupon);
+  for(const item of x.data.shop_items)if(item.randomCouponEligible!==undefined&&typeof item.randomCouponEligible!=='boolean')throw Error('랜덤 쿠폰 후보 설정을 확인하세요.');
   for (const r of x.data.records) if (!Array.isArray(r.studentIds) || !Array.isArray(r.areas) || !KINDS.includes(r.kind) || typeof r.text !== 'string' || typeof r.createdAt !== 'string') throw Error('기록 형식 오류');
   for (const a of x.data.assignments) if (!a.repeat || !['none', 'daily', 'weekly'].includes(a.repeat.type) || !a.date) throw Error('과제 형식 오류');
   for (const assignment of x.data.assignments.filter(a => a.isQuest)) questGoal(assignment);
@@ -1911,6 +1918,7 @@ export function shopItemEditOps(database, proposed) {
   if (item.isGroupBuy) {
     if (!Number.isSafeInteger(item.groupGoal) || item.groupGoal < 1 || item.groupGoal > 1000000000) throw Error('목표 모금액은 1 이상의 정수여야 합니다.');
     item.stock = null;
+    item.randomCouponEligible = false;
     item.price = item.groupGoal;
   } else Object.assign(item, { groupGoal: 0, groupCollected: 0, isFunded: false, isUsed: false });
   return [economyUp('shop_items', item)];
@@ -1922,6 +1930,7 @@ export function studentEconomySnapshot(database, studentId) {
     jobs: jobsSnapshot(database,studentId),
     balance: studentBalance(database, studentId),
     allowRefund: database.settings[0]?.allowRefund !== false,
+    randomCoupon: randomCouponConfig(database.settings[0]),
     items: (database.shop_items || []).filter(i => !i.deletedAt).map(i => ({
       id: i.id,
       category: i.category,
@@ -1930,6 +1939,7 @@ export function studentEconomySnapshot(database, studentId) {
       stock: i.stock,
       description: i.description || '',
       isGroupBuy: !!i.isGroupBuy,
+      randomCouponEligible: i.randomCouponEligible === true,
       groupGoal: i.groupGoal || 0,
       groupCollected: i.groupCollected || 0,
       isFunded: !!i.isFunded,
@@ -1944,7 +1954,9 @@ export function studentEconomySnapshot(database, studentId) {
       itemCategory: t.itemCategory || (database.shop_items || []).find(i => i.id === t.itemId)?.category || '기타',
       amount: t.amount,
       status: t.status,
-      createdAt: t.createdAt
+      createdAt: t.createdAt,
+      randomCoupon: t.randomCoupon === true,
+      randomCouponTitle: t.randomCouponTitle || ''
     }))
   };
 }
@@ -2732,4 +2744,34 @@ export function timetableVisiblePeriods(database,date,expanded=false){
  if(expanded)return [1,2,3,4,5,6];
  const periods=[...(database.timetables||[]).filter(t=>t.date===date).map(t=>t.period),...calendarEvents(database).filter(e=>e.date===date).map(e=>eventTimePeriod(e))].filter(p=>Number.isInteger(p)&&p>=1&&p<=6);
  return Array.from({length:Math.max(1,...periods)},(_,i)=>i+1);
+}
+
+export function randomCouponConfig(settings = {}) {
+  const raw = settings.randomCoupon;
+  return {enabled: raw?.enabled === true, title: typeof raw?.title === 'string' && raw.title.trim() ? raw.title.trim() : '랜덤 쿠폰', price: Number.isSafeInteger(raw?.price) && raw.price >= 0 && raw.price <= 1000000000 ? raw.price : 10};
+}
+export function validateRandomCouponConfig(raw) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw) || typeof raw.enabled !== 'boolean' || typeof raw.title !== 'string' || !raw.title.trim() || raw.title.length > 80 || !Number.isSafeInteger(raw.price) || raw.price < 0 || raw.price > 1000000000) throw Error('랜덤 쿠폰의 제목과 정수 가격을 확인하세요.');
+  return {...raw, title: raw.title.trim()};
+}
+export function randomCouponCandidates(items = []) {
+  const rows = items.filter(item => !item.deletedAt && !item.isGroupBuy && item.randomCouponEligible === true && Number.isSafeInteger(item.price) && item.price >= 0 && item.price <= 1000000000 && (item.stock === null || Number.isSafeInteger(item.stock) && item.stock > 0)).map(item => ({item, weight: 1 / Math.max(1, item.price)}));
+  const total = rows.reduce((sum, row) => sum + row.weight, 0);
+  return rows.map(row => ({...row, probability: row.weight / total}));
+}
+export function shopRandomCouponOps(database, studentId, requestId = uid(), random = Math.random, expectedPrice = null) {
+  economyStudent(database, studentId);
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(requestId)) throw Error('구매 요청을 확인하세요.');
+  const existing = database.economy_tx.find(tx => tx.id === requestId);
+  if (existing) { if (existing.studentId !== studentId || existing.randomCoupon !== true) throw Error('구매 요청 정보가 다릅니다.'); return []; }
+  const config = randomCouponConfig(database.settings[0]), candidates = randomCouponCandidates(database.shop_items);
+  if (!config.enabled || !candidates.length) throw Error('지금은 랜덤 쿠폰을 구매할 수 없습니다.');
+  if(expectedPrice!==null&&expectedPrice!==config.price)throw Error('가격이 바뀌었습니다. 창을 닫고 다시 확인하세요.');
+  if (studentBalance(database, studentId) < config.price) throw Error('잔액이 부족합니다.');
+  const roll = random();
+  if (!Number.isFinite(roll) || roll < 0 || roll >= 1) throw Error('추첨 값을 확인하세요.');
+  let remaining = roll, item = candidates.at(-1).item;
+  for (const row of candidates) { remaining -= row.probability; if (remaining < 0) { item = row.item; break; } }
+  const tx = {...economyEntry(studentId, '구매', -config.price, item), id: requestId, randomCoupon: true, randomCouponTitle: config.title};
+  return [...(item.stock === null ? [] : [economyUp('shop_items', {...item, stock: item.stock - 1})]), economyUp('economy_tx', tx)];
 }

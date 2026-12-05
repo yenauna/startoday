@@ -97,11 +97,13 @@ try{
  await page.getByRole('button',{name:'교사 화면으로 돌아가기',exact:true}).click();
  await page.evaluate(async()=>{
   const {store}=await import('/js/shared/state.js');const student=store.db.students[0];
+  window.groupLoginName=student.name;
   await store.commit([{table:'students',id:student.id,data:{...student,password:'공동구매7',passwordChanged:true,passwordResetRequired:false}}]);
   await store.logout();(await import('/js/app.js')).render();
  });
  await page.getByRole('button',{name:'학생 로그인',exact:true}).click();
  await page.locator('#modal [name=no]').fill('1');await page.locator('#modal [name=password]').fill('공동구매7');
+ await page.locator('#modal [name=name]').fill(await page.evaluate(()=>window.groupLoginName));
  await page.locator('#modal button[type=submit]').click();await page.locator('.student-shell').waitFor();
  await page.getByRole('button',{name:'시장',exact:true}).click();await page.getByRole('button',{name:'상점',exact:true}).click();
  await page.locator('.group-buy-card').filter({hasText:'학급 영화 감상'}).getByRole('button',{name:'함께 모으기(기부)',exact:true}).click();

@@ -1,3 +1,4 @@
+import {meteorShower} from '../components/starlight.js';
 import {openNoticeBoard} from '../components/notice-board.js';
 import {dashboardOrder} from './dashboard.js';
 import { render } from '../app.js';
@@ -12,6 +13,7 @@ import { openToolsOverlay, syncToolsVisibility } from './tools.js';
 import { timeSlots } from './timetable.js';
 export function displayName(s) { return C.screenStudentName(s,settings().nameDisplayMode); }
 const dismissedCountdowns = new Set();
+let previousCompletion = {scope:'',pending:new Map()};
 export function classroom() {
   document.title = '교실화면 · 오늘의 별';
   lockClassroom();
@@ -25,7 +27,14 @@ export function classroom() {
   state.locked = true;
   syncToolsVisibility();
   const d = C.today();
-  $('#app').innerHTML = `<div class="lockscreen"><div class="classroom-top"><div class="classroom-heading"><div class="classroom-brand"><h1>오늘의 별</h1><small>${esc(settings().className)}</small></div><div class="classroom-datetime"><time>${esc(C.formatDate(d))}</time><div id="class-clock" class="clock"></div></div><div class="classroom-controls"><button type="button" id="class-tools" class="class-tools" aria-label="수업도구"><span>수업<br>도구</span></button><button type="button" id="class-notices" class="class-notices" aria-label="알림장 크게 보기"><span>알림장</span></button><button type="button" class="lock-exit" id="lock-exit" aria-label="교사 화면 잠금 해제" title="더블클릭 또는 두 번 탭하여 해제"><span aria-hidden="true">🔓</span><span class="lock-hint">더블<br>클릭</span></button></div></div>${announcementView()}<section class="panel classroom-schedule"><div class="row">${C.calendarEvents(db()).filter(e => e.date === d && C.eventTimePeriod(e) == null || e.isDday && e.date !== d).map(e => `<div class="classroom-event">${badge(e.title + (e.isDday ? ' ' + C.dday(e.date, d) : ''))}${e.description ? `<small class="event-description">${esc(e.description)}</small>` : ''}</div>`).join('')}</div><div class="schedule registered-schedule">${timeSlots(d, false, true, 'classroom')}</div></section></div><div class="students classroom-students">${C.orderedClassStudents(db(),students(),dashboardOrder(),d).map(student => classroomStudent(student, d)).join('')}</div></div>`;
+  const active = students().filter(s=>!C.excluded(db(),s.id,d));
+  const hasWork = db().routines.some(r=>!r.deletedAt) || db().assignments.some(a=>!a.deletedAt&&!a.isQuest&&C.occurs(a,d));
+  const pendingNow = new Map(active.map(s=>[s.id,!!(C.dashboardPending(db(),s.id,d).length||C.pendingRoutines(db(),s.id,d).length)]));
+  const completionScope = state.viewMode+':'+d+':'+settings().academicYear+':'+(db().students[0]?.id||'');
+  const completionMoment = previousCompletion.scope===completionScope && [...pendingNow].some(([id,pending])=>previousCompletion.pending.get(id)===true&&!pending);
+  previousCompletion = {scope:completionScope,pending:pendingNow};
+  const allDone = hasWork && active.length>0 && active.every(s=>!C.dashboardPending(db(),s.id,d).length&&!C.pendingRoutines(db(),s.id,d).length);
+  $('#app').innerHTML = `<div class="lockscreen ${allDone ? 'is-all-complete' : ''}">${allDone || completionMoment ? meteorShower() : ''}<div class="classroom-top"><div class="classroom-heading"><div class="classroom-brand"><h1>오늘의 별</h1><small>${esc(settings().className)}</small></div><div class="classroom-datetime"><time>${esc(C.formatDate(d))}</time><div id="class-clock" class="clock"></div></div><div class="classroom-controls"><button type="button" id="class-tools" class="class-tools" aria-label="수업도구"><span>수업<br>도구</span></button><button type="button" id="class-notices" class="class-notices" aria-label="알림장 크게 보기"><span>알림장</span></button><button type="button" class="lock-exit" id="lock-exit" aria-label="교사 화면 잠금 해제" title="더블클릭 또는 두 번 탭하여 해제"><span aria-hidden="true">🔓</span><span class="lock-hint">더블<br>클릭</span></button></div></div>${announcementView()}<section class="panel classroom-schedule"><div class="row">${C.calendarEvents(db()).filter(e => e.date === d && C.eventTimePeriod(e) == null || e.isDday && e.date !== d).map(e => `<div class="classroom-event">${badge(e.title + (e.isDday ? ' ' + C.dday(e.date, d) : ''))}${e.description ? `<small class="event-description">${esc(e.description)}</small>` : ''}</div>`).join('')}</div><div class="schedule registered-schedule">${timeSlots(d, false, true, 'classroom')}</div></section></div><div class="students classroom-students">${C.orderedClassStudents(db(),students(),dashboardOrder(),d).map(student => classroomStudent(student, d)).join('')}</div></div>`;
   $('#class-tools').onclick = openToolsOverlay;
   $('#class-notices').onclick = ()=>openNoticeBoard(db());
   fitClassroom();

@@ -1,3 +1,5 @@
+import {registerReloadGuard} from '../shared/pwa.js';
+import {randomCouponCard} from '../components/random-coupon.js';
 import {jobsView,jobsMessage} from '../components/jobs-view.js';
 import {teacherFinanceView,studentFinanceView} from '../components/finance-view.js';
 import { economyAction } from '../components/economy-action.js';
@@ -23,10 +25,12 @@ export function economyMessage(error) {
   const text = error?.message || '';
   return Object.entries({
     SHARE_LIMIT:'보유·정산 대기 수량 한도를 초과합니다.',AMOUNT_LIMIT:'거래 금액 한도를 초과합니다.',INVALID_DEPOSIT:'예금 원금은 정수, 기간은 2~52주(2주 단위)로 입력하세요.',INVALID_SYMBOL:'종목 코드를 확인하세요.',INVALID_QUOTE:'종목 이름과 양수 현재가를 확인하세요.',FORBIDDEN:'이 학급의 교사만 관리할 수 있습니다.',
-    AUTH_REQUIRED:'다시 로그인해 주세요.', MARKET_CLOSED:'거래 가능 시간 밖입니다. 평일 거래 시간을 확인하세요.',QUOTE_STALE:'시세가 30분 이상 지났습니다. 선생님께 갱신을 요청하세요.',INSUFFICIENT_SHARES:'매도 가능한 주식 수량이 부족합니다.',INVALID_FINANCE_CONFIG:'은행·주식 설정을 확인하세요.',SYMBOL_DISABLED:'현재 매수할 수 없는 종목입니다.',REQUEST_CONFLICT:'주문 정보가 달라졌습니다. 창을 닫고 다시 주문하세요.',INVALID_SHARES:'주식 수량은 양수이며 소수 넷째 자리까지 입력하세요.',
+    AUTH_REQUIRED:'다시 로그인해 주세요.', MARKET_CLOSED:'거래 가능 시간 밖입니다. 평일 거래 시간을 확인하세요.',QUOTE_STALE:'시세가 30분 이상 지났습니다. 선생님께 갱신을 요청하세요.',INSUFFICIENT_SHARES:'매도 가능한 주식 수량이 부족합니다.',INVALID_FINANCE_CONFIG:'은행·주식 설정을 확인하세요.',SYMBOL_DISABLED:'현재 매수할 수 없는 종목입니다.',REQUEST_CONFLICT:'가격이나 주문 정보가 바뀌었습니다. 창을 닫고 다시 확인하세요.',INVALID_SHARES:'주식 수량은 양수이며 소수 넷째 자리까지 입력하세요.',
     AVATAR_ALREADY_OWNED: '이미 보유한 물건입니다.',
     AVATAR_NOT_OWNED: '보유한 물건만 장착할 수 있습니다.',
     INVALID_AVATAR_ITEM: '아바타 물건을 확인하세요.',
+    RANDOM_COUPON_UNAVAILABLE: '지금은 랜덤 쿠폰을 구매할 수 없습니다.',
+    INVALID_RANDOM_COUPON_CONFIG: '랜덤 쿠폰 설정을 확인하세요.',
     INSUFFICIENT_BALANCE: '잔액이 부족합니다.',
     SOLD_OUT: '품절된 물품입니다.',
     GIFT_UNDO_EXPIRED: '선물 취소 가능 시간(5초)이 지났습니다.',
@@ -59,7 +63,7 @@ export function economyView() {
   }, economyTeacherTab === 'shop' ? 'active' : '')}${btn('알바',async()=>{economyTeacherTab='jobs';render();await teacherJobsAct('refresh');},economyTeacherTab==='jobs'?'active':'')}${btn('은행·주식',async()=>{economyTeacherTab='finance';render();await teacherFinanceAct('refresh');},economyTeacherTab==='finance'?'active':'')}</nav>${economyTeacherTab==='jobs'?jobsView(C.jobsSnapshot(data,null,true),teacherJobsAct):economyTeacherTab==='finance'?teacherFinanceView(data,patch=>commit([up('settings',{...db().settings[0],...patch})]),teacherFinanceAct,name):economyTeacherTab === 'assets' ? economyAssetsView(data, list) : `<section class="panel"><div class="toolbar">${btn('환불 허용: ' + (data.settings[0].allowRefund !== false ? '켜짐' : '꺼짐'), () => commit([up('settings', {
     ...data.settings[0],
     allowRefund: data.settings[0].allowRefund === false
-  })]))}${btn('물품 등록', () => economyItemDialog())}</div>${economyGroupedItems((data.shop_items || []).filter(i => !i.deletedAt), i => (!i.isGroupBuy ? economyAction('gift', () => { openGiftItemId = openGiftItemId === i.id ? null : i.id; selectedGiftStudentId = null; render(); }, 'economy-item-gift-toggle', `aria-expanded="${openGiftItemId === i.id}"`) : '') + (i.isGroupBuy ? btn('상세 보기', () => teacherGroupBuyDialog(i.id), 'group-buy-detail-open') + (i.isFunded && !i.isUsed ? btn('보상 사용 완료', () => teacherUseGroupBuy(i.id)) : '') : '') + economyAction('edit', () => economyItemDialog(i)) + economyAction('delete', async () => {
+  })]))}${btn('물품 등록', () => economyItemDialog())}</div>${randomCouponTeacherSettings(data)}${economyGroupedItems((data.shop_items || []).filter(i => !i.deletedAt), i => (!i.isGroupBuy ? economyAction('gift', () => { openGiftItemId = openGiftItemId === i.id ? null : i.id; selectedGiftStudentId = null; render(); }, 'economy-item-gift-toggle', `aria-expanded="${openGiftItemId === i.id}"`) : '') + (i.isGroupBuy ? btn('상세 보기', () => teacherGroupBuyDialog(i.id), 'group-buy-detail-open') + (i.isFunded && !i.isUsed ? btn('보상 사용 완료', () => teacherUseGroupBuy(i.id)) : '') : '') + economyAction('edit', () => economyItemDialog(i)) + economyAction('delete', async () => {
     if (confirm('상점에서 이 물품을 삭제할까요? 기존 구매 내역은 유지됩니다.')) await commit([up('shop_items', {
       ...i,
       deletedAt: C.now()
@@ -89,7 +93,7 @@ function economyGroupedItems(items, actions) {
 }
 function economyItemCard(item, actions = '', extra = '') {
   if (item.isGroupBuy) return `<article class="economy-item group-buy-card">${groupBuyProgress(item)}<h3>${esc(item.name)}</h3><div class="row">${actions}</div>${extra}</article>`;
-  return `<article class="economy-item"><span class="badge">${esc(item.category)}</span><h3>${esc(item.name)}</h3><strong>★ ${esc(item.price)}포인트</strong><p>${item.stock === null ? '무제한' : item.stock === 0 ? '품절' : esc(item.stock) + '개 남음'}</p><div class="row">${actions}</div>${extra}</article>`;
+  return `<article class="economy-item"><span class="badge">${esc(item.category)}</span><h3>${esc(item.name)}</h3><strong>★ ${esc(item.price)}포인트</strong><p>${item.stock === null ? '무제한' : item.stock === 0 ? '품절' : esc(item.stock) + '개 남음'}</p><label class="choice-chip random-candidate-toggle"><input type="checkbox" data-random-candidate="${esc(item.id)}" ${item.randomCouponEligible ? 'checked' : ''}><span>랜덤 쿠폰 후보에 포함</span></label><div class="row">${actions}</div>${extra}</article>`;
 }
 function economyItemDialog(item = null) {
   const el = modal(item ? '물품/쿠폰 수정' : '물품 등록', input('카테고리', 'category', item?.category || '쿠폰') + input('이름', 'name', item?.name || '', 'text', 'required maxlength="100"') + textarea('설명', 'description', item?.description || '') + checkbox('공동구매 물품', 'isGroupBuy', !!item?.isGroupBuy) + `<div class="shop-price-field">${input('금액 (포인트)', 'price', item?.isGroupBuy ? item.groupGoal : item?.price ?? 0, 'number', 'required min="0" max="1000000000" step="1"')}</div>` + input('수량 (비워두면 무제한)', 'stock', item?.stock ?? '', 'number', 'min="0" max="1000000000" step="1"'), async f => {
@@ -323,7 +327,7 @@ function villageShopView(data, category, changeCategory, act) {
     categories = ['전체', ...new Set(items.map(item => villageCategory(item.category)).filter(c => c !== '전체'))];
   const requested = villageCategory(category),
     selected = categories.includes(requested) ? requested : '전체';
-  return `<nav class="village-categories" aria-label="상품 카테고리">${categories.map(c => btn(esc(c), () => changeCategory(c), c === selected ? 'is-selected' : '', `aria-pressed="${c === selected}"`)).join('')}</nav><div class="economy-grid economy-shop-grid village-product-grid">${items.filter(item => selected === '전체' || villageCategory(item.category) === selected).map(item => item.isGroupBuy ? groupBuyStudentCard(item, data, act) : `<article class="economy-item village-product individual-shop-card"><span class="village-product-plaque">${esc(villageCategory(item.category))}</span><h3>${btn(esc(item.name), () => studentItemDetail(item.id, act), 'shop-item-detail-open')}</h3><div class="village-product-meta"><strong><span aria-hidden="true">★</span> ${esc(item.price)}포인트</strong><small>${item.stock === null ? '무제한' : item.stock === 0 ? '품절' : esc(item.stock) + '개 남음'}</small></div>${btn(item.stock === 0 ? '품절' : data.balance < item.price ? '잔액 부족' : '구매하기', () => act('buy', item.id, item.name), 'village-buy', item.stock === 0 || data.balance < item.price ? 'disabled' : '')}</article>`).join('') || '<p class="village-empty">등록된 상품이 없습니다.</p>'}</div>`;
+  return `<nav class="village-categories" aria-label="상품 카테고리">${categories.map(c => btn(esc(c), () => changeCategory(c), c === selected ? 'is-selected' : '', `aria-pressed="${c === selected}"`)).join('')}</nav><div class="economy-grid economy-shop-grid village-product-grid">${randomCouponCard(data,act)}${items.filter(item => selected === '전체' || villageCategory(item.category) === selected).map(item => item.isGroupBuy ? groupBuyStudentCard(item, data, act) : `<article class="economy-item village-product individual-shop-card"><span class="village-product-plaque">${esc(villageCategory(item.category))}</span><h3>${btn(esc(item.name), () => studentItemDetail(item.id, act), 'shop-item-detail-open')}</h3><div class="village-product-meta"><strong><span aria-hidden="true">★</span> ${esc(item.price)}포인트</strong><small>${item.stock === null ? '무제한' : item.stock === 0 ? '품절' : esc(item.stock) + '개 남음'}</small></div>${btn(item.stock === 0 ? '품절' : data.balance < item.price ? '잔액 부족' : '구매하기', () => act('buy', item.id, item.name), 'village-buy', item.stock === 0 || data.balance < item.price ? 'disabled' : '')}</article>`).join('') || '<p class="village-empty">등록된 상품이 없습니다.</p>'}</div>`;
 }
 function villageEconomyFrame(title, balance, navigation, content) {
   return `<section class="village-shop" aria-label="${esc(title)}"><div class="village-interior"><header class="village-shop-header"><h2 class="village-sign">${esc(title)}</h2><span class="village-wallet" aria-label="내 지갑 ${esc(balance)}포인트"><span aria-hidden="true">★</span> ${esc(balance)}포인트</span></header>${navigation}${content}</div></section>`;
@@ -450,3 +454,36 @@ function showGiftUndo(transactionId, studentId) {
     toast('선물을 취소했습니다.');
   }, () => scope === store.mode + ':' + store.classId + ':' + (store.user?.id || '') && db()?.economy_tx.some(tx => tx.id === transactionId && tx.type === '선물' && tx.status === '보유'), '선물 취소');
 }
+
+const randomCouponDrafts = new Map();
+const randomCouponScope = () => `${store.mode}:${store.classId}:${db()?.settings?.[0]?.academicYear}`;
+registerReloadGuard(()=>!!randomCouponDrafts.get(randomCouponScope())?.dirty||!!randomCouponDrafts.get(randomCouponScope())?.busy);
+function randomCouponDraft(data){
+ const key=randomCouponScope(),saved=C.randomCouponConfig(data.settings[0]);let draft=randomCouponDrafts.get(key);
+ if(!draft||!draft.dirty&&!draft.busy){draft={...saved,dirty:false,busy:false,error:''};randomCouponDrafts.set(key,draft);}return draft;
+}
+async function saveRandomCouponSettings(){
+ const form=document.querySelector('#random-coupon-settings');if(!form||!form.reportValidity())return;
+ const draft=randomCouponDraft(db());if(draft.busy)return;const f=new FormData(form),randomCoupon=C.validateRandomCouponConfig({enabled:f.has('enabled'),title:String(f.get('title')),price:Number(f.get('price'))});
+ draft.dirty=true;draft.busy=true;draft.error='';render();
+ try{await commit([up('settings',{...db().settings[0],randomCoupon})],'랜덤 쿠폰 설정을 저장했습니다.');draft.dirty=false;}
+ catch(error){draft.error=economyMessage(error);}
+ finally{draft.busy=false;render();}
+}
+document.addEventListener('input',event=>{
+ if(!event.target.closest?.('#random-coupon-settings'))return;const draft=randomCouponDraft(db()),field=event.target;
+ if(field.name==='enabled')draft.enabled=field.checked;else if(['title','price'].includes(field.name))draft[field.name]=field.value;draft.dirty=true;
+});
+document.addEventListener('submit',event=>{if(event.target.id==='random-coupon-settings'){event.preventDefault();saveRandomCouponSettings().catch(error=>toast(economyMessage(error)));}});
+function randomCouponTeacherSettings(data) {
+ const config = randomCouponDraft(data), candidates = C.randomCouponCandidates(data.shop_items);
+ return `<section class="random-coupon-settings" aria-label="랜덤 쿠폰 설정"><div class="toolbar"><h3>${icon('gift')} 랜덤 쿠폰</h3>${btn('설정 저장',saveRandomCouponSettings,'',config.busy?'disabled':'')}</div><form id="random-coupon-settings" data-pwa-managed aria-label="랜덤 쿠폰 설정"><label class="choice-chip"><input type="checkbox" name="enabled" ${config.enabled?'checked':''} ${config.busy?'disabled':''}><span>랜덤 쿠폰 활성화</span></label>${input('제목','title',config.title,'text',`required maxlength="80" ${config.busy?'disabled':''}`)}${input('뽑기 가격 (포인트)','price',config.price,'number',`required min="0" max="1000000000" step="1" ${config.busy?'disabled':''}`)}</form>${config.error?`<p class="field-error" role="alert">${esc(config.error)}</p>`:''}<p class="muted">아래 물품에서 후보를 고르세요. 가격이 낮을수록 당첨 확률이 높아요. 0포인트 상품은 1포인트로 계산하며, 공동구매·품절 상품은 제외해요.</p>${candidates.length?`<div class="table-wrap"><table class="random-coupon-odds"><thead><tr><th>후보 상품</th><th>상품 가격</th><th>예상 당첨 확률</th></tr></thead><tbody>${candidates.map(({item,probability})=>`<tr><td>${esc(item.name)}</td><td>${item.price}포인트</td><td>${(probability*100).toLocaleString('ko-KR',{maximumSignificantDigits:4})}%</td></tr>`).join('')}</tbody></table></div>`:'<p class="muted">선택한 유효 후보가 없습니다. 일반 상품의 ‘랜덤 쿠폰 후보에 포함’을 켜 주세요.</p>'}</section>`;
+}
+document.addEventListener('change',async event=>{
+ const field=event.target.closest?.('[data-random-candidate]');if(!field)return;
+ const item=db().shop_items.find(i=>i.id===field.dataset.randomCandidate&&!i.deletedAt&&!i.isGroupBuy);if(!item)return;
+ const before=item.randomCouponEligible===true;field.disabled=true;
+ try{await commit(C.shopItemEditOps(db(),{...item,randomCouponEligible:field.checked}));}
+ catch(error){field.checked=before;toast(economyMessage(error));}
+ finally{render();}
+});

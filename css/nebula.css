@@ -1420,3 +1420,93 @@ body > .tools-board .tools-window-grip { color: #8FA3BD; }
   html[data-design="sage"] .slide-action-hint { color: #2F5548; }
   html[data-design="sage"] .slide-action-thumb { color: #2F5548; }
 }
+
+/* 작은 별빛은 맑은 하늘을 덮지 않고, 카드의 빈 여백에만 머문다. */
+#app :is(.login,.empty){position:relative;isolation:isolate}
+.quiet-starlight{position:absolute;inset:0;overflow:hidden;pointer-events:none;user-select:none;-webkit-user-select:none;z-index:-1}
+.quiet-starlight i{position:absolute;color:#927443;font-style:normal;font-size:var(--type-label);opacity:.24}
+.quiet-starlight i:nth-child(1){left:7%;top:10%}
+.quiet-starlight i:nth-child(2){right:12%;top:23%;font-size:var(--type-title)}
+.quiet-starlight i:nth-child(3){right:7%;bottom:12%}
+.quiet-starlight i:nth-child(4){left:12%;bottom:24%;font-size:var(--type-title)}
+.meteor-shower{position:absolute;inset:0;overflow:hidden;pointer-events:none;user-select:none;-webkit-user-select:none;z-index:0}
+.meteor-shower i{position:absolute;left:55%;top:9%;width:72px;height:1px;opacity:.22;transform:rotate(-35deg);background:linear-gradient(90deg,transparent,rgba(246,195,68,.56),#fff);transform-origin:right center}
+.meteor-shower i::after{content:'';position:absolute;right:0;top:-1px;width:3px;height:3px;border-radius:50%;background:#fff5d9}
+.meteor-shower i:nth-child(2){left:74%;top:26%;width:54px;--meteor-delay:.28s}
+.meteor-shower i:nth-child(3){left:37%;top:15%;width:62px;--meteor-delay:.62s}
+.lockscreen>.meteor-shower{position:fixed;inset:var(--space-1) 0 auto;height:55vh;z-index:3}
+@keyframes st-quiet-twinkle{0%,100%{opacity:.24}45%{opacity:.46}70%{opacity:.16}}
+@keyframes st-meteor-pass{0%{opacity:0;transform:translate(50px,-30px) rotate(-35deg)}18%{opacity:.6}75%{opacity:.25}100%{opacity:0;transform:translate(-230px,170px) rotate(-35deg)}}
+@media(prefers-reduced-motion:no-preference){
+ .quiet-starlight i{animation:st-quiet-twinkle 4.4s ease-in-out 1 both}
+ .quiet-starlight i:nth-child(even){animation-duration:3.9s}
+ .meteor-shower i{animation:st-meteor-pass 1.6s ease-out var(--meteor-delay,0s) 1 both}
+}
+
+.constitution-teacher,.constitution-book{min-width:0}
+.constitution-teacher>.toolbar h2,.constitution-book-heading{display:flex;align-items:center;gap:var(--space-1)}
+.constitution-part{max-width:75ch;margin:var(--space-3) auto;padding-top:var(--space-2);border-top:1px solid var(--nebula-edge)}
+.constitution-part h3{font-size:var(--type-title);margin:0 0 var(--space-2)}
+.constitution-prose{white-space:pre-wrap;line-height:1.85;font-size:var(--type-body);word-break:keep-all;overflow-wrap:anywhere}
+.constitution-edit-field{display:grid;gap:var(--space-1)}
+.constitution-edit-field textarea{min-height:50vh;max-height:70vh;resize:vertical;line-height:1.8;background:var(--nebula-glass);border-radius:var(--radius-action);padding:var(--space-2);border:1px solid var(--nebula-edge);color:var(--st-text)}
+.constitution-book{max-width:860px;margin-inline:auto;background:var(--nebula-glass);border:1px solid var(--nebula-edge);backdrop-filter:blur(22px) saturate(160%)}
+.constitution-book-heading{margin-bottom:var(--space-2);padding-bottom:var(--space-2);border-bottom:1px solid var(--nebula-edge)}
+.constitution-book-heading>.ui-icon{width:28px;height:28px;flex:none;color:#9a7844}
+.constitution-book-heading h2{margin:0;font-size:var(--type-title)}
+.constitution-book-heading p{margin:var(--space-1) 0 0;font-size:var(--type-label);color:var(--st-text-muted)}
+.constitution-book-page{max-height:60vh;min-height:260px;overflow:auto;padding:var(--space-1) var(--space-2);transform-origin:left center}
+.constitution-book-page h3{font-size:var(--type-title);margin:var(--space-1) 0 var(--space-2);color:#526882}
+.constitution-book-nav{display:flex;align-items:center;justify-content:space-between;gap:var(--space-1);padding-top:var(--space-2);margin-top:var(--space-2);border-top:1px solid var(--nebula-edge)}
+.constitution-book-nav>span{font-size:var(--type-label);color:var(--st-text-muted);font-variant-numeric:tabular-nums}
+@keyframes constitution-page-forward{from{transform:perspective(1000px) rotateY(5deg) translateX(8px);opacity:.75}to{transform:none;opacity:1}}
+@keyframes constitution-page-back{from{transform:perspective(1000px) rotateY(-5deg) translateX(-8px);opacity:.75}to{transform:none;opacity:1}}
+@media(prefers-reduced-motion:no-preference){.constitution-book-page.is-forward{animation:constitution-page-forward .32s ease-out}.constitution-book-page.is-back{animation:constitution-page-back .32s ease-out}}
+
+.random-coupon-settings{padding-block:var(--space-2);margin-bottom:var(--space-3);border-block:1px solid var(--nebula-edge);min-width:0}
+.random-coupon-settings h3{display:flex;gap:var(--space-1);align-items:center;font-size:var(--type-title)}
+#random-coupon-settings{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(140px,.6fr);gap:var(--space-2);align-items:end}
+#random-coupon-settings>label{min-width:0}
+#random-coupon-settings :is(input[type=text],input[type=number]){background:var(--nebula-glass);border:1px solid var(--nebula-edge);border-radius:var(--radius-action);min-height:var(--button-height);width:100%;min-width:0}
+.random-coupon-odds th{font-size:var(--type-label)}
+.random-coupon-odds td{white-space:normal;overflow-wrap:anywhere}
+.random-candidate-toggle{max-width:100%;font-size:var(--type-label);margin-bottom:var(--space-1)}
+.random-coupon-card>.ui-icon{width:30px;height:30px;color:#947040;margin-bottom:var(--space-1)}
+.random-coupon-card p{font-size:var(--type-label);line-height:1.6}
+.coupon-reveal{text-align:center;min-width:0}
+.coupon-wrap-hint{font-size:var(--type-body);line-height:1.7}
+.coupon-parcel{position:relative;width:min(260px,100%);height:200px;margin:var(--space-3) auto;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+.coupon-wrap-half{position:absolute;inset:0 50% 0 0;border-radius:var(--radius-card) 0 0 var(--radius-card);background:var(--nebula-glass);border:1px solid var(--nebula-edge);box-shadow:inset 0 1px 0 rgba(255,255,255,.75);transform:translateX(calc(var(--tear-progress,0) * -20px)) rotate(calc(var(--tear-progress,0) * -3deg))}
+.coupon-wrap-half.is-right{inset:0 0 0 50%;border-radius:0 var(--radius-card) var(--radius-card) 0;transform:translateX(calc(var(--tear-progress,0) * 20px)) rotate(calc(var(--tear-progress,0) * 3deg))}
+.coupon-ribbon{position:absolute;inset:0 calc(50% - 8px);background:rgba(222,185,111,.44);pointer-events:none}
+.coupon-parcel::after{content:'';position:absolute;top:calc(50% - 8px);left:0;right:0;height:16px;background:rgba(222,185,111,.44);pointer-events:none}
+.coupon-parcel-mark{z-index:1;position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;color:#8a6b3e}
+.coupon-parcel-mark>.ui-icon{width:54px;height:54px}
+.coupon-presentation{display:grid;place-items:center;min-height:240px;overflow:hidden;position:relative}
+.coupon-presentation>:is(.coupon-parcel,.coupon-prize){grid-area:1/1}
+.coupon-parcel{z-index:1}
+.coupon-reveal.is-revealed .coupon-parcel{visibility:hidden;pointer-events:none}
+.coupon-prize{padding:var(--space-3) var(--space-2)}
+.coupon-prize[hidden]{display:none}
+.coupon-prize>.ui-icon,.coupon-prize>span>.ui-icon{width:38px;height:38px;color:#a17a3f}
+.coupon-prize h3{font-size:var(--type-metric-sm);line-height:1.5;word-break:keep-all;overflow-wrap:anywhere}
+.coupon-reveal-actions{justify-content:center}
+@keyframes coupon-wrap-left{to{transform:translateX(-130%) rotate(-16deg);opacity:0}}
+@keyframes coupon-wrap-right{to{transform:translateX(130%) rotate(16deg);opacity:0}}
+@keyframes coupon-wrap-away{to{opacity:0;visibility:hidden}}
+@media(prefers-reduced-motion:no-preference){
+ .coupon-prize:not([hidden]){animation:constitution-page-forward .32s ease-out}
+ .coupon-reveal.is-revealed .coupon-parcel{visibility:visible;animation:coupon-wrap-away .45s ease-out forwards}
+ .coupon-reveal.is-revealed .coupon-wrap-half.is-left{animation:coupon-wrap-left .45s ease-out forwards}
+ .coupon-reveal.is-revealed .coupon-wrap-half.is-right{animation:coupon-wrap-right .45s ease-out forwards}
+ .coupon-reveal.is-revealed .coupon-ribbon,.coupon-reveal.is-revealed .coupon-parcel-mark,.coupon-reveal.is-revealed .coupon-parcel::after{animation:coupon-wrap-away .25s ease-out forwards}
+}
+@media(max-width:640px){
+ #random-coupon-settings{grid-template-columns:minmax(0,1fr)}
+ .constitution-book-page{padding-inline:var(--space-1);max-height:58vh}
+ .constitution-teacher>.toolbar{align-items:flex-start}
+ .random-candidate-toggle{font-size:var(--type-label)}
+}
+
+.constitution-book-page:focus-visible{outline:2px solid currentColor;outline-offset:-2px;border-radius:var(--radius-action)}
+.random-coupon-card h3{overflow-wrap:anywhere;word-break:keep-all;line-height:1.5}

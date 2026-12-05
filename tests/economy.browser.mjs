@@ -70,7 +70,7 @@ try {
   await page.locator('#modal button[type=submit]').click();
   await page.locator('tbody tr').first().getByRole('button',{name:'물건'}).click();
   await page.locator('#modal').getByRole('button',{name:'검증 쿠폰 선물',exact:true}).click();await page.locator('#modal .dialog-head').getByRole('button',{name:'닫기',exact:true}).click();
-  const initial=await page.evaluate(async()=>{const {store,state}=await import('/js/shared/state.js');const C=await import('/js/core.js');const s=store.db.students[0];window.econStudent=s.id;window.econItem=store.db.shop_items.find(i=>i.name==='검증 쿠폰').id;return C.studentBalance(store.db,s.id);});
+  const initial=await page.evaluate(async()=>{const {store,state}=await import('/js/shared/state.js');const C=await import('/js/core.js');const s=store.db.students[0];window.econStudent=s.id;window.econLoginName=s.name;window.econItem=store.db.shop_items.find(i=>i.name==='검증 쿠폰').id;return C.studentBalance(store.db,s.id);});
   await page.evaluate(async()=>{const {state}=await import('/js/shared/state.js');state.impersonatingStudentId=window.econStudent;state.viewMode='student';(await import('/js/app.js')).render();});
   await page.getByRole('button',{name:'시장',exact:true}).click();
   assert.equal(await page.locator('.economy-item').count(),1);
@@ -111,6 +111,7 @@ try {
   await page.evaluate(async()=>{(await import('/js/tabs/student-view.js')).leaveStudentView();});
   await page.getByRole('button',{name:'학생 로그인',exact:true}).click();
   await page.locator('#modal [name=no]').fill('1');
+  await page.locator('#modal [name=name]').fill(await page.evaluate(()=>window.econLoginName));
   await page.locator('#modal [name=password]').fill('나만암호7');
   await page.locator('#modal button[type=submit]').click();
   await page.getByRole('button',{name:'시장',exact:true}).click();

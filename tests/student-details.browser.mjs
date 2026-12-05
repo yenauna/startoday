@@ -48,6 +48,7 @@ try {
     errors = [];
   page.on('pageerror', e => errors.push(e.message));
   await page.route('https://cdn.jsdelivr.net/**', r => r.abort());
+  await page.clock.setFixedTime(new Date('2026-12-07T03:00:00Z'));
   await page.goto(`http://127.0.0.1:${server.address().port}`);
   await page.getByRole('button', {
     name: '가상 명단으로 먼저 살펴보기',
@@ -173,6 +174,7 @@ try {
     await page.evaluate(async () => {
       (await import('/js/tabs/student-view.js')).previewStudent(window.detailStudent);
     });
+    await page.locator('.student-praise').first().waitFor();
     assert.equal(await page.locator('.student-praise').count(), count);
     assert.ok(!(await page.locator('.student-praise-card').innerText()).includes('PRIVATE_ADVICE_SECRET'));
     assert.equal(await page.locator('.student-profile-score strong').innerText(), '64');

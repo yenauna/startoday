@@ -11,7 +11,7 @@ export function teacherRoute(value='대시보드', options={}) {
   const scheduleSection=tab==='일정'&&section==='알림장'?'알림장':'일정';
   const toolsSection=tab==='수업도구'&&section==='자리'?'자리':'도구';
   const scheduleManage=tab==='일정'&&['과제','루틴'].includes(section)?section:'';
-  const squareSections={'투표':'votes','회의록':'minutes','설문':'survey','칭찬·신고':'praise','노래 신청':'songs'};
+  const squareSections={'투표':'votes','회의록':'minutes','학급 헌법':'constitution','설문':'survey','칭찬·신고':'praise','노래 신청':'songs'};
   // 설정에서 '광장 노래 신청'을 끈 학급(options.songRequestsEnabled === false)은 그 경로를 받지 않아
   // 광장의 첫 구역으로 떨어진다.
   const songOff=options.songRequestsEnabled===false;
