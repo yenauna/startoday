@@ -33,5 +33,6 @@
 
 - `npm test` 493개 통과, `npm run check`, `npm run build:site`.
 - `npm run test:sql`(PGlite): 이름 불일치·빈 이름·이름 없는 옛 호출이 모두 `null`, 이름 앞뒤 공백 허용, 비밀번호 변경도 이름 불일치면 거부.
-- `tests/student-login-remember.browser.mjs`(신규): 이름 필수, 이름 불일치 차단, 기억하기 저장/삭제, 이름·비밀번호 비저장, 320~768px 폭.
+- `tests/student-login-remember.browser.mjs`(신규): 이름 필수, 이름 불일치 차단, 기억하기 저장/삭제, 이름·비밀번호 비저장, 320~768px 폭. Chromium에서 통과.
+- 함께 고친 브라우저 테스트도 통과: `avatar-login`, `survey-login`, `security`, `compact-ui`, `login-restore`, `eight-width-responsive`(320~1920px 670개 화면 상태).
 - 디자인 근거: Chrome 팀 Modern Web Guidance의 `checkbox`(mask 아이콘·44px 누름 영역·`:focus-visible`·`forced-colors`)와 `forms`(라벨 연결·`autocomplete="current-password"`) 가이드를 따르고, 색·둥글기·높이는 `css/common.css` 토큰을 썼다. 이름 칸만 `autocomplete="off"`로 둔다 — 공용 기기에서 브라우저가 앞사람 이름을 채워 넣지 않게 하려는 앱 자체 규칙이 가이드의 기본값보다 우선한다.
