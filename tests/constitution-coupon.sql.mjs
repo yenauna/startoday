@@ -34,6 +34,8 @@ try{
  const ordered=[{id:first,p:.75},{id:second,p:.25}].sort((a,b)=>a.id.localeCompare(b.id));const expected=roll<ordered[0].p?ordered[0].id:ordered[1].id;
  await as('anon');const request=C.uid();let result=await student(request),tx=result.snapshot.economy.transactions.find(t=>t.id===request);assert.equal(tx.itemId,expected);assert.equal(tx.randomCoupon,true);assert.equal(tx.amount,-7);assert.equal(result.snapshot.economy.balance,93);assert.equal(tx.status,'보유');assert.equal(result.transactionId,request);
  result=await student(request);assert.equal(result.snapshot.economy.balance,93);assert.equal(result.snapshot.economy.transactions.filter(t=>t.id===request).length,1);
+ // 랜덤 쿠폰으로 받은 선물은 학생·교사 모두 환불할 수 없다.
+ await assert.rejects(pg.query("select public.startoday_shop_refund('COUPON001','5','1',1,'별빛123',$1)",[request]),/RANDOM_COUPON_NO_REFUND/);assert.equal((await login()).economy.balance,93);
  await as('authenticated',owner);snap=await snapshot();const previous=snap.data.economy_tx.length;
  await assert.rejects(pg.query("select public.startoday_economy_action($1,'s','random',$2,0)",[cid,C.uid()]),/REQUEST_CONFLICT/);
  const ownerResult=(await pg.query("select public.startoday_economy_action($1,'s','random',$2,7,'확인한 가격') as data",[cid,C.uid()])).rows[0].data;assert.equal(ownerResult.data.economy_tx.length,previous+1);assert.equal(C.studentBalance(ownerResult.data,'s'),86);
@@ -46,5 +48,5 @@ try{
  await as('authenticated',owner);snap=await snapshot();await commit([{table:'shop_items',id:first,data:{...snap.data.shop_items.find(i=>i.id===first),stock:1,price:0,randomCouponEligible:true}}]);await setConfig({randomCoupon:{enabled:true,title:'무료',price:0}});
  await as('anon');result=await student(C.uid());assert.equal(result.snapshot.economy.balance,79);assert.equal(result.snapshot.economy.transactions.at(-1).amount,0);
  await as('authenticated',owner);await setConfig({classConstitution:'제1편 바뀐 약속\n학생에게 즉시 공개'});await as('anon');assert.equal((await login()).classConstitution,'제1편 바뀐 약속\n학생에게 즉시 공개');
- console.log('PASS 헌법 공개 본문 동기화·설정 검증·교사 격리, 랜덤 쿠폰 역수 확률·서버 가격·원장/재고 원자성·재시도·품절 경합·무료/잔액/권한');
+ console.log('PASS 헌법 공개 본문 동기화·설정 검증·교사 격리, 랜덤 쿠폰 역수 확률·서버 가격·원장/재고 원자성·재시도·랜덤 쿠폰 환불 거절·품절 경합·무료/잔액/권한');
 }finally{await pg.close();}
