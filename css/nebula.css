@@ -1473,6 +1473,8 @@ body > .tools-board .tools-window-grip { color: #8FA3BD; }
 .coupon-scratch-meter{width:min(310px,100%);height:6px;margin:0 auto var(--space-2);border-radius:var(--radius-pill);background:rgba(154,124,74,.18);overflow:hidden}
 .coupon-scratch-meter i{display:block;height:100%;width:0;border-radius:var(--radius-pill);background:linear-gradient(90deg,#f2cf7a,#c9a24f);transition:width .12s linear}
 .coupon-prize,.coupon-preview{position:relative;z-index:1;width:min(270px,92%);min-width:0;padding:var(--space-3) var(--space-2);background:radial-gradient(ellipse at 20% 0,#fff5ce,transparent 70%),#fcf9f2;border:1px solid #cfbc8c;border-radius:var(--radius-card);box-shadow:inset 0 0 0 5px #fcf9f2,inset 0 0 0 6px #d8c79f,0 7px 20px #77663f21;color:#54432d}
+/* 긁기 전에는 포장지 아래에 깔려 있다가, 뚫린 자리로 이 티켓이 비쳐 보인다. */
+.coupon-prize{display:flex;flex-direction:column;align-items:center;justify-content:center;width:min(310px,100%);min-height:240px;background:radial-gradient(ellipse at 18% 0,#fffbe0,transparent 62%),linear-gradient(160deg,#fffdf8 0%,#fdf5e2 58%,#fbf0d8 100%);border:1px solid #c9b17a;box-shadow:inset 0 0 0 5px #fffdf8,inset 0 0 0 6px #d9c48f,0 7px 20px #77663f26}
 .coupon-preview{opacity:calc(.2 + var(--tear-progress) * .8);transform:scale(calc(.9 + var(--tear-progress) * .1));pointer-events:none}
 .coupon-ticket-symbol>.ui-icon{width:34px;height:34px;color:#957031}
 .coupon-ticket-caption{display:block;font-size:var(--type-label);color:#78603c;margin:var(--space-1) 0}
