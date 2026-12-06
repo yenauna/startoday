@@ -1402,48 +1402,36 @@ body > .tools-board .tools-window-grip { color: #8FA3BD; }
 .constitution-edit-field{display:grid;gap:var(--space-1)}
 .constitution-edit-field textarea{min-height:50vh;max-height:70vh;resize:vertical;line-height:1.8;background:var(--nebula-glass);border-radius:var(--radius-action);padding:var(--space-2);border:1px solid var(--nebula-edge);color:var(--st-text)}
 /* 종이는 법전 콘텐츠 안에서만 사용하며 바깥 패널의 유리는 유지한다. */
-.constitution-book{max-width:1060px;margin-inline:auto;background:var(--nebula-glass);border:1px solid var(--nebula-edge);perspective:1400px;--book-ink:#554634;--book-muted:#79674d;--book-paper:#fcf9f2}
-.constitution-cover-stage{perspective:1200px;padding:var(--space-3) var(--space-1);display:grid;place-items:center}
-#app button.constitution-cover{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--space-3);width:min(330px,100%);min-height:400px;padding:var(--space-3);border-radius:var(--radius-action)!important;border:1px solid #b5c8cf;background:linear-gradient(90deg,#8baab4 0 20px,#a8c1c9 20px 24px,#cbdce0 25px,#dce7e6 100%);box-shadow:inset 2px 0 3px #ffffff85,inset -2px 0 4px #6e8a8b25,5px 8px 18px #42596b29,4px 3px 0 #f7f2e7,6px 5px 0 #ded8c9;color:#394e54;transform:rotateY(-8deg);transform-origin:left center;white-space:normal}
-.constitution-cover::after{content:'';position:absolute;inset:var(--space-2) var(--space-2) var(--space-2) 36px;border:1px solid #f9ffff90;border-radius:var(--radius-action);pointer-events:none}
-.constitution-cover-label{font-size:var(--type-metric);font-weight:800;border-block:1px solid #7d9b9d80;padding:var(--space-2) var(--space-1);letter-spacing:.05em}
-.constitution-cover-emblem .ui-icon{width:48px;height:48px;color:#8b734b}
-.constitution-cover-note{font-size:var(--type-label);color:#465f65}
-.constitution-cover-actions{justify-content:center}
-.constitution-spread{position:relative;display:grid;grid-template-columns:minmax(0,1fr);perspective:1600px;touch-action:pan-y;border-radius:var(--radius-card);box-shadow:2px 3px 0 #ece5d6,4px 6px 0 #d9d1c1,0 12px 25px #5966761f;outline-offset:var(--space-1);--flip-shade:0}
-.constitution-spread.is-flipping{touch-action:none;user-select:none;-webkit-user-select:none;cursor:grabbing}
-.constitution-book-page.is-blank{background:var(--book-paper)}
-/* 넘어가는 종이 한 장: 앞면=지금 쪽, 뒷면=다음/이전 쪽. 책등을 축으로 접힌다. */
-.constitution-leaf{position:absolute;top:0;bottom:0;left:0;width:100%;z-index:4;transform-style:preserve-3d;transform-origin:left center;pointer-events:none;will-change:transform}
-.constitution-leaf-face{position:absolute;inset:0;display:flex;backface-visibility:hidden;-webkit-backface-visibility:hidden}
-.constitution-leaf-face>.constitution-book-page{flex:1;min-height:100%;max-height:none;box-shadow:none;border-radius:var(--radius-card)}
-.constitution-leaf-face.is-back{transform:rotateY(180deg)}
-.constitution-leaf-face::after{content:'';position:absolute;inset:0;border-radius:var(--radius-card);pointer-events:none;background:linear-gradient(90deg,#4a3a2047,#4a3a2008 24%,transparent 58%);opacity:var(--flip-shade,0)}
-@media(min-width:900px){
- .constitution-leaf.is-forward{left:50%;width:50%;transform-origin:left center}
- .constitution-leaf.is-backward{left:0;width:50%;transform-origin:right center}
- .constitution-leaf-face.is-front>.constitution-book-page{border-radius:0 var(--radius-card) var(--radius-card) 0}
- .constitution-leaf-face.is-back>.constitution-book-page{border-radius:var(--radius-card) 0 0 var(--radius-card)}
- /* 가운데 책등: 두 쪽 사이가 접히는 자리임을 보여 준다. */
- .constitution-spread::after{content:'';position:absolute;left:50%;top:0;bottom:0;width:20px;transform:translateX(-50%);pointer-events:none;z-index:2;background:linear-gradient(90deg,transparent,#78644a29 42%,#ffffffa6 50%,#78644a29 58%,transparent);border-radius:var(--radius-pill)}
-}
-.constitution-book-page{touch-action:pan-y;position:relative;display:flex;flex-direction:column;min-width:0;min-height:440px;max-height:min(650px,70vh);overflow:auto;padding:var(--space-3);background:radial-gradient(ellipse at 80% 0,#ffffffa0,transparent 65%),linear-gradient(90deg,#d6cbb452,transparent 7%),var(--book-paper);border:1px solid #e1d8c6;border-radius:var(--radius-card);color:var(--book-ink);transform-origin:left center;scrollbar-color:#b4a78c #f5f0e4}
-.constitution-book-page>header{border-bottom:1px solid #d8ccb5;padding-bottom:var(--space-2);margin-bottom:var(--space-2)}
-.constitution-book-page>header small{font-size:var(--type-label);color:var(--book-muted)}
-.constitution-book-page h3{font-size:var(--type-title);color:var(--book-ink);margin:var(--space-1) 0 0;line-height:1.5}
-.constitution-paper-content{font-size:var(--type-body);line-height:1.9;word-break:keep-all;overflow-wrap:anywhere}
+.constitution-book{max-width:1120px;margin-inline:auto;background:var(--nebula-glass);border:1px solid var(--nebula-edge);--book-ink:var(--st-text);--book-muted:var(--st-text-muted)}
+.constitution-3d-stage{position:relative;width:100%;height:clamp(430px,62dvh,680px);isolation:isolate;overflow:hidden;border-radius:var(--radius-card);touch-action:pan-y;outline-offset:var(--space-1);user-select:none;-webkit-user-select:none;cursor:grab}
+.constitution-3d-stage:active{cursor:grabbing}
+.constitution-3d-stage:focus-visible{outline:2px solid var(--st-text)}
+.constitution-webgl{display:block;width:100%;height:100%}
+.constitution-fallback-cover{height:100%;display:grid;place-content:center;justify-items:center;gap:var(--space-2);color:var(--st-text)}
+.constitution-fallback-cover strong{font-size:var(--type-metric)}
+.constitution-fallback-cover>.ui-icon{width:48px;height:48px;color:#66859e}
+.constitution-fallback-cover span,.constitution-loading{font-size:var(--type-label);color:var(--st-text-muted)}
+.constitution-loading{position:absolute;bottom:var(--space-2);inset-inline:var(--space-2);text-align:center;margin:0}
+.constitution-book [hidden]{display:none!important}
+.constitution-book-nav{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:var(--space-2);margin-top:var(--space-2)}
+.constitution-page-controls{display:flex;align-items:center;gap:var(--space-1);flex-wrap:wrap;justify-content:center}
+.constitution-page-controls>[role=status]{font-size:var(--type-label);color:var(--st-text-muted);font-variant-numeric:tabular-nums;min-width:6ch;text-align:center}
+.constitution-book-help{text-align:center;font-size:var(--type-label);color:var(--st-text-muted);margin:var(--space-2) 0 0;word-break:keep-all}
+.constitution-reading{margin-top:var(--space-2);min-width:0}
+.constitution-reading>summary{cursor:pointer;font-size:var(--type-body);font-weight:650;min-height:var(--button-height);align-content:center;width:fit-content;color:var(--st-text)}
+.constitution-reading>summary:focus-visible{outline:2px solid currentColor;outline-offset:var(--space-1)}
+.constitution-reading-pages{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--space-2);margin-top:var(--space-2)}
+.constitution-book-page{min-width:0;max-width:100%;padding:var(--space-2);background:var(--nebula-reading-glass);border:1px solid var(--nebula-edge);border-radius:var(--radius-card);color:var(--st-text);word-break:keep-all;overflow-wrap:anywhere}
+.constitution-book-page>header{border-bottom:1px solid var(--nebula-edge);padding-bottom:var(--space-1);margin-bottom:var(--space-2)}
+.constitution-book-page>header small,.constitution-book-page>footer{font-size:var(--type-label);color:var(--st-text-muted)}
+.constitution-book-page h3{font-size:var(--type-title);margin:var(--space-1) 0 0;line-height:1.5}
+.constitution-paper-content{font-size:var(--type-body);line-height:1.8}
 .constitution-paper-content p{margin:0 0 var(--space-2)}
-.constitution-paper-content :is(.constitution-article,.constitution-clause){display:flex;align-items:baseline;gap:var(--space-1)}
-.constitution-article-mark{flex:none;font-size:var(--type-label);font-weight:800;color:#6c5536}
-.constitution-article .constitution-article-mark{padding:0 var(--space-1);background:#e8ddc77a;border-radius:var(--radius-action);border:1px solid #cabc9e80}
-.constitution-clause{padding-left:var(--space-2)}
-.constitution-book-page>footer{margin-top:auto;padding-top:var(--space-2);text-align:center;font-size:var(--type-label);color:var(--book-muted);font-variant-numeric:tabular-nums}
-.constitution-book-nav{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:var(--space-1);padding-top:var(--space-3);margin-top:var(--space-1)}
-.constitution-book-nav>span,.constitution-book-help{font-size:var(--type-label);color:var(--st-text-muted)}
-.constitution-book-help{text-align:center;margin:var(--space-2) 0 0}
-@media(min-width:900px){.constitution-spread{grid-template-columns:repeat(2,minmax(0,1fr))}.constitution-book-page{border-radius:var(--radius-card) 0 0 var(--radius-card);min-height:500px}.constitution-book-page:nth-child(2){border-radius:0 var(--radius-card) var(--radius-card) 0;background:linear-gradient(90deg,#a99b7d26,transparent 8%),var(--book-paper);border-left:0}.constitution-book-page:first-child{background:linear-gradient(270deg,#a99b7d26,transparent 8%),var(--book-paper)}}
-@keyframes constitution-cover-open{from{transform:perspective(1200px) rotateY(-65deg);opacity:.4}to{transform:perspective(1200px) rotateY(0);opacity:1}}
-@media(prefers-reduced-motion:no-preference){.constitution-spread.is-opening{animation:constitution-cover-open .6s cubic-bezier(.16,1,.3,1)}#app button.constitution-cover{transition:transform .3s ease-out}#app button.constitution-cover:hover{transform:rotateY(-3deg)}}
+.constitution-paper-content .constitution-clause{padding-left:var(--space-2)}
+.constitution-book-page>footer{text-align:center;font-variant-numeric:tabular-nums;padding-top:var(--space-1)}
+@media(min-width:900px){.constitution-reading-pages{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:899px){.constitution-3d-stage{height:auto;aspect-ratio:2/3;min-height:400px;max-height:70dvh}}
+
 
 .random-coupon-settings{padding-block:var(--space-2);margin-bottom:var(--space-3);border-block:1px solid var(--nebula-edge);min-width:0}
 .random-coupon-settings h3{display:flex;gap:var(--space-1);align-items:center;font-size:var(--type-title)}
@@ -1514,7 +1502,6 @@ body > .tools-board .tools-window-grip { color: #8FA3BD; }
 @media(prefers-reduced-motion:no-preference){.coupon-reveal.is-webgl-fallback .coupon-prize::after{animation:coupon-ticket-foil-sweep 1.15s 120ms ease-out 1 both}}
 @media(max-width:640px){
  #random-coupon-settings{grid-template-columns:minmax(0,1fr)}
- .constitution-book-page{padding:var(--space-2);max-height:70vh;min-height:400px}
  .constitution-teacher>.toolbar{align-items:flex-start}
  .random-candidate-toggle{font-size:var(--type-label)}
 

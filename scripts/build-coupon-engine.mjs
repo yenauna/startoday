@@ -3,7 +3,7 @@ import {readFile,writeFile} from 'node:fs/promises';
 
 // 배포본과 원본 정적 페이지가 같은 고정 버전 엔진을 사용한다.
 const result=await build({stdin:{contents:`
-export {WebGLRenderer,PerspectiveCamera,Scene,Group,Object3D,Mesh,InstancedMesh,SphereGeometry,PlaneGeometry,RingGeometry,CylinderGeometry,TorusGeometry,TubeGeometry,Shape,ShapeGeometry,ExtrudeGeometry,Vector2,Vector3,Quaternion,BufferGeometry,Float32BufferAttribute,CatmullRomCurve3,Color,CanvasTexture,RepeatWrapping,LinearFilter,FrontSide,BackSide,DoubleSide,MeshStandardMaterial,MeshPhysicalMaterial,LineBasicMaterial,LineLoop,HemisphereLight,DirectionalLight,PMREMGenerator,ShadowMaterial,ACESFilmicToneMapping,SRGBColorSpace,PCFSoftShadowMap,Raycaster,Plane,MathUtils} from 'three';
+export {WebGLRenderer,PerspectiveCamera,Scene,Group,Object3D,Mesh,InstancedMesh,BoxGeometry,SphereGeometry,PlaneGeometry,RingGeometry,CylinderGeometry,TorusGeometry,TubeGeometry,Shape,ShapeGeometry,ExtrudeGeometry,Vector2,Vector3,Quaternion,BufferGeometry,Float32BufferAttribute,CatmullRomCurve3,Color,CanvasTexture,RepeatWrapping,LinearFilter,FrontSide,BackSide,DoubleSide,MeshBasicMaterial,MeshStandardMaterial,MeshPhysicalMaterial,LineBasicMaterial,LineLoop,HemisphereLight,DirectionalLight,PMREMGenerator,ShadowMaterial,ACESFilmicToneMapping,SRGBColorSpace,PCFSoftShadowMap,Raycaster,Plane,MathUtils} from 'three';
 export {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
 export {TessellateModifier} from 'three/addons/modifiers/TessellateModifier.js';
 export {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
