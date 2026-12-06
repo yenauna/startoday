@@ -1,4 +1,5 @@
 import {untieRibbon,finishPaperWithKeyboard} from './coupon-unwrapping.js';
+import {assertTicketPrinting} from './coupon-printing.js';
 import assert from 'node:assert/strict';
 import http from 'node:http';
 import {readFileSync,mkdirSync} from 'node:fs';
@@ -47,10 +48,10 @@ try{
   if(width===1440)await page.keyboard.press('Escape');
  }
  await page.emulateMedia({reducedMotion:'reduce'});
- const spec=await page.evaluate(async()=>{const C=await import('/js/components/coupon-card.js');const {createCouponTextures}=await import('/js/components/coupon-paper.js');const t=createCouponTextures({itemName:'보드게임 쿠폰',itemCategory:'혜택'}).ticket,d=t.getContext('2d').getImageData(0,0,t.width,t.height).data;let ink=0;for(let i=0;i<d.length;i+=4)if(d[i]===35&&d[i+1]===23&&d[i+2]===12)ink++;return {width:t.width,height:t.height,ink,font:C.TICKET_NAME_SIZE,stock:C.CARD_WIDTH,textureWidth:C.TICKET_WIDTH};});assert(spec.width>=1024&&spec.height>=1280);assert(spec.ink>1000);
+ const spec=await assertTicketPrinting(page);
  for(const width of [320,360,375,412,414,768,1024,1280,1440,1920]){
-  const frames=await page.locator('.coupon-webgl').getAttribute('data-frames');await page.setViewportSize({width,height:width===768?1024:width===1024?768:900});await page.waitForFunction(old=>document.querySelector('.coupon-webgl').dataset.frames!==old,frames);
-  const card=await page.locator('.coupon-tear-surface').boundingBox(),canvas=await page.locator('.coupon-parcel').boundingBox();assert(card.width>canvas.width*.85||card.height>canvas.height*.81);assert(Math.abs(card.width/card.height-spec.stock/3.34)<.025);assert(card.x>=canvas.x-1&&card.x+card.width<=canvas.x+canvas.width+1);assert(card.y>=canvas.y-1&&card.y+card.height<=canvas.y+canvas.height+1);assert(card.width*(2.64/spec.stock)*spec.font/spec.textureWidth>=20);assert.equal(await page.locator('#modal').evaluate(e=>e.scrollWidth>e.clientWidth+1),false);assert.deepEqual(await page.evaluate(auditControls),[]);
+  await page.setViewportSize({width,height:width===768?1024:width===1024?768:900});await page.waitForFunction(()=>{const c=document.querySelector('.coupon-webgl'),r=c.parentElement.getBoundingClientRect();return Math.abs(c.width-r.width*Math.min(devicePixelRatio,1.5))<2&&Math.abs(c.height-r.height*Math.min(devicePixelRatio,1.5))<2;});
+  const card=await page.locator('.coupon-tear-surface').boundingBox(),canvas=await page.locator('.coupon-parcel').boundingBox();assert(card.width>canvas.width*.91||card.height>canvas.height*.89);assert(Math.abs(card.width/card.height-2.76/3.34)<.025);assert(card.x>=canvas.x-1&&card.x+card.width<=canvas.x+canvas.width+1);assert(card.y>=canvas.y-1&&card.y+card.height<=canvas.y+canvas.height+1);assert(card.width*(2.64/2.76)*spec.nameRatio>=24);assert(card.width*(2.64/2.76)*spec.categoryRatio>=14);assert.equal(await page.locator('#modal').evaluate(e=>e.scrollWidth>e.clientWidth+1),false);assert.deepEqual(await page.evaluate(auditControls),[]);
  }
  await page.keyboard.press('Escape');await page.setViewportSize({width:375,height:1000});await page.emulateMedia({reducedMotion:'no-preference'});await open('긴 터치 취소');await ready();await untieRibbon(page);
  const box=await page.locator('.coupon-tear-surface').boundingBox(),x=box.x+box.width*.5,y=box.y+box.height*.45,cdp=await page.context().newCDPSession(page);await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x,y:y+420}]});await page.waitForFunction(()=>Number(document.querySelector('.coupon-webgl').dataset.peelArea)>=.58);await cdp.send('Input.dispatchTouchEvent',{type:'touchCancel',touchPoints:[]});assert.equal(await page.locator('.coupon-reveal').getAttribute('data-pieces'),'0');assert.equal(await page.locator('.coupon-reveal').getAttribute('data-torn-area'),'0');assert.equal(await page.locator('.coupon-reveal.is-peeling').count(),0);

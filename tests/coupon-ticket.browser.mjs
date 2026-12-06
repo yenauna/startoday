@@ -35,7 +35,8 @@ try{
     const title=card.querySelector('h3'),header=card.querySelector('.coupon-ticket-heading'),medal=card.querySelector('.coupon-ticket-symbol'),footer=card.querySelector('.coupon-ticket-footer'),r=card.getBoundingClientRect(),t=title.getBoundingClientRect(),m=medal.getBoundingClientRect(),f=footer.getBoundingClientRect(),h=header.getBoundingClientRect();
     const problems=[];if(card.scrollWidth>card.clientWidth+1||title.scrollWidth>title.clientWidth+1)problems.push('horizontal text overflow');
     if(t.height<20||t.top<m.bottom-1||t.bottom>f.top+1||h.top<r.top||f.bottom>r.bottom+1||t.left<r.left||t.right>r.right+1)problems.push('title or ornament collision');
-    const css=getComputedStyle(card),seal=getComputedStyle(card.querySelector('.coupon-ticket-seal'));
+    const css=getComputedStyle(card),seal=getComputedStyle(card.querySelector('.coupon-ticket-seal')),titleCSS=getComputedStyle(title),categoryCSS=getComputedStyle(card.querySelector('.coupon-ticket-category'));
+    if(parseFloat(titleCSS.fontSize)<18||parseFloat(categoryCSS.fontSize)<15||categoryCSS.color!=='rgb(26, 18, 11)')problems.push('gift name/category too small or low contrast');
     if(!css.backgroundImage.includes('data:image/svg+xml'))problems.push('cotton texture missing');
     if(Number(seal.opacity)>.1||seal.pointerEvents!=='none')problems.push('watermark too strong or interactive');
     if(card.querySelectorAll('.coupon-ticket-corner').length!==4)problems.push('corners missing');
@@ -53,6 +54,7 @@ try{
  await page.locator('.coupon-prize').evaluate(async e=>{await Promise.all(e.getAnimations({subtree:true}).map(a=>a.finished));});assert.equal(await page.locator('.coupon-prize').evaluate(e=>getComputedStyle(e,'::after').opacity),'0','gold highlight ends after one pass');
  await page.emulateMedia({reducedMotion:'reduce'});assert.equal(await page.locator('.coupon-prize').evaluate(e=>getComputedStyle(e,'::after').animationName),'none');await page.keyboard.press('Escape');
  await open('<img src=x onerror=alert(1)> & "선물"');await finishPaperWithKeyboard(page);assert.equal(await page.locator('.coupon-prize img').count(),0);assert.equal(await page.locator('.coupon-ticket-name').innerText(),'<img src=x onerror=alert(1)> & "선물"');await page.keyboard.press('Escape');
+ await page.setViewportSize({width:375,height:900});await page.evaluate(async()=>(await import('/js/components/random-coupon.js')).openRandomCouponReveal({itemName:'캡슐의 선명한 기본 카드',itemCategory:'친구와 함께 누리는 아주 특별한 혜택'},'capsule'));await page.locator('.capsule-reveal[data-renderer=fallback]').waitFor();assert.equal(await page.locator('.coupon-ticket-name').innerText(),'캡슐의 선명한 기본 카드');assert(parseFloat(await page.locator('.coupon-ticket-category').evaluate(e=>getComputedStyle(e).fontSize))>=15);assert.equal(await page.locator('#modal').evaluate(e=>e.scrollWidth>e.clientWidth+1),false);await page.keyboard.press('Escape');
  for(const width of [1440,375]){await page.setViewportSize({width,height:900});await open(short);await tearWithPointer(page,{touch:width===375});assert.equal(await page.locator('.coupon-ticket-name').innerText(),short);await capture(width===1440?'gift-ticket-desktop':'gift-ticket-mobile');await page.keyboard.press('Escape');}
  assert.deepEqual(errors,[]);
  console.log('PASS WebGL-unavailable card: cotton stock/ornaments, full escaped names, keyboard-readable long names, one-off foil/reduced motion, controls and ten widths');

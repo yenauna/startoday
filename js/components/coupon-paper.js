@@ -1,5 +1,5 @@
 import {PAPER_WIDTH as W,PAPER_HEIGHT as H} from './coupon-tear.js';
-import {TICKET_WIDTH,TICKET_HEIGHT,TICKET_NAME_SIZE,TICKET_INK} from './coupon-card.js';
+import {TICKET_WIDTH,TICKET_HEIGHT,TICKET_NAME_SIZE,TICKET_CATEGORY_SIZE,TICKET_INK} from './coupon-card.js';
 function drawPaper(ctx) {
   const base=ctx.createLinearGradient(0,0,W,H);base.addColorStop(0,'#fffaf0');base.addColorStop(.48,'#f7eedb');base.addColorStop(1,'#ede0c7');
   ctx.fillStyle=base;ctx.fillRect(0,0,W,H);
@@ -32,6 +32,15 @@ export function ticketTextLines(ctx,text,width,max=6) {
  while(last.length&&ctx.measureText(last.join('')+'…').width>width)last.pop();
  clipped[max-1]=last.join('')+'…';return clipped;
 }
+export function ticketTextLayout(ctx,transaction,font){
+ let size=TICKET_NAME_SIZE,lines;
+ do{ctx.font='900 '+size+'px '+font;lines=ticketTextLines(ctx,transaction.itemName,2160,4);
+  if((lines.length-1)*size*1.18+size<=1360||size<=288)break;size-=8;
+ }while(true);
+ const name={lines,size,lineHeight:size*1.18,firstY:1800-(lines.length-1)*size*1.18/2};
+ ctx.font='800 '+TICKET_CATEGORY_SIZE+'px '+font;lines=ticketTextLines(ctx,transaction.itemCategory||'기타',2080,2);
+ return {name,category:{lines,size:TICKET_CATEGORY_SIZE,lineHeight:230,firstY:2740-(lines.length-1)*115}};
+}
 export function createCouponTextures(transaction) {
  const wrapping=makeCanvas(600,720),ink=wrapping.getContext('2d');if(!ink)return null;
  ink.scale(2,2);drawPaper(ink);
@@ -41,12 +50,11 @@ export function createCouponTextures(transaction) {
  for(let i=0;i<5200;i++){const x=random()*256,y=random()*256,light=Math.round(100+random()*65);g.strokeStyle=`rgb(${light},${light},${light})`;g.lineWidth=.45;g.beginPath();g.moveTo(x,y);g.lineTo(x+random()*3,y+random());g.stroke();r.fillStyle=i%3?'#e2e2e2':'#ffffff';r.fillRect(x,y,1,1);}
  const font=getComputedStyle(document.body).fontFamily,ticket=makeCanvas(TICKET_WIDTH,TICKET_HEIGHT),t=ticket.getContext('2d'),cx=TICKET_WIDTH/2;
  t.fillStyle='#fcf8ef';t.fillRect(0,0,TICKET_WIDTH,TICKET_HEIGHT);t.globalAlpha=.07;t.drawImage(grain,0,0,TICKET_WIDTH,TICKET_HEIGHT);t.globalAlpha=1;
- t.textAlign='center';t.fillStyle='#604c35';t.font='700 44px '+font;t.fillText('오늘의 별 선물권',cx,168);
- t.strokeStyle='#b79a6652';t.lineWidth=1.5;t.beginPath();t.moveTo(286,212);t.lineTo(994,212);t.stroke();
- t.fillStyle=TICKET_INK;t.font='900 '+TICKET_NAME_SIZE+'px '+font;const title=ticketTextLines(t,transaction.itemName,1024,4),start=Math.max(680,840-(title.length-1)*78);
- title.forEach((line,i)=>t.fillText(line,cx,start+i*156));
- t.fillStyle='#604c35';t.font='700 52px '+font;ticketTextLines(t,transaction.itemCategory||'기타',950,2).forEach((line,i)=>t.fillText(line,cx,1380+i*66));
- t.fillStyle='#695740';t.font='500 42px '+font;t.fillText('나에게 온 작은 선물',cx,1520);
+ t.textAlign='center';t.textBaseline='middle';t.fillStyle='#604c35';t.font='700 88px '+font;t.fillText('오늘의 별 선물권',cx,320);
+ t.strokeStyle='#b79a6652';t.lineWidth=3;t.beginPath();t.moveTo(480,424);t.lineTo(2080,424);t.stroke();
+ const layout=ticketTextLayout(t,transaction,font);t.fillStyle=TICKET_INK;
+ for(const [key,weight] of [['name',900],['category',800]]){const group=layout[key];t.font=weight+' '+group.size+'px '+font;group.lines.forEach((line,i)=>t.fillText(line,cx,group.firstY+i*group.lineHeight));}
+ t.fillStyle='#695740';t.font='500 64px '+font;t.fillText('나에게 온 작은 선물',cx,3040);
  const tag=makeCanvas(256,144),tg=tag.getContext('2d');tg.fillStyle='#fffaf0';tg.fillRect(0,0,256,144);tg.fillStyle='#62533e';tg.textAlign='center';tg.font='600 23px '+font;tg.fillText('선물이 도착했어요',128,82);
  return {wrapping,back,grain,roughness,ticket,tag};
 }
