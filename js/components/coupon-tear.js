@@ -33,15 +33,15 @@ export function tearShape(from,to) {
  return points;
 }
 export function createPeelGesture(start,pixelsPerUnit=1) {
- const origin=paperPoint(start.x,start.y);let polygon=null,distance=0,point={...origin};
+ const origin=paperPoint(start.x,start.y);let polygon=null,axis=null,distance=0,point={...origin};
  return {
   origin,
   get polygon(){return polygon;},get distance(){return distance;},get progress(){return Math.min(1,distance/110);},get canTear(){return !!polygon&&distance>=TEAR_DISTANCE;},
   move(to){
    point={x:Number.isFinite(to.x)?to.x:origin.x,y:Number.isFinite(to.y)?to.y:origin.y};
    distance=Math.hypot(point.x-origin.x,point.y-origin.y)*pixelsPerUnit;
-   if(!polygon&&distance>=8)polygon=tearShape(origin,point);
-   return {polygon,distance,progress:Math.min(1,distance/110),dx:point.x-origin.x,dy:point.y-origin.y};
+   if(!polygon&&distance>=8){polygon=tearShape(origin,point);const length=Math.hypot(point.x-origin.x,point.y-origin.y);axis={x:(point.x-origin.x)/length,y:(point.y-origin.y)/length};}
+   return {polygon,axis,distance,progress:Math.min(1,distance/110),dx:point.x-origin.x,dy:point.y-origin.y};
   }
  };
 }

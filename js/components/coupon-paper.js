@@ -21,11 +21,15 @@ function drawPaper(ctx) {
   for(let i=0;i<1700;i++){const x=random()*W,y=random()*H;ctx.strokeStyle=i%2?'#ffffff4a':'#8b76550d';ctx.lineWidth=.45;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+random()*2.6,y+random()*1.2);ctx.stroke();}
   const crease=ctx.createLinearGradient(W*.45,0,W*.55,0);crease.addColorStop(0,'#755a3000');crease.addColorStop(.45,'#755a3012');crease.addColorStop(.52,'#ffffff52');crease.addColorStop(1,'#ffffff00');ctx.fillStyle=crease;ctx.fillRect(0,0,W,H);
 }
-export function createPaperRenderer(surface,flap) {
+export function createPaperRenderer(surface,flap,sides={}) {
   const texture=canvas(),tx=texture.getContext('2d');
   if(!tx||!surface.getContext('2d')||!flap.getContext('2d'))return null;
   tx.scale(SCALE,SCALE);drawPaper(tx);
   const crease=tx.createLinearGradient(0,H*.47,0,H*.53);crease.addColorStop(0,'#755a3000');crease.addColorStop(.45,'#755a3010');crease.addColorStop(.54,'#ffffff55');crease.addColorStop(1,'#ffffff00');tx.fillStyle=crease;tx.fillRect(0,0,W,H);
+  for(const [face,side] of Object.entries(sides)){
+    if(!side)continue;const scale=surface.clientWidth/W||1,w=face==='top'?W:Math.min(W,Math.ceil(side.clientWidth/scale||28)),h=face==='top'?Math.min(H,Math.ceil(side.clientHeight/scale||20)):H;side.width=w*SCALE;side.height=h*SCALE;
+    side.getContext('2d')?.drawImage(texture,(face==='top'?0:W-w)*SCALE,0,w*SCALE,h*SCALE,0,0,w*SCALE,h*SCALE);
+  }
   surface.width=W*SCALE;surface.height=H*SCALE;flap.width=(W+PAD*2)*SCALE;flap.height=(H+PAD*2)*SCALE;
   Object.assign(flap.style,{left:-PAD/W*100+'%',top:-PAD/H*100+'%',width:(W+PAD*2)/W*100+'%',height:(H+PAD*2)/H*100+'%'});
   const ctx=surface.getContext('2d'),fx=flap.getContext('2d');
@@ -81,7 +85,7 @@ export function createPaperRenderer(surface,flap) {
     const fold=renderFold(fx,polygon,cuts,pose);flap.dataset.foldBackFaces=String(fold.backFaces);flap.dataset.foldFrontFaces=String(fold.frontFaces);
   }
   function scrap(polygon,cuts,pose) {
-    const full=canvas(W+PAD*2,H+PAD*2),fold=renderFold(full.getContext('2d'),polygon,cuts,{...pose,progress:Math.max(.72,pose.progress||0),crumple:.55});
+    const full=canvas(W+PAD*2,H+PAD*2),fold=renderFold(full.getContext('2d'),polygon,cuts,pose);
     const xs=fold.outline.map(p=>p.x),ys=fold.outline.map(p=>p.y),x=Math.max(-PAD,Math.min(...xs)-4),y=Math.max(-PAD,Math.min(...ys)-4),w=Math.min(W+PAD,Math.max(...xs)+4)-x,h=Math.min(H+PAD,Math.max(...ys)+4)-y;
     const node=canvas(w,h);node.getContext('2d').drawImage(full,(x+PAD)*SCALE,(y+PAD)*SCALE,w*SCALE,h*SCALE,0,0,node.width,node.height);
     node.setAttribute('aria-hidden','true');node.dataset.curled='true';node.className='coupon-scrap';return {node,bounds:{x,y,w,h}};

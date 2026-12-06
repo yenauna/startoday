@@ -21,35 +21,30 @@ const ribbonKnot = `<svg viewBox="0 0 92 68" aria-hidden="true"><defs><linearGra
 export function openRandomCouponParcel(transaction) {
  const ticket=`<span class="coupon-ticket-symbol">${icon('sparkles')}</span><h3>${esc(transaction.itemName)}</h3><p>${esc(transaction.itemCategory||'기타')} · 내 보관함에 추가했어요.</p>`;
  const arms=['left','right','top','bottom'].map(side=>`<i class="coupon-ribbon-arm is-${side}"></i>`).join('');
- const el=modal('선물이 도착했어요',`<div class="coupon-reveal" data-unwrapping="ribbon" data-torn-area="0" data-pieces="0"><p class="coupon-wrap-hint" id="coupon-tear-hint">매듭을 톡 누르거나 당겨 리본을 풀어 주세요.</p><div class="coupon-presentation"><div class="coupon-parcel"><div class="coupon-prize" aria-hidden="true">${ticket}<span class="coupon-ticket-sparkles" aria-hidden="true">✦ · ✧</span></div><canvas class="coupon-paper-surface" aria-hidden="true"></canvas><div class="coupon-tear-surface" role="group" tabindex="-1" aria-label="선물 포장지" aria-describedby="coupon-tear-hint coupon-keyboard-help"><span class="coupon-tear-cursor" aria-hidden="true"></span></div><canvas class="coupon-paper-flap" aria-hidden="true"></canvas><div class="coupon-ribbon-wrap"><span class="coupon-cross-ribbon" aria-hidden="true">${arms}</span><span class="coupon-parcel-tag" aria-hidden="true">선물이 도착했어요</span><span class="coupon-ribbon-bow" aria-hidden="true">${ribbonKnot}</span><button type="button" class="coupon-ribbon-knot" aria-label="리본 풀기"></button></div></div><div class="coupon-scattered-paper" aria-hidden="true"></div></div><p class="coupon-keyboard-help" id="coupon-keyboard-help">방향키: 위치 이동 · Enter/Space: 잡기/놓기<br>잡은 뒤 방향키로 젖히기 · Esc: 조각 돌려놓기</p><p class="coupon-live" role="status" aria-live="polite"></p><div class="row coupon-reveal-actions"></div></div>`);
- const root=el.querySelector('.coupon-reveal'),stage=root.querySelector('.coupon-presentation'),parcel=root.querySelector('.coupon-parcel'),surface=root.querySelector('.coupon-tear-surface'),ribbon=root.querySelector('.coupon-ribbon-knot'),ribbonWrap=root.querySelector('.coupon-ribbon-wrap'),flap=root.querySelector('.coupon-paper-flap'),prize=root.querySelector('.coupon-prize'),hint=root.querySelector('.coupon-wrap-hint'),live=root.querySelector('.coupon-live'),scraps=root.querySelector('.coupon-scattered-paper');
- const sheet=createTearSheet(),renderer=createPaperRenderer(root.querySelector('.coupon-paper-surface'),flap),motion=window.matchMedia('(prefers-reduced-motion: reduce)');
+ const el=modal('선물이 도착했어요',`<div class="coupon-reveal" data-unwrapping="ribbon" data-torn-area="0" data-pieces="0"><p class="coupon-wrap-hint" id="coupon-tear-hint">매듭을 톡 누르거나 당겨 리본을 풀어 주세요.</p><div class="coupon-presentation"><div class="coupon-parcel"><div class="coupon-box-top" aria-hidden="true"><canvas class="coupon-side-paper"></canvas><i class="coupon-box-ribbon-return"></i></div><div class="coupon-box-right" aria-hidden="true"><canvas class="coupon-side-paper"></canvas><i class="coupon-box-fold"></i><i class="coupon-box-ribbon-return"></i></div><div class="coupon-prize" aria-hidden="true">${ticket}<span class="coupon-ticket-sparkles" aria-hidden="true">✦ · ✧</span></div><canvas class="coupon-paper-surface" aria-hidden="true"></canvas><div class="coupon-tear-surface" role="group" tabindex="-1" aria-label="선물 포장지" aria-describedby="coupon-tear-hint coupon-keyboard-help"><span class="coupon-tear-cursor" aria-hidden="true"></span></div><canvas class="coupon-paper-flap" aria-hidden="true"></canvas><div class="coupon-ribbon-wrap"><span class="coupon-cross-ribbon" aria-hidden="true">${arms}</span><span class="coupon-parcel-tag" aria-hidden="true">선물이 도착했어요</span><span class="coupon-ribbon-bow" aria-hidden="true">${ribbonKnot}</span><button type="button" class="coupon-ribbon-knot" aria-label="리본 풀기"></button></div></div><div class="coupon-scattered-paper" aria-hidden="true"></div><div class="coupon-air-paper" aria-hidden="true"></div></div><p class="coupon-keyboard-help" id="coupon-keyboard-help">방향키: 위치 이동 · Enter/Space: 잡기/놓기<br>잡은 뒤 방향키로 젖히기 · Esc: 조각 돌려놓기</p><p class="coupon-live" role="status" aria-live="polite"></p><div class="row coupon-reveal-actions"></div></div>`);
+ const root=el.querySelector('.coupon-reveal'),stage=root.querySelector('.coupon-presentation'),parcel=root.querySelector('.coupon-parcel'),surface=root.querySelector('.coupon-tear-surface'),ribbon=root.querySelector('.coupon-ribbon-knot'),ribbonWrap=root.querySelector('.coupon-ribbon-wrap'),flap=root.querySelector('.coupon-paper-flap'),prize=root.querySelector('.coupon-prize'),hint=root.querySelector('.coupon-wrap-hint'),live=root.querySelector('.coupon-live'),scraps=root.querySelector('.coupon-scattered-paper'),air=root.querySelector('.coupon-air-paper');
+ const sheet=createTearSheet(),renderer=createPaperRenderer(root.querySelector('.coupon-paper-surface'),flap,{top:root.querySelector('.coupon-box-top canvas'),right:root.querySelector('.coupon-box-right canvas')}),motion=window.matchMedia('(prefers-reduced-motion: reduce)');
  if(!renderer)root.classList.add('is-canvas-unavailable');
- let state='ribbon',pointer=null,grip=null,preview=null,frame=0,recoil=null,ribbonTimer=0,disposed=false,returning=false,keyboard=paperPoint(W/2,H/2);
+ let state='ribbon',pointer=null,grip=null,preview=null,frame=0,ribbonTimer=0,disposed=false,keyboard=paperPoint(W/2,H/2);
  const cursor=()=>{const point=paperPoint(keyboard.x,keyboard.y);surface.style.setProperty('--cursor-x',point.x/W*100+'%');surface.style.setProperty('--cursor-y',point.y/H*100+'%');};cursor();
- function paint(now){
+ function paint(){
   frame=0;if(disposed)return;
-  if(recoil){const t=Math.min(1,(now-recoil.started)/220),remaining=(1-t)**3;if(t===1){clearPreview();return;}preview={...recoil.from,progress:recoil.from.progress*remaining,dx:recoil.from.dx*remaining,dy:recoil.from.dy*remaining};root.dataset.peelProgress=preview.progress.toFixed(3);requestPaint();}
   const shown=preview&&!motion.matches?preview:null;renderer?.draw(sheet.cuts,shown?.polygon);
   if(shown?.polygon){renderer?.lift(shown.polygon,sheet.cuts,{...shown,origin:grip.origin});flap.classList.add('is-lifted');}
  }
  const requestPaint=()=>{if(!frame)frame=requestAnimationFrame(paint);};
- function clearPreview(){recoil=null;returning=false;preview=null;grip=null;if(frame){cancelAnimationFrame(frame);frame=0;}root.classList.remove('is-peeling','is-peel-returning');root.dataset.peelProgress='0';flap.classList.remove('is-lifted');renderer?.draw(sheet.cuts);}
- function cancelPeel(immediate=false){
-  pointer=null;if(!grip&&!returning)return;
-  if(immediate||motion.matches||!preview?.polygon){clearPreview();return;}
-  returning=true;recoil={started:performance.now(),from:{...preview}};root.classList.add('is-peel-returning');requestPaint();
- }
+ function clearPreview(){preview=null;grip=null;if(frame){cancelAnimationFrame(frame);frame=0;}root.classList.remove('is-peeling');root.dataset.peelProgress='0';flap.classList.remove('is-lifted');renderer?.draw(sheet.cuts);}
+ function cancelPeel(){pointer=null;clearPreview();}
  function scatter(part,remnant=false){
   if(!part)return;
-  const {node,bounds}=part,index=scraps.children.length,scene=stage.getBoundingClientRect(),paper=parcel.getBoundingClientRect();
-  const side=index%3,maxWidth=Math.min(88,side===2?scene.width*.25:Math.max(48,(scene.width-paper.width)/2+8)),size=Math.min(maxWidth/bounds.w,100/bounds.h),width=bounds.w*size,height=bounds.h*size;
-  let x=side===0?0:side===1?scene.width-width:scene.width*(.18+(index%2)*.4),y=side===2?scene.height-height:scene.height*(.12+Math.floor(index/3)*.22);
+  const {node,bounds}=part,index=root.querySelectorAll('.coupon-scrap').length,scene=stage.getBoundingClientRect(),paper=parcel.getBoundingClientRect();
+  const scale=paper.width/W,width=bounds.w*scale,height=bounds.h*scale,side=remnant?root.querySelectorAll('.is-remnant').length%2:index%3,left=paper.x-scene.x;
+  let x=side===0?left-width*.8:side===1?left+paper.width-width*.2:scene.width*(.18+(index%2)*.4),y=side===2?scene.height-height:scene.height*(.2+Math.floor(index/3)*.2);
   x=Math.max(0,Math.min(scene.width-width,x));y=Math.max(0,Math.min(scene.height-height,y));
-  const angle=side===0?-22-index*3:side===1?19+index*3:-12+index*5,skew=index%2?-13:11;
+  const angle=side===0?-22-index*3:side===1?19+index*3:-12+index*5;
   node.classList.toggle('is-remnant',remnant);node.style.width=width+'px';node.style.height=height+'px';
-  const end=`translate(${x}px,${y}px) rotate(${angle}deg) skewX(${skew}deg) scale(.88)`;node.style.transform=end;scraps.append(node);
-  if(!motion.matches&&node.animate){const startX=paper.x-scene.x+(bounds.x+bounds.w/2)/W*paper.width-width/2,startY=paper.y-scene.y+(bounds.y+bounds.h/2)/H*paper.height-height/2;node.animate([{transform:`translate(${startX}px,${startY}px) scale(${bounds.w/W*paper.width/width}) rotate(0deg)`},{transform:end}],{duration:430,easing:'cubic-bezier(.16,1,.3,1)'});}
+  const end='translate('+x+'px,'+y+'px) rotate('+angle+'deg)';node.style.transform=end;const moving=!motion.matches&&node.animate;(moving?air:scraps).append(node);
+  if(moving){const startX=left+bounds.x*scale,startY=paper.y-scene.y+bounds.y*scale,animation=node.animate([{transform:'translate('+startX+'px,'+startY+'px) rotate(0deg)'},{offset:.4,transform:'translate('+(startX+(x-startX)*.6)+'px,'+(startY+(y-startY)*.1)+'px) rotate('+(angle*.4)+'deg)'},{transform:end}],{duration:260,easing:'linear'});animation.onfinish=()=>{if(!disposed&&node.isConnected)scraps.append(node);};}
  }
  function reveal(){
   if(state==='revealed'||disposed)return;
@@ -63,7 +58,7 @@ export function openRandomCouponParcel(transaction) {
   scatter(renderer?.scrap(piece,prior,pose));root.dataset.tornArea=sheet.coverage.toFixed(4);root.dataset.pieces=String(sheet.cuts.length);live.textContent='큰 종이 조각을 뜯었어요. 남아 있는 종이를 잡아 보세요.';if(sheet.complete)reveal();
  }
  function updateGrip(point){if(!grip)return;preview=grip.move(point);root.dataset.peelProgress=preview.progress.toFixed(3);if(preview.polygon){root.classList.add('is-peeling');requestPaint();}if(grip.distance>=150)finishPeel();}
- function beginGrip(point){if(returning||state!=='paper'||!sheet.hasPaper(point))return false;clearPreview();const rect=surface.getBoundingClientRect();grip=createPeelGesture(point,rect.width/W);return true;}
+ function beginGrip(point){if(state!=='paper'||!sheet.hasPaper(point))return false;clearPreview();const rect=surface.getBoundingClientRect();grip=createPeelGesture(point,rect.width/W);return true;}
  function paperReady(){if(disposed)return;clearTimeout(ribbonTimer);state='paper';root.dataset.unwrapping=state;surface.removeAttribute('aria-busy');surface.tabIndex=0;hint.textContent='종이를 잡아 크게 젖혀 보세요. 충분히 당긴 뒤 놓으면 한 조각이 뜯겨요.';live.textContent='리본을 풀었어요. 이제 큰 종이 조각을 뜯을 수 있어요.';surface.focus({preventScroll:true});}
  function untie(){if(state!=='ribbon')return;state='untying';root.dataset.unwrapping=state;pointer=null;ribbon.disabled=true;ribbon.tabIndex=-1;ribbonWrap.setAttribute('aria-hidden','true');surface.setAttribute('aria-busy','true');surface.focus({preventScroll:true});if(motion.matches)paperReady();else ribbonTimer=setTimeout(paperReady,400);}
  ribbon.onclick=untie;
@@ -72,19 +67,19 @@ export function openRandomCouponParcel(transaction) {
  ribbon.onpointerup=e=>{if(pointer?.mode!=='ribbon'||pointer.id!==e.pointerId)return;const distance=Math.hypot(e.clientX-pointer.x,e.clientY-pointer.y);pointer=null;if(distance>14)untie();else{ribbonWrap.style.removeProperty('--knot-tug-x');ribbonWrap.style.removeProperty('--knot-tug-y');}};
  const cancelRibbon=()=>{if(pointer?.mode==='ribbon'){pointer=null;ribbonWrap.style.removeProperty('--knot-tug-x');ribbonWrap.style.removeProperty('--knot-tug-y');}};ribbon.onpointercancel=cancelRibbon;ribbon.onlostpointercapture=cancelRibbon;
  const at=(e,rect)=>({x:(e.clientX-rect.left)/rect.width*W,y:(e.clientY-rect.top)/rect.height*H});
- surface.onpointerdown=e=>{if(state!=='paper'||pointer||returning||e.button!==0||!e.isPrimary)return;const rect=surface.getBoundingClientRect(),point=paperPoint(at(e,rect).x,at(e,rect).y);surface.focus({preventScroll:true});if(!beginGrip(point))return;pointer={mode:'paper',id:e.pointerId,rect};keyboard=point;cursor();surface.setPointerCapture(e.pointerId);e.preventDefault();};
+ surface.onpointerdown=e=>{if(state!=='paper'||pointer||e.button!==0||!e.isPrimary)return;const rect=surface.getBoundingClientRect(),point=paperPoint(at(e,rect).x,at(e,rect).y);surface.focus({preventScroll:true});if(!beginGrip(point))return;pointer={mode:'paper',id:e.pointerId,rect};keyboard=point;cursor();surface.setPointerCapture(e.pointerId);e.preventDefault();};
  surface.onpointermove=e=>{if(pointer?.mode!=='paper'||pointer.id!==e.pointerId||state!=='paper')return;updateGrip(at(e,pointer.rect));};
  const release=e=>{if(pointer?.mode!=='paper'||pointer.id!==e.pointerId)return;pointer=null;if(e.type==='pointerup')finishPeel();else cancelPeel();};surface.onpointerup=release;surface.onpointercancel=release;surface.onlostpointercapture=release;
  surface.onkeydown=e=>{
   if(state!=='paper'||e.altKey||e.ctrlKey||e.metaKey)return;
   if(e.key==='Escape'&&grip){e.preventDefault();e.stopPropagation();cancelPeel();return;}
-  if(e.key==='Home'){e.preventDefault();cancelPeel(true);keyboard=paperPoint(W/2,H/2);cursor();return;}
+  if(e.key==='Home'){e.preventDefault();cancelPeel();keyboard=paperPoint(W/2,H/2);cursor();return;}
   if(e.key==='Enter'||e.key===' '){e.preventDefault();if(e.repeat)return;if(grip)finishPeel();else beginGrip(keyboard);return;}
-  const delta={ArrowLeft:[-34,0],ArrowRight:[34,0],ArrowUp:[0,-34],ArrowDown:[0,34]}[e.key];if(!delta)return;e.preventDefault();if(returning)return;
+  const delta={ArrowLeft:[-34,0],ArrowRight:[34,0],ArrowUp:[0,-34],ArrowDown:[0,34]}[e.key];if(!delta)return;e.preventDefault();
   keyboard=grip?{x:Math.max(-W,Math.min(W*2,keyboard.x+delta[0])),y:Math.max(-H,Math.min(H*2,keyboard.y+delta[1]))}:paperPoint(keyboard.x+delta[0],keyboard.y+delta[1]);cursor();if(grip)updateGrip(keyboard);
  };
- const resize=()=>{cancelRibbon();cancelPeel(true);},motionChanged=()=>{cancelPeel(true);if(state==='untying'&&motion.matches)paperReady();};
+ const resize=()=>{cancelRibbon();cancelPeel();},motionChanged=()=>{cancelPeel();if(motion.matches){for(const node of [...air.children]){for(const animation of node.getAnimations())animation.cancel();scraps.append(node);}if(state==='untying')paperReady();}};
  function closed(){if(!el.open||!root.isConnected)cleanup();}
- const cleanup=()=>{if(disposed)return;disposed=true;pointer=null;cancelAnimationFrame(frame);clearTimeout(ribbonTimer);for(const node of scraps.children)for(const animation of node.getAnimations())animation.cancel();observer.disconnect();el.removeEventListener('close',closed);window.removeEventListener('resize',resize);window.removeEventListener('blur',resize);motion.removeEventListener('change',motionChanged);};
+ const cleanup=()=>{if(disposed)return;disposed=true;pointer=null;cancelAnimationFrame(frame);clearTimeout(ribbonTimer);for(const node of root.querySelectorAll('.coupon-scrap'))for(const animation of node.getAnimations())animation.cancel();observer.disconnect();el.removeEventListener('close',closed);window.removeEventListener('resize',resize);window.removeEventListener('blur',resize);motion.removeEventListener('change',motionChanged);};
  const observer=new MutationObserver(()=>{if(!root.isConnected)cleanup();});observer.observe(el,{childList:true});el.addEventListener('close',closed);window.addEventListener('resize',resize);window.addEventListener('blur',resize);motion.addEventListener('change',motionChanged);ribbon.focus({preventScroll:true});return el;
 }

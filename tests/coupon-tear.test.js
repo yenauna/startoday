@@ -9,7 +9,7 @@ test('조각은 얇은 경로가 아닌 큰 다각형이며 이동 거리가 길
  for(const to of [{x:280,y:60},{x:40,y:300},{x:10,y:10},{x:280,y:340}]){const poly=tearShape(from,to),xs=poly.map(p=>p.x),ys=poly.map(p=>p.y);assert(Math.max(...xs)-Math.min(...xs)>130);assert(Math.max(...ys)-Math.min(...ys)>130);assert(poly.length>50);}
 });
 test('한 드래그는 구부러진 경로를 따라 여러 조각을 지우지 않고 최초 한 조각을 잡는다',()=>{
- const g=createPeelGesture({x:100,y:100});g.move({x:125,y:105});const piece=g.polygon;for(const p of [{x:180,y:100},{x:120,y:200},{x:100,y:90}])g.move(p);assert.equal(g.polygon,piece);assert.equal(g.canTear,false);
+ const g=createPeelGesture({x:100,y:100}),first=g.move({x:125,y:105}),axis=first.axis;const piece=g.polygon;for(const p of [{x:180,y:100},{x:120,y:200},{x:100,y:90}])assert.equal(g.move(p).axis,axis,'접힘 방향은 종이에 고정');assert.equal(g.polygon,piece);assert.equal(g.canTear,false);
 });
 test('50px 기준은 CSS 배율을 반영하며 손을 놓기 전에는 커밋하지 않는다',()=>{
  assert.equal(TEAR_DISTANCE,50);const g=createPeelGesture({x:100,y:100},.5),sheet=createTearSheet();g.move({x:199,y:100});assert.equal(g.canTear,false);g.move({x:200,y:100});assert.equal(g.canTear,true);assert.equal(sheet.coverage,0);sheet.commit(g.polygon);assert(sheet.coverage>.13&&sheet.coverage<.2);
