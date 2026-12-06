@@ -1,3 +1,4 @@
+import {untieRibbon,finishPaperWithKeyboard} from './coupon-unwrapping.js';
 import assert from 'node:assert/strict';
 import http from 'node:http';
 import {readFileSync} from 'node:fs';
@@ -46,43 +47,21 @@ try{
  assert((await page.locator('#modal .dialog-body').innerText()).includes('7포인트로 선물 하나를 구매해요'));
  assert.equal((await page.locator('#modal [data-slide-action]').innerText()).trim(),'7포인트로 구매하기');
  await page.locator('#modal [data-slide-action]').press('Enter');await page.locator('.coupon-parcel').waitFor();
- assert.equal(await page.getByRole('button',{name:'가운데 리본 포장지 오른쪽으로 잡아당겨 뜯기',exact:true}).evaluate(e=>e===document.activeElement),true);
- assert.equal(await page.locator('.coupon-strip').count(),5);assert.equal(await page.locator('.coupon-strip:disabled').count(),4);
+ assert.equal(await page.getByRole('button',{name:'리본 풀기',exact:true}).evaluate(e=>e===document.activeElement),true);
+ assert.equal(await page.locator('.coupon-strip,.coupon-peel-meter').count(),0);
  assert.equal(await page.evaluate(async()=>(await import('/js/core.js')).studentBalance((await import('/js/shared/state.js')).store.db,'s')),93);assert.equal(await page.evaluate(async()=>(await import('/js/shared/state.js')).store.db.shop_items[0].stock),2);
  for(const width of [320,375,414,768,1024,1280,1440,1920]){await page.setViewportSize({width,height:1000});assert.equal(await page.locator('#modal').evaluate(e=>e.scrollWidth>e.clientWidth+1),false,'parcel '+width);}
  await page.setViewportSize({width:1440,height:1000});
- // 아무 데나 한 번 톡 눌러도 포장지는 열리지 않는다.
- let box=await page.locator('.coupon-parcel').boundingBox();await page.mouse.click(box.x+box.width/2,box.y+box.height/2);
- assert.equal(await page.locator('.coupon-reveal.is-revealed').count(),0);assert.equal(await page.locator('.coupon-strip:not([hidden])').count(),5);assert.equal(await page.locator('.coupon-prize').getAttribute('aria-hidden'),'true');
- // 리본은 키보드로 뜯고, 종이 조각은 손으로 잡아당겨 뜯는다.
- await page.locator('.coupon-strip.is-ribbon').press('Enter');
- await page.waitForFunction(()=>document.querySelector('.coupon-strip.is-ribbon').hidden===true);
- assert.equal(await page.locator('.coupon-peel-meter i.is-torn').count(),1);assert.equal(await page.locator('.coupon-strip:not([hidden]):disabled').count(),0);
- const lane=await page.locator('.coupon-strip.is-lane-b').boundingBox();
- await page.mouse.move(lane.x+lane.width/2,lane.y+lane.height-20);await page.mouse.down();
- await page.mouse.move(lane.x+lane.width/2,lane.y+lane.height+6,{steps:4});await page.waitForTimeout(80);
- assert((await page.locator('.coupon-strip.is-lane-b').evaluate(e=>Number(e.style.getPropertyValue('--peel'))))>.1,'끄는 동안 종이가 들려야 한다');
- await page.mouse.up();await page.waitForTimeout(560);
- assert.equal(await page.locator('.coupon-strip.is-lane-b').evaluate(e=>e.hidden),false,'조금만 당기면 제자리로 돌아온다');
- assert.equal(await page.locator('.coupon-strip.is-lane-b').evaluate(e=>Number(e.style.getPropertyValue('--peel'))),0);
- await page.mouse.move(lane.x+lane.width/2,lane.y+lane.height-20);await page.mouse.down();await page.mouse.move(lane.x+lane.width/2,lane.y+lane.height+70,{steps:8});await page.mouse.up();
- await page.waitForFunction(()=>document.querySelector('.coupon-strip.is-lane-b').hidden===true);
- assert.equal(await page.locator('.coupon-peel-meter i.is-torn').count(),2);assert.equal(await page.locator('.coupon-parcel').getAttribute('data-torn'),'lane-b');
- for(let i=0;i<3;i++){await page.locator('.coupon-strip:not([hidden])').first().press('Enter');await page.waitForTimeout(520);}
- await page.locator('.coupon-reveal.is-revealed').waitFor();
- assert.equal(await page.locator('.coupon-prize h3').innerText(),'별 스티커');assert.equal(await page.locator('.coupon-prize h3').evaluate(e=>e===document.activeElement),true);
- assert.equal(await page.locator('.coupon-prize').evaluate(e=>getComputedStyle(e).animationName),'none');
- assert.equal(await page.locator('.coupon-strip:not([hidden])').count(),0);
+ let box=await page.locator('.coupon-parcel').boundingBox();await page.mouse.click(box.x+20,box.y+20);assert.equal(await page.locator('.coupon-reveal').getAttribute('data-torn-area'),'0');
+ assert.equal(await page.locator('.coupon-prize').getAttribute('aria-hidden'),'true');await untieRibbon(page);await page.mouse.click(box.x+20,box.y+20);assert.equal(await page.locator('.coupon-reveal').getAttribute('data-torn-area'),'0');
+ await finishPaperWithKeyboard(page);assert.equal(await page.locator('.coupon-prize h3').innerText(),'별 스티커');assert.equal(await page.locator('.coupon-prize h3').evaluate(e=>e===document.activeElement),true);assert.equal(await page.locator('.coupon-prize').evaluate(e=>getComputedStyle(e).animationName),'none');
  await page.locator('#modal .dialog-head').getByRole('button',{name:'닫기',exact:true}).click();
  // 보관함: 랜덤 쿠폰 선물은 환불 버튼 대신 '환불 불가'로 표시하고, 백엔드도 거부한다.
  await page.getByRole('button',{name:'내 자산',exact:true}).click();
  assert.equal(await page.locator('.village-holding').count(),1);assert.equal(await page.locator('.village-refund-locked').count(),1);assert.equal(await page.locator('.village-refund').count(),0);
  assert.match(await page.evaluate(async()=>{const C=await import('/js/core.js'),{store}=await import('/js/shared/state.js');const tx=store.db.economy_tx.find(t=>t.studentId==='s'&&t.randomCoupon);try{C.shopRefundOps(store.db,'s',tx.id,true);return 'REFUNDED';}catch(error){return error.message;}}),/랜덤 쿠폰으로 받은 선물은 환불할 수 없습니다/);
  await page.getByRole('button',{name:'상점',exact:true}).click();await page.getByRole('button',{name:'랜덤 쿠폰 구매하기',exact:true}).click();await page.locator('#modal [data-slide-action]').press('Enter');await page.locator('.coupon-parcel').waitFor();await page.emulateMedia({reducedMotion:'no-preference'});
- // 손으로 끝까지 당겨 리본을 뜯는다.
- box=await page.locator('.coupon-strip.is-ribbon').boundingBox();await page.mouse.move(box.x+box.width-40,box.y+box.height/2);await page.mouse.down();await page.mouse.move(box.x+box.width+40,box.y+box.height/2,{steps:8});await page.mouse.up();
- await page.waitForFunction(()=>document.querySelector('.coupon-strip.is-ribbon').hidden===true);
- assert.equal(await page.locator('.coupon-parcel').evaluate(e=>getComputedStyle(e).transformStyle),'preserve-3d');
+ box=await page.locator('.coupon-ribbon-knot').boundingBox();await page.mouse.move(box.x+box.width/2,box.y+box.height/2);await page.mouse.down();await page.mouse.move(box.x+box.width/2+20,box.y+box.height/2+50,{steps:8});await page.mouse.up();await page.locator('.coupon-reveal[data-unwrapping=paper]').waitFor();
  await page.keyboard.press('Escape');await page.emulateMedia({reducedMotion:'reduce'});
  await page.getByRole('button',{name:'별빛 교실',exact:true}).click();assert.equal(await page.locator('.meteor-shower').count(),0);await page.locator('[data-routine-id=r]').click();await page.locator('.student-profile-header.is-all-complete .meteor-shower').waitFor();assert.equal(await page.locator('.meteor-shower i').count(),3);assert.equal(await page.locator('.meteor-shower i').first().evaluate(e=>getComputedStyle(e).animationName),'none');
  await page.getByRole('button',{name:'교사 화면으로 돌아가기',exact:true}).click();await page.evaluate(async()=>{const C=await import('/js/core.js'),{store}=await import('/js/shared/state.js');store.db=C.applyOps(store.db,C.studentRoutineOps(store.db,'s2','r',true));(await import('/js/tabs/classroom.js')).classroom();});await page.locator('.lockscreen.is-all-complete .meteor-shower').waitFor();assert.equal(await page.locator('.lockscreen .meteor-shower i').count(),3);await page.emulateMedia({reducedMotion:'no-preference'});await page.evaluate(async()=>(await import('/js/tabs/classroom.js')).classroom());assert.equal(await page.locator('.meteor-shower i').first().evaluate(e=>getComputedStyle(e).animationName),'st-meteor-pass');assert.equal(await page.locator('.sky-light').evaluate(e=>getComputedStyle(e).animationName),'none');await page.locator('#lock-exit').dblclick();
