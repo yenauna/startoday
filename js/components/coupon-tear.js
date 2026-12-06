@@ -32,16 +32,31 @@ export function tearShape(from,to) {
  if(!inside(from,points)){let nearest=0;for(let i=1;i<points.length;i++)if(Math.hypot(points[i].x-from.x,points[i].y-from.y)<Math.hypot(points[nearest].x-from.x,points[nearest].y-from.y))nearest=i;points[nearest]=paperPoint(from.x,from.y);}
  return points;
 }
+function growTearShape(base,origin,axis,extra) {
+ const along=1+extra*.65,across=1+extra*.35,nx=-axis.y,ny=axis.x;
+ let points=base.map(p=>{const x=p.x-origin.x,y=p.y-origin.y,u=(x*axis.x+y*axis.y)*along,v=(x*nx+y*ny)*across;return {x:origin.x+axis.x*u+nx*v,y:origin.y+axis.y*u+ny*v};});
+ // 늘어나는 것은 잘라낼 영역이다. 인쇄 무늬와 종이 재질 좌표는 늘리지 않는다.
+ for(const [key,edge,sign] of [['x',0,1],['x',PAPER_WIDTH,-1],['y',0,1],['y',PAPER_HEIGHT,-1]]){
+  const next=[];let previous=points.at(-1);if(!previous)break;
+  for(const point of points){const a=(previous[key]-edge)*sign>=0,b=(point[key]-edge)*sign>=0;
+   if(a!==b){const t=(edge-previous[key])/(point[key]-previous[key]);next.push({x:previous.x+(point.x-previous.x)*t,y:previous.y+(point.y-previous.y)*t});}
+   if(b)next.push(point);previous=point;
+  }points=next;
+ }
+ return points.filter((p,i)=>!i||Math.hypot(p.x-points[i-1].x,p.y-points[i-1].y)>.000001).map(p=>paperPoint(p.x,p.y));
+}
 export function createPeelGesture(start,pixelsPerUnit=1) {
- const origin=paperPoint(start.x,start.y);let polygon=null,axis=null,distance=0,point={...origin};
+ const origin=paperPoint(start.x,start.y),scale=Number.isFinite(pixelsPerUnit)&&pixelsPerUnit>0?pixelsPerUnit:1;let polygon=null,base=null,axis=null,distance=0,expanded=0,point={...origin};
  return {
   origin,
-  get polygon(){return polygon;},get distance(){return distance;},get progress(){return Math.min(1,distance/110);},get canTear(){return !!polygon&&distance>=TEAR_DISTANCE;},
+  get polygon(){return polygon;},get distance(){return distance;},get progress(){return distance/110;},get canTear(){return !!polygon&&distance>=TEAR_DISTANCE;},
   move(to){
    point={x:Number.isFinite(to.x)?to.x:origin.x,y:Number.isFinite(to.y)?to.y:origin.y};
-   distance=Math.hypot(point.x-origin.x,point.y-origin.y)*pixelsPerUnit;
-   if(!polygon&&distance>=8){polygon=tearShape(origin,point);const length=Math.hypot(point.x-origin.x,point.y-origin.y);axis={x:(point.x-origin.x)/length,y:(point.y-origin.y)/length};}
-   return {polygon,axis,distance,progress:Math.min(1,distance/110),dx:point.x-origin.x,dy:point.y-origin.y};
+   distance=Math.hypot(point.x-origin.x,point.y-origin.y)*scale;
+   if(!base&&distance>=8){base=polygon=tearShape(origin,point);const length=Math.hypot(point.x-origin.x,point.y-origin.y);axis={x:(point.x-origin.x)/length,y:(point.y-origin.y)/length};}
+   const growth=Math.floor(Math.max(0,distance/110-1)*16)/16;
+   if(base&&growth>expanded){polygon=growTearShape(base,origin,axis,growth);expanded=growth;}
+   return {polygon,axis,distance,progress:distance/110,dx:point.x-origin.x,dy:point.y-origin.y};
   }
  };
 }

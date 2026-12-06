@@ -12,10 +12,10 @@ export function createPaperMesh(polygon,origin) {
  return {polygon,origin:{x:finite(origin?.x,x+w/2),y:finite(origin?.y,y+h/2)},points,triangles,bounds:{x,y,w,h}};
 }
 export function foldPaper(mesh,pose={}) {
- const progress=clamp(finite(pose.progress),0,1),dx=clamp(finite(pose.dx),-500,500),dy=clamp(finite(pose.dy),-500,500),distance=Math.hypot(dx,dy),origin=mesh.origin;
+ const progress=Math.max(0,finite(pose.progress)),dx=finite(pose.dx),dy=finite(pose.dy),distance=Math.hypot(dx,dy),origin=mesh.origin;
  if(progress===0||distance<.01){const flat=p=>({...p,z:0,normal:1});return {vertices:mesh.points.map(flat),outline:mesh.polygon.map(flat),grip:flat(origin),material:mesh.points.map(p=>({...p,z:0}))};}
  const axis=pose.axis&&Math.hypot(pose.axis.x,pose.axis.y)>.01?pose.axis:{x:dx,y:dy},size=Math.hypot(axis.x,axis.y),ux=axis.x/size,uy=axis.y/size,nx=-uy,ny=ux;
- const along=mesh.points.map(p=>p.x*ux+p.y*uy),min=Math.min(...along),span=Math.max(1,Math.max(...along)-min),bend=Math.min(6,span*.05),crumple=clamp(finite(pose.crumple),0,1),first=progress*(2.4+crumple*.4),last=first-progress*(1.3+crumple*.5);
+ const along=mesh.points.map(p=>p.x*ux+p.y*uy),min=Math.min(...along),span=Math.max(1,Math.max(...along)-min),extra=Math.max(0,progress-1),bend=Math.min(span*.15,Math.min(6,span*.05)*(1+.8*Math.log1p(extra))),phase=progress<=1?progress:1+.1*(1-Math.exp(-extra)),crumple=clamp(finite(pose.crumple),0,1),first=phase*(2.4+crumple*.4),last=first-phase*(1.3+crumple*.5);
  const segments=[[span*.3-bend/2,0,0],[bend,0,first],[span*.4-bend,first,first],[bend,first,last],[span*.3-bend/2,last,last]];
  const curve=distance=>{
   let x=0,z=0,remaining=distance,angle=0;

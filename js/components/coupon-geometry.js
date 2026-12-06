@@ -23,6 +23,8 @@ export function paperGeometry(regions,subdivide=false) {
  const positions=geometry.attributes.position,uv=geometry.attributes.uv;
  const points=[];
  for(let i=0;i<positions.count;i++){const x=positions.getX(i)*100+W/2,y=H/2-positions.getY(i)*100;points.push({x,y});uv.setXY(i,x/W,1-y/H);}
+ const ringArea=ring=>Math.abs(ring.reduce((sum,p,i)=>{const next=ring[(i+1)%ring.length];return sum+p[0]*next[1]-next[0]*p[1];},0))/2;
+ geometry.userData.paperArea=regions.reduce((sum,poly)=>sum+ringArea(poly[0])-poly.slice(1).reduce((n,hole)=>n+ringArea(hole),0),0)/(W*H);
  geometry.userData.paperPoints=points;geometry.computeBoundingSphere();return geometry;
 }
 export function deformPaper(geometry,polygon,pose) {

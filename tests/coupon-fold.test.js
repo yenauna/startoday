@@ -42,3 +42,8 @@ test('모서리와 잘못된 젖힘 값은 발산하지 않고 잘못된 조각�
  assert.equal(createPaperMesh([],origin),null);assert.equal(createPaperMesh([{x:0,y:0},{x:NaN,y:2},{x:4,y:5}],origin),null);
  for(const origin of [{x:0,y:0},{x:300,y:360}]){const mesh=createPaperMesh(tearShape(origin,{x:150,y:180}),origin);for(const pose of [{progress:1,dx:500,dy:-500},{progress:NaN,dx:Infinity,dy:0}])assert(foldPaper(mesh,pose).vertices.every(p=>[p.x,p.y,p.z].every(Number.isFinite)));}
 });
+test('100%를 넘는 젖힘과 500을 넘는 이동도 접힘이 계속 변하며 손가락을 따라간다',()=>{
+ const mesh=createPaperMesh(polygon,origin),atOne=foldPaper(mesh,{progress:1,dx:1200,dy:700}),atThree=foldPaper(mesh,{progress:3,dx:1200,dy:700});
+ assert.notDeepEqual(atOne.material,atThree.material);assert(Math.abs(atThree.grip.x-origin.x-1200)<1e-6);assert(Math.abs(atThree.grip.y-origin.y-700)<1e-6);
+ for(const tri of mesh.triangles)for(let i=0;i<3;i++){const a=tri[i],b=tri[(i+1)%3],p=mesh.points[a],q=mesh.points[b],m=atThree.material[a],n=atThree.material[b];assert(Math.hypot(m.x-n.x,m.y-n.y,m.z-n.z)<=Math.hypot(p.x-q.x,p.y-q.y)+1e-6);}
+});
