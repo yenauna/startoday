@@ -20,34 +20,39 @@ function drawPaper(ctx) {
   for(let i=0;i<1700;i++){const x=random()*W,y=random()*H;ctx.strokeStyle=i%2?'#ffffff4a':'#8b76550d';ctx.lineWidth=.45;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+random()*2.6,y+random()*1.2);ctx.stroke();}
   const crease=ctx.createLinearGradient(W*.45,0,W*.55,0);crease.addColorStop(0,'#755a3000');crease.addColorStop(.45,'#755a3012');crease.addColorStop(.52,'#ffffff52');crease.addColorStop(1,'#ffffff00');ctx.fillStyle=crease;ctx.fillRect(0,0,W,H);
 }
-export function createPaperRenderer(surface, flap, remnants) {
-  const texture=canvas();const tx=texture.getContext('2d');
+export function createPaperRenderer(surface,flap) {
+  const texture=canvas(),tx=texture.getContext('2d');
   if(!tx||!surface.getContext('2d')||!flap.getContext('2d'))return null;
   tx.scale(SCALE,SCALE);drawPaper(tx);
-  const prepare=node=>{node.width=W*SCALE;node.height=H*SCALE;return node.getContext('2d');};
-  const ctx=prepare(surface),fx=prepare(flap);
-  function draw(cuts) {
+  const crease=tx.createLinearGradient(0,H*.47,0,H*.53);crease.addColorStop(0,'#755a3000');crease.addColorStop(.45,'#755a3010');crease.addColorStop(.54,'#ffffff55');crease.addColorStop(1,'#ffffff00');tx.fillStyle=crease;tx.fillRect(0,0,W,H);
+  surface.width=flap.width=W*SCALE;surface.height=flap.height=H*SCALE;
+  const ctx=surface.getContext('2d'),fx=flap.getContext('2d');
+  function draw(cuts,preview=null) {
     ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,surface.width,surface.height);ctx.drawImage(texture,0,0);ctx.scale(SCALE,SCALE);
+    const holes=preview?[...cuts,preview]:cuts;
     ctx.lineJoin='round';ctx.strokeStyle='#fffdf7';ctx.lineWidth=3.5;
-    for(const polygon of cuts){paperPath(ctx,polygon);ctx.stroke();}
-    ctx.globalCompositeOperation='destination-out';
-    for(const polygon of cuts){paperPath(ctx,polygon);ctx.fill();}
-    ctx.globalCompositeOperation='source-over';
-    // 모든 구멍을 낸 뒤 경계의 바깥쪽만 남겨 겹친 경로 안에 흰 줄이 생기지 않는다.
+    for(const polygon of holes){paperPath(ctx,polygon);ctx.stroke();}
+    ctx.globalCompositeOperation='destination-out';for(const polygon of holes){paperPath(ctx,polygon);ctx.fill();}ctx.globalCompositeOperation='source-over';
   }
-  function fold(polygon) {
-    fx.setTransform(SCALE,0,0,SCALE,0,0);fx.clearRect(0,0,W,H);
-    fx.save();fx.shadowColor='#61462b48';fx.shadowBlur=9;fx.shadowOffsetY=7;paperPath(fx,polygon);
-    const back=fx.createLinearGradient(0,0,W,H);back.addColorStop(0,'#fffefaef');back.addColorStop(.48,'#e9e0d2f2');back.addColorStop(.55,'#ffffffed');back.addColorStop(1,'#e0d4c2d9');fx.fillStyle=back;fx.fill();fx.restore();
-    fx.save();paperPath(fx,polygon);fx.clip();fx.strokeStyle='#b6a58a40';fx.lineWidth=1;
-    for(let i=0;i<5;i++){fx.beginPath();fx.moveTo(0,H*(i+.4)/5);fx.bezierCurveTo(W*.3,H*(i+.8)/5,W*.6,H*(i-.1)/5,W,H*(i+.5)/5);fx.stroke();}fx.restore();
-    fx.strokeStyle='#fffffff2';fx.lineWidth=1.3;paperPath(fx,polygon);fx.stroke();
+  function material(target,polygon,cuts,backness) {
+    target.setTransform(1,0,0,1,0,0);target.clearRect(0,0,W*SCALE,H*SCALE);target.drawImage(texture,0,0);target.scale(SCALE,SCALE);
+    target.globalCompositeOperation='source-atop';target.globalAlpha=backness;
+    const back=target.createLinearGradient(0,0,W,H);back.addColorStop(0,'#fffefa');back.addColorStop(.4,'#eee6da');back.addColorStop(.54,'#ffffff');back.addColorStop(1,'#e4d9ca');target.fillStyle=back;target.fillRect(0,0,W,H);
+    target.globalAlpha=backness*.38;target.strokeStyle='#a39177';target.lineWidth=1;
+    for(let i=0;i<7;i++){target.beginPath();target.moveTo(0,H*i/6);target.bezierCurveTo(W*.2,H*(i+.7)/6,W*.7,H*(i-.5)/6,W,H*(i+.1)/6);target.stroke();}
+    const fold=target.createLinearGradient(0,0,W*.7,H*.45);fold.addColorStop(0,'#ffffff00');fold.addColorStop(.37,'#ffffff00');fold.addColorStop(.47,'#97857042');fold.addColorStop(.5,'#ffffffbf');fold.addColorStop(.56,'#ffffff00');fold.addColorStop(.8,'#8b79602b');fold.addColorStop(1,'#ffffff55');target.globalAlpha=backness;target.fillStyle=fold;target.fillRect(0,0,W,H);
+    target.globalAlpha=1;target.fillStyle='#fff';target.globalCompositeOperation='destination-in';paperPath(target,polygon);target.fill();
+    target.globalCompositeOperation='destination-out';for(const cut of cuts){paperPath(target,cut);target.fill();}target.globalCompositeOperation='source-over';
   }
-  function scatter() {
-    for(let i=0;i<remnants.length;i++){
-      const node=remnants[i],target=prepare(node);target.drawImage(surface,0,0);target.globalCompositeOperation='destination-in';target.scale(SCALE,SCALE);
-      paperPath(target,i===0?[{x:0,y:0},{x:W*.46,y:0},{x:W*.58,y:H*.35},{x:W*.4,y:H*.7},{x:W*.53,y:H},{x:0,y:H}]:[{x:W*.46,y:0},{x:W,y:0},{x:W,y:H},{x:W*.53,y:H},{x:W*.4,y:H*.7},{x:W*.58,y:H*.35}]);target.fill();
-    }
+  function lift(polygon,cuts,progress) {material(fx,polygon,cuts,Math.min(.9,progress*.95));}
+  function scrap(polygon,cuts,backness=.55) {
+    const full=canvas(),fc=full.getContext('2d');material(fc,polygon,cuts,backness);
+    const xs=polygon.map(p=>p.x),ys=polygon.map(p=>p.y),x=Math.max(0,Math.min(...xs)-3),y=Math.max(0,Math.min(...ys)-3),w=Math.min(W,Math.max(...xs)+3)-x,h=Math.min(H,Math.max(...ys)+3)-y;
+    const node=document.createElement('canvas');node.width=Math.ceil(w*SCALE);node.height=Math.ceil(h*SCALE);node.getContext('2d').drawImage(full,x*SCALE,y*SCALE,w*SCALE,h*SCALE,0,0,node.width,node.height);
+    node.setAttribute('aria-hidden','true');node.className='coupon-scrap';return {node,bounds:{x,y,w,h}};
   }
-  draw([]);return {draw,fold,scatter};
+  function remnants(cuts) {
+    return [scrap([{x:0,y:0},{x:W*.48,y:0},{x:W*.57,y:H*.4},{x:W*.42,y:H},{x:0,y:H}],cuts,.35),scrap([{x:W*.48,y:0},{x:W,y:0},{x:W,y:H},{x:W*.42,y:H},{x:W*.57,y:H*.4}],cuts,.72)];
+  }
+  draw([]);return {draw,lift,scrap,remnants};
 }

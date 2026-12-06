@@ -1455,12 +1455,12 @@ body > .tools-board .tools-window-grip { color: #8FA3BD; }
 .random-candidate-toggle{max-width:100%;font-size:var(--type-label);margin-bottom:var(--space-1)}
 .random-coupon-card>.ui-icon{width:30px;height:30px;color:#947040;margin-bottom:var(--space-1)}
 .random-coupon-card p{font-size:var(--type-label);line-height:1.6}
-/* 한 장의 포장지를 자유로운 경로로 찢는다. 재질은 소포 안에만 한정한다. */
+/* 한 장의 포장지에서 큰 조각을 잡아 젖힌다. 재질은 소포 안에만 한정한다. */
 .coupon-reveal{text-align:center;min-width:0}
 .coupon-wrap-hint{font-size:var(--type-body);line-height:1.7;margin:0 0 var(--space-2);color:#4a5669;word-break:keep-all}
-.coupon-presentation{position:relative;display:grid;place-items:center;min-width:0;perspective:1100px;padding:var(--space-2) 0;overflow:hidden}
-.coupon-parcel{position:relative;width:min(292px,53vh,100%);aspect-ratio:5/6;margin:var(--space-1) auto var(--space-2);perspective:1000px;isolation:isolate;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
-.coupon-paper-surface,.coupon-paper-flap,.coupon-remnant{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.coupon-presentation{position:relative;display:grid;place-items:center;min-width:0;perspective:1100px;padding:var(--space-3) 0 calc(var(--space-3) * 2);overflow:hidden;max-width:570px;margin:auto}
+.coupon-parcel{position:relative;width:min(270px,48vh,72%);aspect-ratio:5/6;margin:var(--space-1) auto var(--space-2);perspective:1000px;isolation:isolate;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+.coupon-paper-surface,.coupon-paper-flap{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .coupon-paper-surface{z-index:2;filter:drop-shadow(0 9px 9px #56452e24);border-radius:var(--radius-action)}
 .coupon-tear-surface{position:absolute;inset:0;z-index:4;touch-action:none;cursor:grab;border-radius:var(--radius-action)}
 .coupon-tear-surface:active{cursor:grabbing}
@@ -1469,20 +1469,21 @@ body > .tools-board .tools-window-grip { color: #8FA3BD; }
 .coupon-tear-surface:focus-visible .coupon-tear-cursor{opacity:1}
 .coupon-paper-flap{z-index:5;opacity:0;transform:translate(var(--flap-x,0px),var(--flap-y,0px)) rotateX(var(--flap-rx,0deg)) rotateY(var(--flap-ry,0deg));filter:drop-shadow(0 8px 6px #68533d35)}
 .coupon-paper-flap.is-lifted{opacity:1}
-.coupon-remnant{z-index:3;display:none;transform-origin:center center}
-.coupon-ribbon-wrap{position:absolute;inset:0;z-index:6;pointer-events:none;transform:translateY(var(--ribbon-pull,0px))}
+.coupon-ribbon-wrap{position:absolute;inset:0;z-index:6;pointer-events:none}
 .coupon-cross-ribbon{position:absolute;inset:0;pointer-events:none;filter:drop-shadow(0 3px 2px #1e345334)}
-.coupon-cross-ribbon::before,.coupon-cross-ribbon::after{content:'';position:absolute;background:linear-gradient(90deg,#23405b,#7190ad 24%,#426484 52%,#3a5774 84%,#243e5b);box-shadow:inset 1px 0 0 #d7e0ec8c,inset -1px 0 0 #162b4359}
-.coupon-cross-ribbon::before{top:0;bottom:0;left:calc(50% - 8px);width:16px}
-.coupon-cross-ribbon::after{left:0;right:0;top:calc(50% - 8px);height:16px;background:linear-gradient(#23405b,#7190ad 24%,#426484 52%,#3a5774 84%,#243e5b)}
+.coupon-ribbon-arm{position:absolute;display:block;background:linear-gradient(90deg,#23405b,#7190ad 24%,#426484 52%,#3a5774 84%,#243e5b);box-shadow:inset 1px 0 0 #d7e0ec8c,inset -1px 0 0 #162b4359}
+.coupon-ribbon-arm:is(.is-left,.is-right){top:calc(50% - 8px);height:16px;width:50%;background:linear-gradient(#23405b,#7190ad 24%,#426484 52%,#3a5774 84%,#243e5b)}
+.coupon-ribbon-arm.is-left{left:0}.coupon-ribbon-arm.is-right{right:0}
+.coupon-ribbon-arm:is(.is-top,.is-bottom){left:calc(50% - 8px);width:16px;height:50%}
+.coupon-ribbon-arm.is-top{top:0}.coupon-ribbon-arm.is-bottom{bottom:0}
 #modal .coupon-ribbon-knot{position:absolute;left:calc(50% - 42px);top:calc(50% - 31px);width:84px;height:62px;padding:0;min-height:var(--button-height);margin:0;border:0;background:transparent;box-shadow:none;pointer-events:auto;cursor:grab;touch-action:none;color:#264564;border-radius:var(--radius-action)}
-.coupon-ribbon-bow{position:absolute;left:calc(50% - 42px);top:calc(50% - 31px);width:84px;height:62px;pointer-events:none}
+.coupon-ribbon-bow{position:absolute;left:calc(50% - 42px);top:calc(50% - 31px);width:84px;height:62px;pointer-events:none;transform:translate(var(--knot-tug-x,0px),var(--knot-tug-y,0px))}
 .coupon-ribbon-bow>svg{width:100%;height:100%;display:block;filter:drop-shadow(0 4px 3px #20355338)}
 #modal .coupon-ribbon-knot:focus-visible{outline:2px solid #244765;outline-offset:4px}
 .coupon-parcel-tag{position:absolute;right:var(--space-2);top:var(--space-3);padding:var(--space-1);background:#fffaf0;color:#68583b;font-size:var(--type-label);border-radius:var(--radius-action);border:1px solid #c9bb9e;transform:rotate(7deg);box-shadow:0 3px 5px #725e3f22}
 .coupon-parcel-tag::before{content:'';position:absolute;left:var(--space-1);top:-20px;height:22px;width:1px;background:#8c7a5b;transform:rotate(-30deg);transform-origin:bottom}
 .coupon-reveal[data-unwrapping=paper] .coupon-ribbon-wrap{visibility:hidden;pointer-events:none}
-.coupon-reveal[data-unwrapping=ribbon] .coupon-tear-surface{pointer-events:none}
+.coupon-reveal:is([data-unwrapping=ribbon],[data-unwrapping=untying]) .coupon-tear-surface{pointer-events:none}
 .coupon-keyboard-help{font-size:var(--type-label);color:var(--st-text-muted);line-height:1.6;margin:var(--space-1) 0 0}
 .coupon-live{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
 .coupon-prize{position:absolute;inset:var(--space-1);z-index:0;display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:0;padding:var(--space-3) var(--space-2);color:#54432d;border:1px solid #c9b17a;border-radius:var(--radius-card);background:radial-gradient(ellipse at 18% 0,#fffbe0,transparent 62%),linear-gradient(160deg,#fffdf8 0%,#fdf5e2 58%,#fbf0d8 100%);box-shadow:inset 0 0 0 5px #fffdf8,inset 0 0 0 6px #d9c48f,0 7px 20px #77663f26}
@@ -1496,17 +1497,29 @@ body > .tools-board .tools-window-grip { color: #8FA3BD; }
 .coupon-reveal.is-revealed .coupon-ticket-sparkles{opacity:1}
 .coupon-reveal.is-canvas-unavailable .coupon-tear-surface{background:#f7edda}
 .coupon-reveal.is-canvas-unavailable.is-revealed .coupon-tear-surface{display:none}
-@keyframes coupon-ribbon-release{0%{visibility:visible;opacity:1;transform:translateY(var(--ribbon-pull,0px)) rotate(0)}55%{opacity:.8;transform:translateY(40%) rotate(-12deg)}100%{visibility:hidden;opacity:0;transform:translateY(110%) rotate(-18deg)}}
-@keyframes coupon-flap-release{from{opacity:.9}to{opacity:0;transform:translate(calc(var(--flap-x,0px) * 2),calc(var(--flap-y,0px) + 35px)) rotateX(65deg) rotateY(32deg) scale(.8)}}
-@keyframes coupon-remnant-left{to{transform:translate(-105%,12%) rotate(-23deg) scale(.88);opacity:0}}
-@keyframes coupon-remnant-right{to{transform:translate(105%,18%) rotate(27deg) scale(.88);opacity:0}}
+@keyframes coupon-loop-left{to{transform:translate(-14px,-2px) rotate(-25deg) scale(1.5,.08);opacity:0}}
+@keyframes coupon-loop-right{to{transform:translate(14px,-2px) rotate(25deg) scale(1.5,.08);opacity:0}}
+@keyframes coupon-knot-loosen{to{transform:translateY(9px) scale(.65);opacity:0}}
+@keyframes coupon-ribbon-left{to{transform:translateX(-120%);opacity:0}}
+@keyframes coupon-ribbon-right{to{transform:translateX(120%);opacity:0}}
+@keyframes coupon-ribbon-top{to{transform:translateY(-120%);opacity:0}}
+@keyframes coupon-ribbon-bottom{to{transform:translateY(120%);opacity:0}}
+@keyframes coupon-tag-aside{to{transform:translate(16px,-9px) rotate(16deg);opacity:0}}
+.coupon-knot-loop,.coupon-knot-center,.coupon-knot-tail{transform-box:fill-box;transform-origin:center}
+.coupon-scattered-paper{position:absolute;inset:0;z-index:3;pointer-events:none}
+.coupon-scrap{position:absolute;left:0;top:0;pointer-events:none;filter:drop-shadow(1px 5px 4px #54422c36);transform-origin:center}
+.coupon-reveal.is-peel-returning .coupon-paper-flap{filter:drop-shadow(0 3px 2px #68533d25)}
 @keyframes coupon-ticket-arrive{from{transform:scale(.96);opacity:.7}to{transform:none;opacity:1}}
 @keyframes coupon-ticket-glint{0%{opacity:.1;transform:scale(.8) rotate(-8deg)}60%{opacity:1}100%{opacity:.7;transform:none}}
 @media(prefers-reduced-motion:no-preference){
- .coupon-reveal[data-unwrapping=paper] .coupon-ribbon-wrap{animation:coupon-ribbon-release .5s ease-in forwards}
- .coupon-paper-flap.is-releasing{animation:coupon-flap-release .3s ease-out forwards}
- .coupon-reveal.is-revealed .coupon-remnant{display:block;animation:coupon-remnant-left .65s cubic-bezier(.2,.7,.2,1) forwards}
- .coupon-reveal.is-revealed .coupon-remnant.is-right{animation-name:coupon-remnant-right}
+ .coupon-reveal[data-unwrapping=untying] .coupon-knot-loop.is-left{animation:coupon-loop-left 150ms ease-out forwards}
+ .coupon-reveal[data-unwrapping=untying] .coupon-knot-loop.is-right{animation:coupon-loop-right 150ms 25ms ease-out forwards}
+ .coupon-reveal[data-unwrapping=untying] :is(.coupon-knot-center,.coupon-knot-tail){animation:coupon-knot-loosen 180ms 45ms ease-out forwards}
+ .coupon-reveal[data-unwrapping=untying] .coupon-ribbon-arm.is-left{animation:coupon-ribbon-left 260ms 100ms ease-in forwards}
+ .coupon-reveal[data-unwrapping=untying] .coupon-ribbon-arm.is-right{animation:coupon-ribbon-right 260ms 100ms ease-in forwards}
+ .coupon-reveal[data-unwrapping=untying] .coupon-ribbon-arm.is-top{animation:coupon-ribbon-top 230ms 150ms ease-in forwards}
+ .coupon-reveal[data-unwrapping=untying] .coupon-ribbon-arm.is-bottom{animation:coupon-ribbon-bottom 230ms 150ms ease-in forwards}
+ .coupon-reveal[data-unwrapping=untying] .coupon-parcel-tag{animation:coupon-tag-aside 120ms 280ms ease-out forwards}
  .coupon-reveal.is-revealed .coupon-prize{animation:coupon-ticket-arrive .5s ease-out}
  .coupon-reveal.is-revealed .coupon-ticket-sparkles{animation:coupon-ticket-glint .75s ease-out both}
 }

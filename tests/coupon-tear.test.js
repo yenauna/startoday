@@ -1,26 +1,27 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {createTearSheet,tearShape,paperPoint,REVEAL_AREA} from '../js/components/coupon-tear.js';
-test('한 번 누름과 움직임 없는 입력은 면적을 늘리지 않음',()=>{
- const sheet=createTearSheet();assert.equal(sheet.coverage,0);assert.equal(sheet.complete,false);assert.equal(sheet.tear({x:10,y:20},{x:10,y:20}),null);assert.equal(sheet.coverage,0);assert.equal(sheet.cuts.length,0);
+import {createTearSheet,createPeelGesture,tearShape,paperPoint,REVEAL_AREA,TEAR_DISTANCE} from '../js/components/coupon-tear.js';
+test('클릭·정지·짧은 젖힘은 찢어진 면적을 늘리지 않는다',()=>{
+ const sheet=createTearSheet(),g=createPeelGesture({x:150,y:180});g.move({x:150,y:180});assert.equal(g.polygon,null);g.move({x:190,y:180});assert(g.polygon);assert.equal(g.canTear,false);assert.equal(sheet.coverage,0);assert.equal(sheet.cuts.length,0);
 });
-test('어느 방향의 실제 경로만 찢으며 가장자리는 불규칙하고 겹친 면적은 중복하지 않음',()=>{
- for(const to of [{x:280,y:60},{x:40,y:300},{x:10,y:10},{x:280,y:340}]){
-  const sheet=createTearSheet(),from={x:150,y:180};const first=sheet.tear(from,to);assert(first.added>0);assert(first.coverage>0&&first.coverage<REVEAL_AREA);assert(first.polygon.length>8);
-  assert(new Set(first.polygon.map(p=>p.x.toFixed(2))).size>5);
-  const coverage=sheet.coverage,count=sheet.cuts.length;sheet.tear(from,to);assert.equal(sheet.coverage,coverage);assert.equal(sheet.cuts.length,count);
- }
+test('조각은 얇은 경로가 아닌 큰 다각형이며 이동 거리가 길어져도 같은 크기다',()=>{
+ const from={x:150,y:180},short=tearShape(from,{x:180,y:180}),long=tearShape(from,{x:450,y:180});assert.deepEqual(short,long);
+ for(const to of [{x:280,y:60},{x:40,y:300},{x:10,y:10},{x:280,y:340}]){const poly=tearShape(from,to),xs=poly.map(p=>p.x),ys=poly.map(p=>p.y);assert(Math.max(...xs)-Math.min(...xs)>130);assert(Math.max(...ys)-Math.min(...ys)>130);assert(poly.length>50);}
 });
-test('여러 경로의 합집합 면적이 58% 이상일 때만 공개, 누적 면적은 100% 이하',()=>{
- const sheet=createTearSheet();assert.equal(REVEAL_AREA,.58);
- for(const y of [30,100,170,240,310]){
-  const before=sheet.coverage;sheet.tear({x:0,y},{x:300,y});assert(sheet.coverage>=before);assert.equal(sheet.complete,sheet.coverage>=.58);
- }
- assert(sheet.complete);assert(sheet.coverage<=1);
+test('한 드래그는 구부러진 경로를 따라 여러 조각을 지우지 않고 최초 한 조각을 잡는다',()=>{
+ const g=createPeelGesture({x:100,y:100});g.move({x:125,y:105});const piece=g.polygon;for(const p of [{x:180,y:100},{x:120,y:200},{x:100,y:90}])g.move(p);assert.equal(g.polygon,piece);assert.equal(g.canTear,false);
 });
-test('이미 빈 곳을 반복해서 찢어도 공개 임계치를 우회하지 않음',()=>{
- const sheet=createTearSheet();for(let i=0;i<100;i++)sheet.tear({x:20,y:20},{x:280,y:20});assert(sheet.coverage<.2);assert.equal(sheet.complete,false);assert.equal(sheet.cuts.length,1);
+test('50px 기준은 CSS 배율을 반영하며 손을 놓기 전에는 커밋하지 않는다',()=>{
+ assert.equal(TEAR_DISTANCE,50);const g=createPeelGesture({x:100,y:100},.5),sheet=createTearSheet();g.move({x:199,y:100});assert.equal(g.canTear,false);g.move({x:200,y:100});assert.equal(g.canTear,true);assert.equal(sheet.coverage,0);sheet.commit(g.polygon);assert(sheet.coverage>.13&&sheet.coverage<.2);
 });
-test('좌표는 종이 안에 제한하고 모서리 밖의 넓이는 계산하지 않음',()=>{
- assert.deepEqual(paperPoint(-100,500),{x:0,y:360});assert.deepEqual(paperPoint(NaN,Infinity),{x:0,y:0});const sheet=createTearSheet();sheet.tear({x:-1000,y:-1000},{x:2000,y:2000});assert(sheet.coverage>0&&sheet.coverage<.4);assert.equal(tearShape({x:0,y:0},{x:0,y:0}).length,0);
+test('서로 다른 큰 조각 4~6개로 58% 이상 공개하며 면적은 합집합이다',()=>{
+ const sheet=createTearSheet();assert.equal(REVEAL_AREA,.58);let count=0;
+ for(const [x,y,dx,dy] of [[45,50,-100,-50],[255,50,100,-50],[45,310,-100,50],[255,310,100,50],[150,180,80,0],[150,100,0,-100]]){sheet.commit(tearShape({x,y},{x:x+dx,y:y+dy}));count++;if(sheet.complete)break;}
+ assert(count>=4&&count<=6);assert(sheet.coverage>=.58&&sheet.coverage<=1);
+});
+test('이미 뜯은 조각은 다시 집계하지 않고 빈 구멍은 잡을 수 없다',()=>{
+ const sheet=createTearSheet(),piece=tearShape({x:150,y:180},{x:250,y:180});sheet.commit(piece);const value=sheet.coverage;for(let i=0;i<100;i++)sheet.commit(piece);assert.equal(sheet.coverage,value);assert.equal(sheet.cuts.length,1);assert.equal(sheet.hasPaper({x:150,y:180}),false);assert.equal(sheet.hasPaper({x:10,y:10}),true);
+});
+test('좌표·잘못된 조각 검증과 움직임 없는 입력 방어',()=>{
+ assert.deepEqual(paperPoint(-100,500),{x:0,y:360});assert.deepEqual(paperPoint(NaN,Infinity),{x:0,y:0});const sheet=createTearSheet();assert.equal(sheet.commit(null),null);assert.equal(sheet.commit([{x:NaN,y:2},{x:0,y:0},{x:2,y:2}]),null);assert.equal(tearShape({x:0,y:0},{x:0,y:0}).length,0);
 });
