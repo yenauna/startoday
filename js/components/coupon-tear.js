@@ -19,14 +19,15 @@ export function tearShape(from,to) {
  const dx=to.x-from.x,dy=to.y-from.y,length=Math.hypot(dx,dy);
  if(length<8)return [];
  const ux=dx/length,uy=dy/length,nx=-uy,ny=ux;
- const along=77,across=69;
- const extentX=Math.hypot(ux*along,nx*across)+4,extentY=Math.hypot(uy*along,ny*across)+4;
- const cx=Math.max(extentX,Math.min(PAPER_WIDTH-extentX,from.x+ux*14)),cy=Math.max(extentY,Math.min(PAPER_HEIGHT-extentY,from.y+uy*14));
- const points=[];
- for(let i=0;i<68;i++){
-  const a=i/68*Math.PI*2,rough=(.94+noise(from.x*.7+from.y*.23+i*3.1)*.1)*(1+.14*Math.sin(a*3+from.x*.03)+.07*Math.cos(a*5+from.y*.02));
-  const x=Math.cos(a)*along*rough,y=Math.sin(a)*across*rough;
-  points.push(paperPoint(cx+ux*x+nx*y,cy+uy*x+ny*y));
+ const outline=[[-76,-61],[-28,-72],[11,-51],[42,-75],[78,-48],[70,-4],[87,24],[48,67],[8,54],[-26,77],[-71,49],[-61,3]];
+ const rotated=outline.map(([x,y])=>({x:ux*x+nx*y,y:uy*x+ny*y})),xs=rotated.map(p=>p.x),ys=rotated.map(p=>p.y);
+ const cx=Math.max(-Math.min(...xs),Math.min(PAPER_WIDTH-Math.max(...xs),from.x+ux*8)),cy=Math.max(-Math.min(...ys),Math.min(PAPER_HEIGHT-Math.max(...ys),from.y+uy*8)),points=[];
+ for(let i=0;i<outline.length;i++){
+  const a=outline[i],b=outline[(i+1)%outline.length],count=Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/5),ex=b[0]-a[0],ey=b[1]-a[1],edge=Math.hypot(ex,ey);
+  for(let j=0;j<count;j++){
+   const t=j/count,fiber=j?(noise(from.x*.7+from.y*.23+i*31+j*3.1)-.5)*6:0,x=a[0]+ex*t-ey/edge*fiber,y=a[1]+ey*t+ex/edge*fiber;
+   points.push(paperPoint(cx+ux*x+nx*y,cy+uy*x+ny*y));
+  }
  }
  if(!inside(from,points)){let nearest=0;for(let i=1;i<points.length;i++)if(Math.hypot(points[i].x-from.x,points[i].y-from.y)<Math.hypot(points[nearest].x-from.x,points[nearest].y-from.y))nearest=i;points[nearest]=paperPoint(from.x,from.y);}
  return points;

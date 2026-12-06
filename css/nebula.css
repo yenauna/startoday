@@ -1467,7 +1467,7 @@ body > .tools-board .tools-window-grip { color: #8FA3BD; }
 .coupon-tear-surface:focus-visible{outline:2px solid #3d6085;outline-offset:4px}
 .coupon-tear-cursor{position:absolute;left:var(--cursor-x,50%);top:var(--cursor-y,50%);width:18px;height:18px;transform:translate(-50%,-50%);border:2px solid #315271;border-radius:50%;background:#fff6;opacity:0;pointer-events:none}
 .coupon-tear-surface:focus-visible .coupon-tear-cursor{opacity:1}
-.coupon-paper-flap{z-index:5;opacity:0;transform:translate(var(--flap-x,0px),var(--flap-y,0px)) rotateX(var(--flap-rx,0deg)) rotateY(var(--flap-ry,0deg));filter:drop-shadow(0 8px 6px #68533d35)}
+.coupon-paper-flap{inset:auto;z-index:5;opacity:0;filter:drop-shadow(1px 6px 4px #68533d40)}
 .coupon-paper-flap.is-lifted{opacity:1}
 .coupon-ribbon-wrap{position:absolute;inset:0;z-index:6;pointer-events:none}
 .coupon-cross-ribbon{position:absolute;inset:0;pointer-events:none;filter:drop-shadow(0 3px 2px #1e345334)}
