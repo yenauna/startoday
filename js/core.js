@@ -2749,11 +2749,12 @@ export function timetableVisiblePeriods(database,date,expanded=false){
 
 export function randomCouponConfig(settings = {}) {
   const raw = settings.randomCoupon;
-  return {enabled: raw?.enabled === true, title: typeof raw?.title === 'string' && raw.title.trim() ? raw.title.trim() : '랜덤 쿠폰', price: Number.isSafeInteger(raw?.price) && raw.price >= 0 && raw.price <= 1000000000 ? raw.price : 10};
+  return {enabled: raw?.enabled === true, title: typeof raw?.title === 'string' && raw.title.trim() ? raw.title.trim() : '랜덤 쿠폰', price: Number.isSafeInteger(raw?.price) && raw.price >= 0 && raw.price <= 1000000000 ? raw.price : 10, openingMode: raw?.openingMode === 'capsule' ? 'capsule' : 'box'};
 }
 export function validateRandomCouponConfig(raw) {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw) || typeof raw.enabled !== 'boolean' || typeof raw.title !== 'string' || !raw.title.trim() || raw.title.length > 80 || !Number.isSafeInteger(raw.price) || raw.price < 0 || raw.price > 1000000000) throw Error('랜덤 쿠폰의 제목과 정수 가격을 확인하세요.');
-  return {...raw, title: raw.title.trim()};
+  if(raw.openingMode !== undefined && !['box','capsule'].includes(raw.openingMode)) throw Error('랜덤 쿠폰의 개봉 연출을 확인하세요.');
+  return {...raw, title: raw.title.trim(), openingMode: raw.openingMode || 'box'};
 }
 export function randomCouponCandidates(items = []) {
   const rows = items.filter(item => !item.deletedAt && !item.isGroupBuy && item.randomCouponEligible === true && Number.isSafeInteger(item.price) && item.price >= 0 && item.price <= 1000000000 && (item.stock === null || Number.isSafeInteger(item.stock) && item.stock > 0)).map(item => ({item, weight: 1 / Math.max(1, item.price)}));

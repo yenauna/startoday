@@ -1526,3 +1526,29 @@ body > .tools-board .tools-window-grip { color: #8FA3BD; }
 /* 랜덤 쿠폰으로 받은 선물은 환불할 수 없다는 표시 */
 .village-refund-locked,.economy-refund-locked{display:inline-flex;align-items:center;gap:4px;align-self:center;padding:4px 8px;border-radius:var(--radius-pill);background:#f3e2d7a6;color:#8a6242;font-size:var(--type-label);font-weight:700;white-space:nowrap}
 .economy-refund-locked{align-self:flex-end;padding:3px 7px}
+
+/* 구매 결과의 캡슐 연출. 기존 선물 상자 표면은 그대로 둔다. */
+#random-coupon-settings .random-coupon-mode{grid-column:1/-1;min-width:0;border:0;padding:0;margin:0}
+.random-coupon-mode legend{font-size:var(--type-label);color:var(--st-text-muted);margin-bottom:var(--space-1)}
+.random-coupon-mode .choice-chips{display:flex;flex-wrap:wrap;gap:var(--space-1)}
+.random-coupon-mode .choice-chip{flex:0 0 auto}
+.capsule-reveal{text-align:center;min-width:0}
+.capsule-hint{font-size:var(--type-body);line-height:1.7;margin:0 0 var(--space-1);color:var(--st-text);word-break:keep-all}
+.capsule-stage{position:relative;width:100%;height:min(460px,56dvh);min-height:280px;max-width:680px;margin:auto;overflow:hidden;contain:layout paint}
+.capsule-webgl{display:block;width:100%;height:100%}
+#modal .capsule-stage :is(.capsule-dial,.capsule-open){position:absolute;z-index:1;left:50%;top:50%;translate:-50% -50%;width:var(--capsule-hit-size,var(--control-icon-size));height:var(--capsule-hit-size,var(--control-icon-size));min-width:var(--control-icon-size);min-height:var(--control-icon-size);padding:0;margin:0;border:0;border-radius:50%;background:transparent;box-shadow:none;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
+#modal .capsule-stage .capsule-open{cursor:pointer}
+#modal .capsule-stage button:focus-visible{outline:2px solid #244765;outline-offset:var(--space-1);background:#ffffff18}
+#modal .capsule-stage button:active{cursor:grabbing}
+.capsule-help{font-size:var(--type-label);line-height:1.6;color:var(--st-text-muted);margin:var(--space-1) 0 0;word-break:keep-all}
+.capsule-live{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden;white-space:nowrap}
+.capsule-reveal[data-renderer=loading] .capsule-stage{visibility:hidden}
+.capsule-reveal.is-webgl .capsule-prize{width:100%;max-width:none;aspect-ratio:auto;margin:var(--space-1) 0 0;border:0;background:none;box-shadow:none;overflow:visible;container-type:normal}
+.capsule-reveal.is-webgl .capsule-prize::after{content:none}
+.capsule-reveal.is-webgl :is(.coupon-ticket-heading,.coupon-ticket-corners,.coupon-ticket-seal,.coupon-ticket-symbol,.coupon-ticket-note){display:none}
+.capsule-reveal.is-webgl :is(.coupon-ticket-content,.coupon-ticket-main){display:block;height:auto;padding:0}
+.capsule-reveal.is-webgl .coupon-ticket-name{max-height:none;overflow:visible;color:var(--st-text);font-size:var(--type-metric-sm)}
+.capsule-reveal.is-webgl .coupon-ticket-category{margin-top:var(--space-1);color:var(--st-text-muted)}
+@media(forced-colors:active){#modal .capsule-stage button{border:2px solid ButtonText}}
+
+#modal .capsule-stage button[hidden]{display:none!important}

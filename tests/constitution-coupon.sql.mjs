@@ -12,7 +12,7 @@ try{
  const as=async(role,id='')=>{await pg.exec(`set role ${role}`);await pg.query("select set_config('request.jwt.claim.sub',$1,false)",[id]);};
  await as('authenticated',owner);const snapshot=async()=>(await pg.query('select public.startoday_snapshot() as data')).rows[0].data;let snap=await snapshot();const cid=snap.class_id,d=C.initialDB();
 
- Object.assign(d.settings[0],{schoolName:'가상법전학교',schoolCode:'COUPON001',grade:5,classGroup:'1',defaultStudentPassword:'바람123',classConstitution:'제1편 우리 반 헌법\n모두에게 같은 권리가 있다.',randomCoupon:{enabled:true,title:'반짝 선물',price:7},teacherName:'TEACHER_PRIVATE'});
+ Object.assign(d.settings[0],{schoolName:'가상법전학교',schoolCode:'COUPON001',grade:5,classGroup:'1',defaultStudentPassword:'바람123',classConstitution:'제1편 우리 반 헌법\n모두에게 같은 권리가 있다.',randomCoupon:{enabled:true,title:'반짝 선물',price:7,openingMode:'capsule'},teacherName:'TEACHER_PRIVATE'});
  d.students=[{id:'s',no:1,name:'가온'},{id:'s2',no:2,name:'나래'}];d.records=[];
  const first=C.uid(),second=C.uid(),sold=C.uid(),unselected=C.uid(),group=C.uid();
  d.shop_items=[{id:first,name:'작은 선물',category:'쿠폰',price:10,stock:1,randomCouponEligible:true},{id:second,name:'큰 선물',category:'혜택',price:30,stock:null,randomCouponEligible:true},{id:sold,name:'품절',price:0,stock:0,randomCouponEligible:true},{id:unselected,name:'미선택',price:0,stock:null,randomCouponEligible:false},{id:group,name:'공동구매',price:100,stock:null,isGroupBuy:true,groupGoal:100,groupCollected:0,isFunded:false,isUsed:false,randomCouponEligible:true}];
@@ -25,7 +25,7 @@ try{
  await pg.query("select public.startoday_student_change_password('COUPON001','5','1',1,'바람123','별빛123','가온')");
  const student=async id=>(await pg.query("select public.startoday_shop_random('COUPON001','5','1',1,'별빛123',$1) as data",[id])).rows[0].data;
  const login=async()=>(await pg.query("select public.startoday_student_login('COUPON001','5','1',1,'별빛123','가온') as data")).rows[0].data;
- let payload=await login();assert.equal(payload.classConstitution,d.settings[0].classConstitution);assert(!JSON.stringify(payload).includes('TEACHER_PRIVATE'));assert.equal(payload.economy.randomCoupon.price,7);
+ let payload=await login();assert.equal(payload.classConstitution,d.settings[0].classConstitution);assert(!JSON.stringify(payload).includes('TEACHER_PRIVATE'));assert.equal(payload.economy.randomCoupon.price,7);assert.equal(payload.economy.randomCoupon.openingMode,'capsule');
  await assert.rejects(pg.query("select public.startoday_shop_random('COUPON001','5','1',1,'잘못123',$1)",[C.uid()]),/AUTH_REQUIRED/);
  await as('authenticated',other);await snapshot();await assert.rejects(pg.query("select public.startoday_economy_action($1,'s','random',$2)",[cid,C.uid()]),/FORBIDDEN/);
  await as('authenticated',owner);
@@ -47,6 +47,7 @@ try{
  await as('authenticated',owner);await setConfig({randomCoupon:{enabled:true,title:'큰 가격',price:1000}});await as('anon');await assert.rejects(student(C.uid()),/INSUFFICIENT_BALANCE/);
  await as('authenticated',owner);snap=await snapshot();await commit([{table:'shop_items',id:first,data:{...snap.data.shop_items.find(i=>i.id===first),stock:1,price:0,randomCouponEligible:true}}]);await setConfig({randomCoupon:{enabled:true,title:'무료',price:0}});
  await as('anon');result=await student(C.uid());assert.equal(result.snapshot.economy.balance,79);assert.equal(result.snapshot.economy.transactions.at(-1).amount,0);
+ await as('authenticated',owner);await setConfig({randomCoupon:{enabled:true,title:'선물 상자',price:0,openingMode:'box'}});assert.equal((await snapshot()).data.settings[0].randomCoupon.openingMode,'box');await as('anon');assert.equal((await login()).economy.randomCoupon.openingMode,'box');
  await as('authenticated',owner);await setConfig({classConstitution:'제1편 바뀐 약속\n학생에게 즉시 공개'});await as('anon');assert.equal((await login()).classConstitution,'제1편 바뀐 약속\n학생에게 즉시 공개');
  console.log('PASS 헌법 공개 본문 동기화·설정 검증·교사 격리, 랜덤 쿠폰 역수 확률·서버 가격·원장/재고 원자성·재시도·랜덤 쿠폰 환불 거절·품절 경합·무료/잔액/권한');
 }finally{await pg.close();}
