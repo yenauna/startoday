@@ -1539,3 +1539,59 @@ body > .tools-board .tools-window-grip { color: #8FA3BD; }
 @media(forced-colors:active){#modal .capsule-stage button{border:2px solid ButtonText}}
 
 #modal .capsule-stage button[hidden]{display:none!important}
+
+/* ---- 인터랙션 3종 업그레이드: 달력 스프링 · 완료 파티클 · 구매 슬라이드 ---- */
+/* 1) 날짜 선택 달력 — 선택 알약이 날짜 칸 사이를 스프링으로 미끄러지고, 월 전환은 방향대로 흐른다. */
+.date-pop-slide{position:relative}
+.date-pop-grid{position:relative}
+.date-pop-grid.is-exiting{position:absolute;inset:0;pointer-events:none}
+.date-pop-overlay{pointer-events:none}
+.date-pill{position:absolute;left:0;top:0;z-index:0;border:1px solid #B5CBE3;border-radius:10px;background:linear-gradient(150deg,#DCE7F5,#C7D8EC);box-shadow:inset 0 1px 0 rgba(255,255,255,.85),0 6px 14px rgba(58,93,133,.14);pointer-events:none;will-change:transform}
+.date-pill[hidden]{display:none}
+.date-pill.is-moving{box-shadow:inset 0 1px 0 rgba(255,255,255,.85),0 10px 20px rgba(58,93,133,.2)}
+.date-picker .date-day.is-selected{position:relative;z-index:1;background:none;border-color:transparent;box-shadow:none;color:#193452;font-weight:700}
+.date-pop-title{will-change:transform,opacity}
+.date-popover{transform:scale(var(--pop-scale,1));will-change:transform,opacity}
+@media(max-width:640px){.date-popover.date-sheet{transform:translateX(-50%) scale(var(--pop-scale,1))}}
+.date-popover.is-closing{pointer-events:none}
+.date-day.is-preview{background:rgba(211,222,237,.56);border-radius:8px}
+.date-day.is-preview-edge{background:linear-gradient(150deg,#DCE7F5,#C7D8EC);border-color:#B5CBE3;color:#193452;font-weight:700}
+
+/* 2) 학생 완료 별빛 파티클 — 화면 위를 덮는 캔버스 한 장. 누르는 것을 가로막지 않는다. */
+.burst-canvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:180}
+
+/* 3) 밀어서 구매 — 깊이 48px 유리 트랙, 40px 둥근 손잡이, 85%에서 확정. */
+.slide-action,#modal button.slide-action:not(.icon-button):not(.economy-icon-button):not(.record-action){
+  --slide-thumb:40px;
+  min-height:48px;
+  height:48px;
+  padding:4px;
+  border:1px solid rgba(151,181,214,.6);
+  border-radius:14px;
+  background:rgba(255,255,255,.4);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.8),0 8px 20px rgba(44,78,120,.1);
+  -webkit-backdrop-filter:blur(14px) saturate(140%);
+  backdrop-filter:blur(14px) saturate(140%);
+  overflow:hidden;
+}
+.slide-action .slide-action-track,#modal .slide-action .slide-action-track{position:relative;display:block;min-height:40px;height:40px;border-radius:10px;overflow:hidden;background:rgba(255,255,255,.24);box-shadow:inset 0 1px 2px rgba(44,78,120,.08)}
+.slide-action .slide-action-track::before{content:none}
+.slide-action .slide-action-fill,#modal .slide-action .slide-action-fill{position:absolute;left:0;top:0;bottom:0;width:var(--slide-fill,40px);border-radius:10px;background:linear-gradient(100deg,rgba(147,197,253,.62),rgba(186,230,253,.46));pointer-events:none}
+.slide-action .slide-action-hint,.slide-action.is-dragging .slide-action-hint{opacity:calc(1 - var(--slide-hint-fade,0));transform:translateX(calc(var(--slide-hint-fade,0) * 8px));color:#2C4E72;transition:color .2s ease}
+.slide-action .slide-action-thumb{position:absolute;left:0;top:0;width:var(--slide-thumb);height:var(--slide-thumb);border-radius:50%;background:#fff;color:#2F5D8C;box-shadow:0 2px 6px rgba(38,61,96,.22),inset 0 1px 0 rgba(255,255,255,.9);transform:translateX(var(--slide-x,0px));transition:background-color .2s ease,color .2s ease,box-shadow .2s ease}
+.slide-action .slide-action-thumb .ui-icon{width:18px;height:18px}
+.slide-action .slide-action-check{display:none;place-items:center}
+.slide-action.is-ready .slide-action-thumb{background:#E7F6EF;color:#2C6B56;box-shadow:0 3px 10px rgba(44,107,86,.24),inset 0 1px 0 rgba(255,255,255,.9)}
+.slide-action.is-ready .slide-action-thumb>svg{display:none}
+.slide-action.is-ready .slide-action-check{display:grid}
+.slide-action.is-done .slide-action-thumb{background:linear-gradient(150deg,#C9EDDC,#A7D8F7);color:#1D4E3C}
+.slide-action.is-done .slide-action-fill{background:linear-gradient(100deg,rgba(167,216,247,.6),rgba(201,237,220,.66))}
+.slide-action.is-dragging .slide-action-thumb{box-shadow:0 4px 14px rgba(38,61,96,.28),inset 0 1px 0 rgba(255,255,255,.9)}
+@media(max-width:640px){
+  .slide-action,#modal button.slide-action:not(.icon-button):not(.economy-icon-button):not(.record-action){height:48px;min-height:48px}
+  .slide-action .slide-action-hint{padding:0 52px;font-size:13px}
+}
+@media(prefers-reduced-motion:reduce){
+  .slide-action .slide-action-thumb{transition:none}
+  .date-pill{box-shadow:inset 0 1px 0 rgba(255,255,255,.85)}
+}

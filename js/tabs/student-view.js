@@ -18,6 +18,7 @@ import { btn, esc, input, toast, run } from '../shared/ui.js';
 import { koreanPasswordField, bindKoreanPasswordFields } from '../components/korean-password.js';
 import { schoolPickerFields, bindSchoolPicker, recentStudentSchool, rememberStudentLogin, forgetStudentLogin, savedStudentLogin } from '../components/school-picker.js';
 import { studentPasswordInfo, studentIdentityMatches, validateStudentPassword, studentPasswordStrength } from '../shared/student-auth.js';
+import { burstFromEvent } from '../shared/particle-burst.js';
 
 // Credentials stay in this module's memory only, cleared on logout; never in DOM/storage/channels.
 // Swap this source for a full-body or portrait character; contain preserves its proportions.
@@ -660,6 +661,8 @@ export async function toggleStudentRoutine(routineId) {
 document.addEventListener?.('click', event => {
   const routine = event.target.closest?.('[data-routine-id]');
   if (routine && !routine.disabled) {
+    // 완료로 바뀌는 긍정 동작에서만 누른 자리에 별빛이 터진다(되돌리기에는 터뜨리지 않는다).
+    if (routine.classList.contains('is-pending')) burstFromEvent(event);
     run(() => toggleStudentRoutine(routine.dataset.routineId));
   }
   if (state.viewMode === 'student' && studentCalendarExpanded && !event.target.closest?.('.student-calendar-card')) {
