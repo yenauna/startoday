@@ -4,6 +4,7 @@ import {btn, esc} from '../shared/ui.js';
 import {modal} from './modal.js';
 import {icon} from './icons.js';
 import {couponPrizeTicket} from './coupon-ticket.js';
+import {openCapsuleCoupon} from './capsule-coupon.js';
 export function randomCouponCard(data, act) {
   const config = C.randomCouponConfig({randomCoupon: data.randomCoupon}), candidates = C.randomCouponCandidates(data.items);
   if (!config.enabled || !candidates.length) return '';
@@ -12,9 +13,12 @@ export function randomCouponCard(data, act) {
     modal(config.title, `<p>${config.price}포인트로 선물 하나를 구매해요.</p><p class="muted">현재 잔액 ${esc(data.balance)}포인트 · 구매한 선물은 내 보관함에 바로 들어가요.</p>`, async () => {
       const won = await act('random', requestId, config.title, config.price);
       if (!won) throw Error('구매 결과를 확인하지 못했습니다. 다시 시도하세요.');
-      openRandomCouponParcel(won);
+      openRandomCouponReveal(won,config.openingMode);
     }, '구매', '', {slide: {label: `${config.price}포인트로 구매하기`}});
   }, 'village-buy', data.balance < config.price ? 'disabled' : '')}</article>`;
+}
+export function openRandomCouponReveal(transaction,openingMode='box') {
+ return openingMode==='capsule'?openCapsuleCoupon(transaction):openRandomCouponParcel(transaction);
 }
 export function openRandomCouponParcel(transaction) {
  const ticket=couponPrizeTicket(transaction);

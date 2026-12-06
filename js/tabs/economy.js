@@ -466,7 +466,7 @@ function randomCouponDraft(data){
 }
 async function saveRandomCouponSettings(){
  const form=document.querySelector('#random-coupon-settings');if(!form||!form.reportValidity())return;
- const draft=randomCouponDraft(db());if(draft.busy)return;const f=new FormData(form),randomCoupon=C.validateRandomCouponConfig({enabled:f.has('enabled'),title:String(f.get('title')),price:Number(f.get('price'))});
+ const draft=randomCouponDraft(db());if(draft.busy)return;const f=new FormData(form),randomCoupon=C.validateRandomCouponConfig({enabled:f.has('enabled'),title:String(f.get('title')),price:Number(f.get('price')),openingMode:String(f.get('openingMode')||'box')});
  draft.dirty=true;draft.busy=true;draft.error='';render();
  try{await commit([up('settings',{...db().settings[0],randomCoupon})],'랜덤 쿠폰 설정을 저장했습니다.');draft.dirty=false;}
  catch(error){draft.error=economyMessage(error);}
@@ -474,12 +474,13 @@ async function saveRandomCouponSettings(){
 }
 document.addEventListener('input',event=>{
  if(!event.target.closest?.('#random-coupon-settings'))return;const draft=randomCouponDraft(db()),field=event.target;
- if(field.name==='enabled')draft.enabled=field.checked;else if(['title','price'].includes(field.name))draft[field.name]=field.value;draft.dirty=true;
+ if(field.name==='enabled')draft.enabled=field.checked;else if(['title','price','openingMode'].includes(field.name))draft[field.name]=field.value;draft.dirty=true;
 });
 document.addEventListener('submit',event=>{if(event.target.id==='random-coupon-settings'){event.preventDefault();saveRandomCouponSettings().catch(error=>toast(economyMessage(error)));}});
 function randomCouponTeacherSettings(data) {
  const config = randomCouponDraft(data), candidates = C.randomCouponCandidates(data.shop_items);
- return `<section class="random-coupon-settings" aria-label="랜덤 쿠폰 설정"><div class="toolbar"><h3>${icon('gift')} 랜덤 쿠폰</h3>${btn('설정 저장',saveRandomCouponSettings,'',config.busy?'disabled':'')}</div><form id="random-coupon-settings" data-pwa-managed aria-label="랜덤 쿠폰 설정"><label class="choice-chip"><input type="checkbox" name="enabled" ${config.enabled?'checked':''} ${config.busy?'disabled':''}><span>랜덤 쿠폰 활성화</span></label>${input('제목','title',config.title,'text',`required maxlength="80" ${config.busy?'disabled':''}`)}${input('구매 가격 (포인트)','price',config.price,'number',`required min="0" max="1000000000" step="1" ${config.busy?'disabled':''}`)}</form>${config.error?`<p class="field-error" role="alert">${esc(config.error)}</p>`:''}<p class="muted">아래 물품에서 후보를 고르세요. 가격이 낮을수록 당첨 확률이 높아요. 0포인트 상품은 1포인트로 계산하며, 공동구매·품절 상품은 제외해요.</p>${candidates.length?`<div class="table-wrap"><table class="random-coupon-odds"><thead><tr><th>후보 상품</th><th>상품 가격</th><th>예상 당첨 확률</th></tr></thead><tbody>${candidates.map(({item,probability})=>`<tr><td>${esc(item.name)}</td><td>${item.price}포인트</td><td>${(probability*100).toLocaleString('ko-KR',{maximumSignificantDigits:4})}%</td></tr>`).join('')}</tbody></table></div>`:'<p class="muted">선택한 유효 후보가 없습니다. 일반 상품의 ‘랜덤 쿠폰 후보에 포함’을 켜 주세요.</p>'}</section>`;
+ const openingModes=`<fieldset class="random-coupon-mode"><legend>개봉 연출</legend><div class="choice-chips">${[['box','선물 상자'],['capsule','캡슐 뽑기']].map(([value,label])=>`<label class="choice-chip" for="coupon-mode-${value}"><input id="coupon-mode-${value}" type="radio" name="openingMode" value="${value}" ${config.openingMode===value?'checked':''} ${config.busy?'disabled':''}><span>${label}</span></label>`).join('')}</div></fieldset>`;
+ return `<section class="random-coupon-settings" aria-label="랜덤 쿠폰 설정"><div class="toolbar"><h3>${icon('gift')} 랜덤 쿠폰</h3>${btn('설정 저장',saveRandomCouponSettings,'',config.busy?'disabled':'')}</div><form id="random-coupon-settings" data-pwa-managed aria-label="랜덤 쿠폰 설정"><label class="choice-chip"><input type="checkbox" name="enabled" ${config.enabled?'checked':''} ${config.busy?'disabled':''}><span>랜덤 쿠폰 활성화</span></label>${input('제목','title',config.title,'text',`required maxlength="80" ${config.busy?'disabled':''}`)}${input('구매 가격 (포인트)','price',config.price,'number',`required min="0" max="1000000000" step="1" ${config.busy?'disabled':''}`)}${openingModes}</form>${config.error?`<p class="field-error" role="alert">${esc(config.error)}</p>`:''}<p class="muted">아래 물품에서 후보를 고르세요. 가격이 낮을수록 당첨 확률이 높아요. 0포인트 상품은 1포인트로 계산하며, 공동구매·품절 상품은 제외해요.</p>${candidates.length?`<div class="table-wrap"><table class="random-coupon-odds"><thead><tr><th>후보 상품</th><th>상품 가격</th><th>예상 당첨 확률</th></tr></thead><tbody>${candidates.map(({item,probability})=>`<tr><td>${esc(item.name)}</td><td>${item.price}포인트</td><td>${(probability*100).toLocaleString('ko-KR',{maximumSignificantDigits:4})}%</td></tr>`).join('')}</tbody></table></div>`:'<p class="muted">선택한 유효 후보가 없습니다. 일반 상품의 ‘랜덤 쿠폰 후보에 포함’을 켜 주세요.</p>'}</section>`;
 }
 document.addEventListener('change',async event=>{
  const field=event.target.closest?.('[data-random-candidate]');if(!field)return;
