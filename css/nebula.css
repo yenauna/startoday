@@ -1455,104 +1455,69 @@ body > .tools-board .tools-window-grip { color: #8FA3BD; }
 .random-candidate-toggle{max-width:100%;font-size:var(--type-label);margin-bottom:var(--space-1)}
 .random-coupon-card>.ui-icon{width:30px;height:30px;color:#947040;margin-bottom:var(--space-1)}
 .random-coupon-card p{font-size:var(--type-label);line-height:1.6}
-/* ---- 선물 포장지: 종이 띠 손으로 뜯어 벗기기 (peel / tear strips) ---- */
+/* 한 장의 포장지를 자유로운 경로로 찢는다. 재질은 소포 안에만 한정한다. */
 .coupon-reveal{text-align:center;min-width:0}
-.coupon-wrap-hint{font-size:var(--type-body);line-height:1.7;margin:0 0 var(--space-1);color:#5c4a32;word-break:keep-all}
-.coupon-presentation{position:relative;display:grid;place-items:center;min-height:344px;min-width:0;perspective:1050px;perspective-origin:50% 42%}
-.coupon-presentation>:is(.coupon-parcel,.coupon-prize){grid-area:1/1}
-/* 포장지: 진짜 종이처럼 보이도록 그레인·결·인쇄무늬를 겹치고, 종이 조각이 3D로 들린다. */
-.coupon-parcel{position:relative;z-index:2;width:min(322px,100%);aspect-ratio:322/272;margin:var(--space-2) auto var(--space-3);transform-style:preserve-3d;touch-action:manipulation}
-.coupon-parcel::before{content:'';position:absolute;inset:0;z-index:0;border-radius:5px;box-shadow:0 26px 30px -16px #5f4a2c66,0 2px 0 #ffffff59;pointer-events:none;transition:opacity .4s ease}
-.coupon-parcel::after{content:'';position:absolute;inset:0;z-index:6;border-radius:3px;pointer-events:none;box-shadow:inset 0 0 0 1px #ffffffa8,inset 0 0 0 2px #a97f4a1f;background:radial-gradient(96% 72% at 2% -20%,#ffffff52,transparent 58%),radial-gradient(96% 96% at 94% 112%,#6f4c220f,transparent 64%),linear-gradient(178deg,#ffffff12,#6f4c2212);transition:opacity .45s ease}
-#modal .coupon-strip{position:absolute;margin:0;padding:0;border:0;background:none;font:inherit;color:#6c5432;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;z-index:2;transform-origin:var(--hinge,50% 100%);transform:translate3d(calc(var(--dx,0)*var(--pull,0)*1px),calc(var(--dy,0)*var(--pull,0)*1px),0) rotate3d(var(--ax,1),var(--ay,0),0,calc(var(--peel,0)*var(--deg,72)*1deg));transition:transform .48s cubic-bezier(.22,1.32,.36,1),opacity .34s ease,filter .2s}
-.coupon-strip.is-dragging{transition:none;filter:drop-shadow(0 12px 12px #5d44235c)}
-#modal .coupon-strip.is-torn{z-index:7;opacity:0;transition:transform .48s cubic-bezier(.22,1.32,.36,1),opacity .34s ease,filter .2s;filter:drop-shadow(0 12px 14px #6b4f2a4d)}
-.coupon-strip[hidden]{display:none}
-.coupon-strip:active{cursor:grabbing}
-.coupon-strip:focus-visible{outline:none}
-.coupon-strip:focus-visible>.coupon-grip{border-style:solid;border-color:#a87f42;background:#fffdf6;box-shadow:0 0 0 3px #a87f4233,0 1px 2px #644a281f}
-.coupon-strip:disabled{opacity:1;cursor:default}
-.coupon-strip.is-lane-a,.coupon-strip.is-lane-c{--dy:-1;--deg:-74;--hinge:50% 100%;--shade-angle:0deg}
-.coupon-strip.is-lane-b,.coupon-strip.is-lane-d{--dy:1;--deg:74;--hinge:50% 0;--shade-angle:180deg}
-.coupon-strip.is-lane-a{left:0;width:21%;top:0;bottom:0}
-.coupon-strip.is-lane-b{left:21%;width:29%;top:0;bottom:0}
-.coupon-strip.is-lane-c{left:50%;width:29%;top:0;bottom:0}
-.coupon-strip.is-lane-d{left:79%;width:21%;top:0;bottom:0}
-#modal .coupon-strip.is-ribbon{left:0;right:0;top:calc(50% - 16px);height:32px;z-index:8;--ax:0;--ay:1;--dx:1;--dy:0;--deg:-76;--hinge:0 50%;--shade-angle:90deg}
-.coupon-strip-sheet{position:absolute;inset:0;border-radius:2px;background-color:#f4e4c6;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='104' height='104'%3E%3Cg fill='%23c1856b' fill-opacity='.26'%3E%3Cpath d='M22 14l1.7 4.3L28 20l-4.3 1.7L22 26l-1.7-4.3L16 20l4.3-1.7z'/%3E%3Cpath d='M74 30l1.4 3.6L79 35l-3.6 1.4L74 40l-1.4-3.6L69 35l3.6-1.4z'/%3E%3Cpath d='M46 66l1.9 4.6L52 72l-4.1 1.4L46 78l-1.9-4.6L40 72l4.1-1.4z'/%3E%3Ccircle cx='88' cy='84' r='1.6'/%3E%3Ccircle cx='34' cy='88' r='1.2'/%3E%3Ccircle cx='62' cy='16' r='1.4'/%3E%3C/g%3E%3C/svg%3E"),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='p'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.82' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23p)' opacity='.46'/%3E%3C/svg%3E"),repeating-linear-gradient(96deg,#ffffff26 0 1px,#ffffff00 1px 34px,#6f4c220d 34px 35px,#ffffff00 35px 57px),linear-gradient(180deg,#f8ecd6 0%,#f1ddbe 52%,#e6cfa7 100%);background-size:104px 104px,140px 140px,auto,auto;background-blend-mode:normal,multiply,normal,normal;box-shadow:inset 0 1px 0 #ffffffe6,inset 0 -20px 24px -20px #8a623238,inset 0 16px 22px -20px #ffffffa6}
-
-/* 들리기 시작한 종이 끝: 말린 종이의 두께와 하이라이트 */
-.coupon-strip-lip{position:absolute;left:0;right:0;height:calc(5px + var(--peel,0)*26px);border-radius:0 0 46% 46%/0 0 70% 70%;background:linear-gradient(180deg,#fffdf6,#f4e4c6 42%,#d5bd93);box-shadow:inset 0 -2px 0 #ffffffb3,0 7px 9px -5px #5a41234d;opacity:calc(.12 + var(--peel,0)*.95);pointer-events:none}
-.coupon-strip.is-lane-a>.coupon-strip-lip,.coupon-strip.is-lane-c>.coupon-strip-lip{top:0;border-radius:46% 46% 0 0/70% 70% 0 0;background:linear-gradient(0deg,#fffdf6,#f4e4c6 42%,#d5bd93);box-shadow:inset 0 2px 0 #ffffffb3,0 -7px 9px -5px #5a41234d}
-.coupon-strip.is-lane-b>.coupon-strip-lip,.coupon-strip.is-lane-d>.coupon-strip-lip{bottom:0}
-/* 들린 종이는 빛을 덜 받아 끝 쪽이 어두워진다. */
-.coupon-strip-sheet::after{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:calc(var(--peel,0)*1.1);background:linear-gradient(var(--shade-angle,180deg),#5f422400 26%,#5f42242e 74%,#3f2a0d42)}
-/* 이웃 조각이 뜯긴 자리는 종이가 찢긴 듯한 톱니 가장자리로 남는다. */
-.coupon-parcel[data-torn~="lane-b"] .coupon-strip.is-lane-a>.coupon-strip-sheet,.coupon-parcel[data-torn~="lane-c"] .coupon-strip.is-lane-b>.coupon-strip-sheet,.coupon-parcel[data-torn~="lane-d"] .coupon-strip.is-lane-c>.coupon-strip-sheet{clip-path:polygon(0 0,95% 0,90% 4%,97% 9%,92% 15%,96% 22%,88% 28%,94% 34%,93% 41%,98% 47%,89% 54%,96% 60%,91% 67%,97% 73%,90% 80%,95% 86%,92% 93%,96% 100%,0 100%)}
-.coupon-parcel[data-torn~="lane-a"] .coupon-strip.is-lane-b>.coupon-strip-sheet,.coupon-parcel[data-torn~="lane-b"] .coupon-strip.is-lane-c>.coupon-strip-sheet,.coupon-parcel[data-torn~="lane-c"] .coupon-strip.is-lane-d>.coupon-strip-sheet{clip-path:polygon(100% 0,5% 0,10% 4%,3% 9%,8% 15%,4% 22%,12% 28%,6% 34%,7% 41%,2% 47%,11% 54%,4% 60%,9% 67%,3% 73%,10% 80%,5% 86%,8% 93%,4% 100%,100% 100%)}
-.coupon-strip.is-ribbon>.coupon-strip-lip{left:auto;right:0;top:0;bottom:0;width:calc(5px + var(--peel,0)*22px);height:auto;border-radius:46% 0 0 46%/70% 0 0 70%;background:linear-gradient(270deg,#fff6f2,#e9bfb3 46%,#c9887b);box-shadow:inset 2px 0 0 #ffffff8a,7px 0 9px -5px #5a2f2466}
-/* 손잡이 탭: 점선으로 뜯는 자리를 알려 준다. */
-.coupon-grip{position:absolute;left:50%;display:flex;align-items:center;justify-content:center;gap:4px;width:calc(100% - 16px);max-width:66px;height:17px;transform:translateX(-50%);border-radius:6px;border:1px dashed #8c66349c;background:linear-gradient(180deg,#fffcF4eb,#f6e9cee0);box-shadow:0 1px 2px #644a281f,inset 0 1px 0 #fff;color:#8a6a3e;pointer-events:none;transition:opacity .3s}
-.coupon-grip b{font-size:9px;font-weight:700;letter-spacing:-.2px;line-height:1;opacity:.82;white-space:nowrap}
-.coupon-grip i{width:0;height:0;border-left:4px solid transparent;border-right:4px solid transparent;border-bottom:5px solid currentColor}
-.coupon-strip.is-lane-a>.coupon-grip,.coupon-strip.is-lane-c>.coupon-grip{top:5px}
-.coupon-strip.is-lane-b>.coupon-grip,.coupon-strip.is-lane-d>.coupon-grip{bottom:5px}
-.coupon-strip.is-lane-b>.coupon-grip i,.coupon-strip.is-lane-d>.coupon-grip i,.coupon-strip.is-ribbon>.coupon-grip i{border-left:0;border-right:0;border-top:5px solid currentColor;border-bottom:0}
-.coupon-strip.is-ribbon>.coupon-grip{left:auto;right:7px;top:50%;width:50px;height:21px;transform:translateY(-50%)}
-.coupon-strip.is-ribbon>.coupon-grip i{border-top:0;border-bottom:0;border-left:5px solid currentColor;border-right:0}
-.coupon-strip:disabled .coupon-grip{opacity:.4}
-/* 리본 띠와 매듭 */
-.coupon-strip.is-ribbon>.coupon-strip-sheet{background-color:#dda49a;background-image:linear-gradient(180deg,#ffffff59,#ffffff00 26%,#7a3a2c14 88%),repeating-linear-gradient(90deg,#ffffff1a 0 1.5px,#ffffff00 1.5px 7px),linear-gradient(180deg,#f1ccc1,#dda197 38%,#c8867a 72%,#d69c92);border-radius:2px;box-shadow:inset 0 3px 0 #ffffff6b,inset 0 -3px 0 #7a403412,0 3px 8px #5432283d}
-.coupon-ribbon-knot{position:absolute;left:50%;top:50%;width:68px;height:40px;transform:translate(-50%,-50%);pointer-events:none}
-.coupon-ribbon-knot i{position:absolute;top:5px;width:31px;height:28px;border:1px solid #a86c5f3d;border-radius:52% 48% 46% 54%/60% 56% 44% 40%;background:linear-gradient(158deg,#e6ad9f,#d3907f 58%,#bd7b6f);box-shadow:inset 0 -4px 7px #8d4f4238,inset 0 2px 4px #ffffff4a,0 3px 6px #5a32243d}
-.coupon-ribbon-knot i:first-child{left:0;transform:rotate(-14deg)}
-.coupon-ribbon-knot i:last-child{right:0;transform:rotate(14deg)}
-.coupon-ribbon-knot b{position:absolute;left:50%;top:50%;width:17px;height:17px;transform:translate(-50%,-50%) rotate(10deg);border-radius:5px 6px 4px 6px;background:linear-gradient(150deg,#dda193,#c07f72);box-shadow:inset 0 0 0 1px #ffffff4d,0 2px 5px #502d231f}
-.coupon-ribbon-knot::before,.coupon-ribbon-knot::after{content:'';position:absolute;top:calc(50% - 4px);width:15px;height:26px;border-radius:3px 3px 7px 7px;background:linear-gradient(180deg,#eec3b8,#cd8b7e 78%,#bb7368);box-shadow:0 2px 4px #5a32242e;clip-path:polygon(0 0,100% 0,100% 76%,50% 100%,0 76%)}
-.coupon-ribbon-knot::before{left:calc(50% - 19px);transform:rotate(14deg)}
-.coupon-ribbon-knot::after{right:calc(50% - 19px);transform:rotate(-14deg)}
-.coupon-paper-scraps{position:absolute;inset:0;pointer-events:none}
-.coupon-paper-scraps i{position:absolute;left:50%;top:50%;width:14px;height:11px;border-radius:3px;background:#eedcb9;border:1px solid #c9ad82;opacity:0}
-.coupon-paper-scraps i:nth-child(1){--scrap-x:-96px;--scrap-y:-74px;--scrap-r:-38deg}
-.coupon-paper-scraps i:nth-child(2){--scrap-x:82px;--scrap-y:-66px;--scrap-r:44deg}
-.coupon-paper-scraps i:nth-child(3){--scrap-x:-72px;--scrap-y:64px;--scrap-r:72deg}
-.coupon-paper-scraps i:nth-child(4){--scrap-x:104px;--scrap-y:58px;--scrap-r:-64deg}
-.coupon-paper-scraps i:nth-child(5){--scrap-x:12px;--scrap-y:-96px;--scrap-r:22deg}
-.coupon-paper-scraps i:nth-child(6){--scrap-x:-24px;--scrap-y:92px;--scrap-r:-26deg}
-.coupon-peel-meter{display:flex;gap:5px;width:min(322px,100%);height:6px;margin:0 auto var(--space-2);transition:opacity .35s ease}
-.coupon-peel-meter i{flex:1;border-radius:var(--radius-pill);background:#9a7c4a2e;transition:background .3s ease}
-.coupon-peel-meter i.is-torn{background:linear-gradient(90deg,#f2cf7a,#c9a24f)}
+.coupon-wrap-hint{font-size:var(--type-body);line-height:1.7;margin:0 0 var(--space-2);color:#4a5669;word-break:keep-all}
+.coupon-presentation{position:relative;display:grid;place-items:center;min-width:0;perspective:1100px;padding:var(--space-2) 0;overflow:hidden}
+.coupon-parcel{position:relative;width:min(292px,53vh,100%);aspect-ratio:5/6;margin:var(--space-1) auto var(--space-2);perspective:1000px;isolation:isolate;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+.coupon-paper-surface,.coupon-paper-flap,.coupon-remnant{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.coupon-paper-surface{z-index:2;filter:drop-shadow(0 9px 9px #56452e24);border-radius:var(--radius-action)}
+.coupon-tear-surface{position:absolute;inset:0;z-index:4;touch-action:none;cursor:grab;border-radius:var(--radius-action)}
+.coupon-tear-surface:active{cursor:grabbing}
+.coupon-tear-surface:focus-visible{outline:2px solid #3d6085;outline-offset:4px}
+.coupon-tear-cursor{position:absolute;left:var(--cursor-x,50%);top:var(--cursor-y,50%);width:18px;height:18px;transform:translate(-50%,-50%);border:2px solid #315271;border-radius:50%;background:#fff6;opacity:0;pointer-events:none}
+.coupon-tear-surface:focus-visible .coupon-tear-cursor{opacity:1}
+.coupon-paper-flap{z-index:5;opacity:0;transform:translate(var(--flap-x,0px),var(--flap-y,0px)) rotateX(var(--flap-rx,0deg)) rotateY(var(--flap-ry,0deg));filter:drop-shadow(0 8px 6px #68533d35)}
+.coupon-paper-flap.is-lifted{opacity:1}
+.coupon-remnant{z-index:3;display:none;transform-origin:center center}
+.coupon-ribbon-wrap{position:absolute;inset:0;z-index:6;pointer-events:none;transform:translateY(var(--ribbon-pull,0px))}
+.coupon-cross-ribbon{position:absolute;inset:0;pointer-events:none;filter:drop-shadow(0 3px 2px #1e345334)}
+.coupon-cross-ribbon::before,.coupon-cross-ribbon::after{content:'';position:absolute;background:linear-gradient(90deg,#23405b,#7190ad 24%,#426484 52%,#3a5774 84%,#243e5b);box-shadow:inset 1px 0 0 #d7e0ec8c,inset -1px 0 0 #162b4359}
+.coupon-cross-ribbon::before{top:0;bottom:0;left:calc(50% - 8px);width:16px}
+.coupon-cross-ribbon::after{left:0;right:0;top:calc(50% - 8px);height:16px;background:linear-gradient(#23405b,#7190ad 24%,#426484 52%,#3a5774 84%,#243e5b)}
+#modal .coupon-ribbon-knot{position:absolute;left:calc(50% - 42px);top:calc(50% - 31px);width:84px;height:62px;padding:0;min-height:var(--button-height);margin:0;border:0;background:transparent;box-shadow:none;pointer-events:auto;cursor:grab;touch-action:none;color:#264564;border-radius:var(--radius-action)}
+.coupon-ribbon-bow{position:absolute;left:calc(50% - 42px);top:calc(50% - 31px);width:84px;height:62px;pointer-events:none}
+.coupon-ribbon-bow>svg{width:100%;height:100%;display:block;filter:drop-shadow(0 4px 3px #20355338)}
+#modal .coupon-ribbon-knot:focus-visible{outline:2px solid #244765;outline-offset:4px}
+.coupon-parcel-tag{position:absolute;right:var(--space-2);top:var(--space-3);padding:var(--space-1);background:#fffaf0;color:#68583b;font-size:var(--type-label);border-radius:var(--radius-action);border:1px solid #c9bb9e;transform:rotate(7deg);box-shadow:0 3px 5px #725e3f22}
+.coupon-parcel-tag::before{content:'';position:absolute;left:var(--space-1);top:-20px;height:22px;width:1px;background:#8c7a5b;transform:rotate(-30deg);transform-origin:bottom}
+.coupon-reveal[data-unwrapping=paper] .coupon-ribbon-wrap{visibility:hidden;pointer-events:none}
+.coupon-reveal[data-unwrapping=ribbon] .coupon-tear-surface{pointer-events:none}
+.coupon-keyboard-help{font-size:var(--type-label);color:var(--st-text-muted);line-height:1.6;margin:var(--space-1) 0 0}
 .coupon-live{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
-/* 포장지 아래에 깔린 당첨 카드 */
-.coupon-prize{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;justify-content:center;width:min(276px,92%);min-height:234px;min-width:0;padding:var(--space-3) var(--space-2);color:#54432d;border:1px solid #c9b17a;border-radius:var(--radius-card);background:radial-gradient(ellipse at 18% 0,#fffbe0,transparent 62%),linear-gradient(160deg,#fffdf8 0%,#fdf5e2 58%,#fbf0d8 100%);box-shadow:inset 0 0 0 5px #fffdf8,inset 0 0 0 6px #d9c48f,0 7px 20px #77663f26}
-.coupon-ticket-symbol>.ui-icon{width:34px;height:34px;color:#957031}
-.coupon-ticket-caption{display:block;font-size:var(--type-label);color:#78603c;margin:var(--space-1) 0}
+.coupon-prize{position:absolute;inset:var(--space-1);z-index:0;display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:0;padding:var(--space-3) var(--space-2);color:#54432d;border:1px solid #c9b17a;border-radius:var(--radius-card);background:radial-gradient(ellipse at 18% 0,#fffbe0,transparent 62%),linear-gradient(160deg,#fffdf8 0%,#fdf5e2 58%,#fbf0d8 100%);box-shadow:inset 0 0 0 5px #fffdf8,inset 0 0 0 6px #d9c48f,0 7px 20px #77663f26}
+.coupon-ticket-symbol>.ui-icon{width:38px;height:38px;color:#957031;margin-bottom:var(--space-2)}
 .coupon-prize h3{font-size:var(--type-metric-sm);line-height:1.5;word-break:keep-all;overflow-wrap:anywhere;margin:var(--space-2) 0}
-.coupon-prize h3:focus{outline:none}
-.coupon-prize h3:focus-visible{outline:2px solid #b58a45;outline-offset:5px;border-radius:6px}
+.coupon-prize h3:focus-visible{outline:2px solid #785d28;outline-offset:4px;border-radius:var(--radius-action)}
 .coupon-prize p{font-size:var(--type-label);line-height:1.6;margin:0}
-.coupon-prize[hidden]{display:none}
-.coupon-ticket-sparkles{position:absolute;inset:0;pointer-events:none;display:flex;align-items:center;justify-content:space-between;padding:var(--space-1);color:#a37a26;font-size:var(--type-title)}
+.coupon-ticket-sparkles{position:absolute;inset:0;pointer-events:none;display:flex;align-items:center;justify-content:space-between;padding:var(--space-1);color:#a37a26;font-size:var(--type-title);opacity:0}
 .coupon-reveal-actions{justify-content:center}
-.coupon-reveal.is-revealed .coupon-parcel{pointer-events:none}
-.coupon-reveal.is-revealed .coupon-parcel::before,.coupon-reveal.is-revealed .coupon-parcel::after{opacity:0}
-.coupon-reveal.is-revealed .coupon-peel-meter{opacity:0}
-@keyframes coupon-ticket-arrive{from{transform:scale(.92);opacity:.5}to{transform:none;opacity:1}}
-@keyframes coupon-ticket-glint{0%{opacity:0;transform:scale(.7) rotate(-12deg)}45%{opacity:1}100%{opacity:.65;transform:scale(1) rotate(0)}}
-@keyframes coupon-scrap-fly{0%{opacity:0;transform:translate(-50%,-50%) rotate(0)}18%{opacity:.95}100%{opacity:0;transform:translate(calc(-50% + var(--scrap-x)),calc(-50% + var(--scrap-y))) rotate(var(--scrap-r)) scale(.8)}}
+.coupon-reveal.is-revealed .coupon-ribbon-wrap,.coupon-reveal.is-revealed .coupon-paper-surface,.coupon-reveal.is-revealed .coupon-tear-surface,.coupon-reveal.is-revealed .coupon-paper-flap{display:none}
+.coupon-reveal.is-revealed .coupon-ticket-sparkles{opacity:1}
+.coupon-reveal.is-canvas-unavailable .coupon-tear-surface{background:#f7edda}
+.coupon-reveal.is-canvas-unavailable.is-revealed .coupon-tear-surface{display:none}
+@keyframes coupon-ribbon-release{0%{visibility:visible;opacity:1;transform:translateY(var(--ribbon-pull,0px)) rotate(0)}55%{opacity:.8;transform:translateY(40%) rotate(-12deg)}100%{visibility:hidden;opacity:0;transform:translateY(110%) rotate(-18deg)}}
+@keyframes coupon-flap-release{from{opacity:.9}to{opacity:0;transform:translate(calc(var(--flap-x,0px) * 2),calc(var(--flap-y,0px) + 35px)) rotateX(65deg) rotateY(32deg) scale(.8)}}
+@keyframes coupon-remnant-left{to{transform:translate(-105%,12%) rotate(-23deg) scale(.88);opacity:0}}
+@keyframes coupon-remnant-right{to{transform:translate(105%,18%) rotate(27deg) scale(.88);opacity:0}}
+@keyframes coupon-ticket-arrive{from{transform:scale(.96);opacity:.7}to{transform:none;opacity:1}}
+@keyframes coupon-ticket-glint{0%{opacity:.1;transform:scale(.8) rotate(-8deg)}60%{opacity:1}100%{opacity:.7;transform:none}}
 @media(prefers-reduced-motion:no-preference){
- .coupon-reveal.is-revealed .coupon-prize{animation:coupon-ticket-arrive .6s cubic-bezier(.16,1,.3,1)}
- .coupon-reveal.is-revealed .coupon-paper-scraps i{animation:coupon-scrap-fly .75s ease-out forwards}
- .coupon-ticket-sparkles{animation:coupon-ticket-glint .8s ease-out both}
+ .coupon-reveal[data-unwrapping=paper] .coupon-ribbon-wrap{animation:coupon-ribbon-release .5s ease-in forwards}
+ .coupon-paper-flap.is-releasing{animation:coupon-flap-release .3s ease-out forwards}
+ .coupon-reveal.is-revealed .coupon-remnant{display:block;animation:coupon-remnant-left .65s cubic-bezier(.2,.7,.2,1) forwards}
+ .coupon-reveal.is-revealed .coupon-remnant.is-right{animation-name:coupon-remnant-right}
+ .coupon-reveal.is-revealed .coupon-prize{animation:coupon-ticket-arrive .5s ease-out}
+ .coupon-reveal.is-revealed .coupon-ticket-sparkles{animation:coupon-ticket-glint .75s ease-out both}
 }
-@media(prefers-reduced-motion:reduce){.coupon-strip,.coupon-parcel::before,.coupon-parcel::after,.coupon-peel-meter{transition:none}}
+@media(prefers-reduced-motion:reduce){.coupon-paper-flap{display:none}}
 @media(max-width:640px){
  #random-coupon-settings{grid-template-columns:minmax(0,1fr)}
  .constitution-book-page{padding:var(--space-2);max-height:70vh;min-height:400px}
  .constitution-teacher>.toolbar{align-items:flex-start}
  .random-candidate-toggle{font-size:var(--type-label)}
- .coupon-presentation{min-height:318px}
- .coupon-parcel{width:min(300px,100%)}
+
+
 }
 
 .constitution-book-page:focus-visible{outline:2px solid currentColor;outline-offset:-2px;border-radius:var(--radius-action)}
