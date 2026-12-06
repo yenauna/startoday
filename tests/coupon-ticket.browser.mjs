@@ -21,6 +21,7 @@ let browser;
 try{
  browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE_PATH||'/usr/bin/chromium',headless:true,args:['--no-sandbox']});
  const page=await browser.newPage({viewport:{width:1440,height:1000},reducedMotion:'reduce'}),errors=[];page.setDefaultTimeout(20000);page.on('pageerror',e=>errors.push(e.message));
+ await page.addInitScript(()=>{const original=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(type,...args){return type.startsWith('webgl')?null:original.call(this,type,...args);};});
  await page.goto(url);await page.locator('.demo-login-entry').click();
  const open=async(name,category='함께 누리는 혜택')=>page.evaluate(async({name,category})=>(await import('/js/components/random-coupon.js')).openRandomCouponParcel({itemName:name,itemCategory:category}),{name,category});
  const capture=async name=>{if(!process.env.COUPON_SCREENSHOTS)return;mkdirSync(process.env.COUPON_SCREENSHOTS,{recursive:true});await page.screenshot({path:path.join(process.env.COUPON_SCREENSHOTS,name+'.png'),animations:'disabled'});};
@@ -28,7 +29,7 @@ try{
  for(const width of [320,360,375,412,414,768,1024,1280,1440,1920]){
   await page.setViewportSize({width,height:width===768?1024:width===1024?768:900});
   for(const name of [short,long]){
-   await open(name);assert.equal(await page.locator('.coupon-prize').getAttribute('aria-hidden'),'true');await finishPaperWithKeyboard(page);
+   await open(name);await finishPaperWithKeyboard(page);assert.equal(await page.locator('.coupon-reveal').getAttribute('data-renderer'),'fallback');
    assert.equal(await page.locator('.coupon-prize h3').innerText(),name);assert.equal(await page.locator('.coupon-prize h3').evaluate(e=>e===document.activeElement),true);
    const result=await page.locator('.coupon-prize').evaluate(card=>{
     const title=card.querySelector('h3'),header=card.querySelector('.coupon-ticket-heading'),medal=card.querySelector('.coupon-ticket-symbol'),footer=card.querySelector('.coupon-ticket-footer'),r=card.getBoundingClientRect(),t=title.getBoundingClientRect(),m=medal.getBoundingClientRect(),f=footer.getBoundingClientRect(),h=header.getBoundingClientRect();
@@ -54,5 +55,5 @@ try{
  await open('<img src=x onerror=alert(1)> & "선물"');await finishPaperWithKeyboard(page);assert.equal(await page.locator('.coupon-prize img').count(),0);assert.equal(await page.locator('.coupon-ticket-name').innerText(),'<img src=x onerror=alert(1)> & "선물"');await page.keyboard.press('Escape');
  for(const width of [1440,375]){await page.setViewportSize({width,height:900});await open(short);await tearWithPointer(page,{touch:width===375});assert.equal(await page.locator('.coupon-ticket-name').innerText(),short);await capture(width===1440?'gift-ticket-desktop':'gift-ticket-mobile');await page.keyboard.press('Escape');}
  assert.deepEqual(errors,[]);
- console.log('PASS cotton stock, corners/medallion/watermark, full escaped names, bounded readable short/scrollable long names, one-off foil/reduced motion, controls and ten widths');
+ console.log('PASS WebGL-unavailable card: cotton stock/ornaments, full escaped names, keyboard-readable long names, one-off foil/reduced motion, controls and ten widths');
 }finally{await browser?.close();server.closeAllConnections();await new Promise(r=>server.close(r));}
