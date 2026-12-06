@@ -1483,11 +1483,11 @@ body > .tools-board .tools-window-grip { color: #8FA3BD; }
 .coupon-ticket-symbol{position:relative;display:grid;place-items:center;justify-self:center;width:48px;height:48px;box-sizing:border-box;border:1px solid #b79a665e;border-radius:50%;background:linear-gradient(140deg,#fffdf5b3,#e9ddc955);box-shadow:inset 0 1px 1px #fff,inset 0 -2px 3px #a18a5d24,0 1px 0 #fff8,0 2px 2px #7e653919}
 .coupon-ticket-symbol::before{content:'';position:absolute;inset:3px;border:1px solid #b29a6a3d;border-radius:50%;pointer-events:none}
 .coupon-ticket-symbol>.ui-icon{width:28px;height:28px;color:#9b7b43;filter:drop-shadow(0 1px 0 #fff);margin:0}
-.coupon-prize .coupon-ticket-name{min-width:0;min-height:0;max-height:100%;align-self:center;margin:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#b49d76 #efe5d4;color:#57432f;font-size:var(--type-title);font-weight:800;line-height:1.45;letter-spacing:-.015em;word-break:keep-all;overflow-wrap:anywhere;text-wrap:balance}
+.coupon-prize .coupon-ticket-name{min-width:0;min-height:0;max-height:100%;align-self:center;margin:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#b49d76 #efe5d4;color:#1a120b;font-size:var(--type-metric-sm);font-weight:800;line-height:1.45;letter-spacing:-.015em;word-break:keep-all;overflow-wrap:anywhere;text-wrap:balance}
 .coupon-prize .coupon-ticket-name:focus-visible{outline:2px solid #856638;outline-offset:-2px;border-radius:var(--radius-action)}
 .coupon-prize p{font-size:var(--type-label);line-height:1.4;margin:0}
 .coupon-ticket-footer{min-width:0;word-break:keep-all;overflow-wrap:anywhere}
-.coupon-prize .coupon-ticket-category{color:#765d38;font-weight:700}
+.coupon-prize .coupon-ticket-category{color:#1a120b;font-size:var(--type-body);font-weight:800}
 .coupon-prize .coupon-ticket-note{color:#76664f}
 .coupon-ticket-corners{position:absolute;inset:var(--space-1);z-index:2;pointer-events:none;color:#ab8a50;opacity:.7}
 .coupon-ticket-corner{position:absolute;width:16px;height:16px;display:block}
@@ -1508,8 +1508,8 @@ body > .tools-board .tools-window-grip { color: #8FA3BD; }
 .coupon-reveal.is-webgl .coupon-ticket-content{display:block;height:auto;padding:0}
 .coupon-reveal.is-webgl :is(.coupon-ticket-heading,.coupon-ticket-corners,.coupon-ticket-seal,.coupon-ticket-symbol,.coupon-ticket-note){display:none}
 .coupon-reveal.is-webgl .coupon-ticket-main{display:block}
-.coupon-reveal.is-webgl .coupon-ticket-name{max-height:none;overflow:visible;color:var(--st-text)}
-.coupon-reveal.is-webgl .coupon-ticket-category{margin-top:var(--space-1);color:var(--st-text-muted)}
+.coupon-reveal.is-webgl .coupon-ticket-name{max-height:none;overflow:visible;color:var(--st-text);font-size:var(--type-metric-sm)}
+.coupon-reveal.is-webgl .coupon-ticket-category{margin-top:var(--space-1);color:var(--st-text);font-size:var(--type-body);font-weight:800}
 @keyframes coupon-ticket-foil-sweep{0%{background-position:150% 0;opacity:0}20%,75%{opacity:.45}100%{background-position:-150% 0;opacity:0}}
 @media(prefers-reduced-motion:no-preference){.coupon-reveal.is-webgl-fallback .coupon-prize::after{animation:coupon-ticket-foil-sweep 1.15s 120ms ease-out 1 both}}
 @media(max-width:640px){
@@ -1548,7 +1548,7 @@ body > .tools-board .tools-window-grip { color: #8FA3BD; }
 .capsule-reveal.is-webgl :is(.coupon-ticket-heading,.coupon-ticket-corners,.coupon-ticket-seal,.coupon-ticket-symbol,.coupon-ticket-note){display:none}
 .capsule-reveal.is-webgl :is(.coupon-ticket-content,.coupon-ticket-main){display:block;height:auto;padding:0}
 .capsule-reveal.is-webgl .coupon-ticket-name{max-height:none;overflow:visible;color:var(--st-text);font-size:var(--type-metric-sm)}
-.capsule-reveal.is-webgl .coupon-ticket-category{margin-top:var(--space-1);color:var(--st-text-muted)}
+.capsule-reveal.is-webgl .coupon-ticket-category{margin-top:var(--space-1);color:var(--st-text);font-size:var(--type-body);font-weight:800}
 @media(forced-colors:active){#modal .capsule-stage button{border:2px solid ButtonText}}
 
 #modal .capsule-stage button[hidden]{display:none!important}

@@ -1,6 +1,6 @@
 import * as T from '../../vendor/coupon-three-0.180.0.js';
 import {CAPSULE_RADIUS as R,capsuleDropPose,capsuleShellPose} from './capsule-physics.js';
-import {CARD_WIDTH,CARD_HEIGHT} from './coupon-card.js';
+import {CARD_WIDTH,CARD_HEIGHT,createTicketTexture} from './coupon-card.js';
 
 export function createCapsuleModel(sources={},maxAnisotropy=8){
  const machine=new T.Group(),geometries=new Set(),materials=new Set(),textures=new Set();machine.name='pastel-capsule-machine';
@@ -53,9 +53,9 @@ export function createCapsuleModel(sources={},maxAnisotropy=8){
  const star=mesh(starGeometry(.45),starMat,machine,'rising-gold-star');star.visible=false;
  const dust=new T.InstancedMesh(starGeometry(.06),starMat,32);dust.name='gold-starlight-particles';dust.visible=false;machine.add(dust);
  const card=new T.Group();card.name='capsule-gift-card';card.visible=false;machine.add(card);
- const grain=tex(sources.grain,false),ticketMap=tex(sources.ticket),cotton=mat(T.MeshStandardMaterial,{color:'#fcf9f2',roughness:.9,bumpMap:grain,bumpScale:.004});
+ const grain=tex(sources.grain,false),ticketMap=createTicketTexture(sources.ticket,maxAnisotropy),cotton=mat(T.MeshStandardMaterial,{color:'#fcf9f2',roughness:.9,bumpMap:grain,bumpScale:.004});if(ticketMap)textures.add(ticketMap);
  box(CARD_WIDTH,CARD_HEIGHT,.065,0,0,0,cotton,card,'cotton-gift-stock');
- const print=mesh(new T.PlaneGeometry(2.64,3.22),mat(T.MeshStandardMaterial,{map:ticketMap,emissiveMap:ticketMap,emissive:'#ffffff',emissiveIntensity:.3,toneMapped:false,roughness:.96,bumpMap:grain,bumpScale:.0015}),card,'printed-gift-name');print.position.z=.034;print.receiveShadow=false;
+ const print=mesh(new T.PlaneGeometry(2.64,3.22),mat(T.MeshStandardMaterial,{map:ticketMap,emissiveMap:ticketMap,emissive:'#ffffff',emissiveIntensity:.3,toneMapped:false,roughness:.96}),card,'printed-gift-name');print.position.z=.034;print.receiveShadow=false;
  const frame=new T.Shape();frame.moveTo(-1.26,-1.55);frame.lineTo(1.26,-1.55);frame.lineTo(1.26,1.55);frame.lineTo(-1.26,1.55);frame.closePath();
  const inset=new T.Shape();inset.moveTo(-1.248,-1.538);inset.lineTo(-1.248,1.538);inset.lineTo(1.248,1.538);inset.lineTo(1.248,-1.538);inset.closePath();frame.holes.push(inset);
  const border=mesh(new T.ShapeGeometry(frame),gold,card,'gift-foil-border');border.position.z=.044;border.receiveShadow=false;

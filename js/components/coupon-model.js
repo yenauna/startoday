@@ -1,7 +1,7 @@
 import * as T from '../../vendor/coupon-three-0.180.0.js';
 import {paperGeometry,paperRegions,splitRemnants,deformPaper,ribbonGeometry} from './coupon-geometry.js';
 import {foldPaper} from './coupon-fold.js';
-import {CARD_WIDTH,CARD_HEIGHT} from './coupon-card.js';
+import {CARD_WIDTH,CARD_HEIGHT,createTicketTexture} from './coupon-card.js';
 
 const frontZ=.14;
 export function createCouponModel(sources={},{maxAnisotropy=8}={}) {
@@ -36,8 +36,8 @@ export function createCouponModel(sources={},{maxAnisotropy=8}={}) {
  const card=new T.Group();card.name='cotton-gift-card';card.position.z=-.49;gift.add(card);
  const cotton=material(T.MeshStandardMaterial,{color:'#fcf9f2',bumpMap:grain,bumpScale:.006,roughnessMap:roughness,roughness:.88});
  block(CARD_WIDTH,CARD_HEIGHT,.065,0,0,0,cotton,card,'thick-cotton-stock');
- const ticketMap=texture(sources.ticket,true,8);
- const face=mesh(new T.PlaneGeometry(2.64,3.22),material(T.MeshStandardMaterial,{map:ticketMap,emissiveMap:ticketMap,emissive:'#ffffff',emissiveIntensity:.3,toneMapped:false,bumpMap:grain,bumpScale:.0015,roughness:.96}),card,'printed-gift-name');face.position.z=.034;face.receiveShadow=false;
+ const ticketMap=createTicketTexture(sources.ticket,maxAnisotropy);if(ticketMap)textures.push(ticketMap);
+ const face=mesh(new T.PlaneGeometry(2.64,3.22),material(T.MeshStandardMaterial,{map:ticketMap,emissiveMap:ticketMap,emissive:'#ffffff',emissiveIntensity:.3,toneMapped:false,roughness:.96}),card,'printed-gift-name');face.position.z=.034;face.receiveShadow=false;
  const stroke=(points,radius=.006,mat=gold,parent=card,name='gold-foil')=>mesh(new T.TubeGeometry(new T.CatmullRomCurve3(points.map(p=>new T.Vector3(...p))),Math.max(12,points.length*6),radius,5,false),mat,parent,name);
  const border=new T.Shape();border.moveTo(-1.2,-1.56);border.lineTo(1.2,-1.56);border.quadraticCurveTo(1.29,-1.56,1.29,-1.47);border.lineTo(1.29,1.47);border.quadraticCurveTo(1.29,1.56,1.2,1.56);border.lineTo(-1.2,1.56);border.quadraticCurveTo(-1.29,1.56,-1.29,1.47);border.lineTo(-1.29,-1.47);border.quadraticCurveTo(-1.29,-1.56,-1.2,-1.56);
  stroke(border.getSpacedPoints(96).map(p=>[p.x,p.y,.043]),.004,gold,card,'foil-card-border');

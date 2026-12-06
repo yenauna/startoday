@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import * as C from '../js/core.js';
 import {createCapsuleWorld,stepCapsules,CAPSULE_RADIUS,SHOWCASE_CENTER_RADIUS,capsuleDropPose,capsuleShellPose} from '../js/components/capsule-physics.js';
 import {createCapsuleModel} from '../js/components/capsule-model.js';
-import {SRGBColorSpace} from '../vendor/coupon-three-0.180.0.js';
+import {SRGBColorSpace,LinearFilter} from '../vendor/coupon-three-0.180.0.js';
+import {TICKET_WIDTH,TICKET_HEIGHT} from '../js/components/coupon-card.js';
 
 const config={enabled:true,title:'오늘의 선물',price:7};
 function fixture(mode='box'){
@@ -42,5 +43,5 @@ test('실제 캡슐 인스턴스 행렬·회전·셸과 별 입자가 단계에 
  const m=createCapsuleModel(),w=createCapsuleWorld();try{m.updateCapsules(w);const before=Array.from(m.batches[0][0].instanceMatrix.array);for(let i=0;i<30;i++)stepCapsules(w,.02,1);m.updateCapsules(w);assert.notDeepEqual(Array.from(m.batches[0][0].instanceMatrix.array),before);m.drop(1);assert(m.capsule.visible);assert.equal(m.capsule.position.y,-2.1);m.open(.5);assert(m.star.visible);assert(m.dust.visible);assert(m.top.position.y>m.bottom.position.y);m.open(1);assert.equal(m.star.visible,false);assert.equal(m.dust.visible,false);}finally{m.dispose();}
 });
 test('카드 인쇄면은 선명한 공통 텍스처·조명 보정을 쓰고 자원을 해제한다',()=>{
- const m=createCapsuleModel({ticket:{width:1280,height:1600}});let disposed=0;const material=m.globe.material;material.addEventListener('dispose',()=>disposed++);const print=m.card.getObjectByName('printed-gift-name');assert.equal(print.material.map.colorSpace,SRGBColorSpace);assert.equal(print.material.map.anisotropy,8);assert.equal(print.material.toneMapped,false);assert.equal(print.receiveShadow,false);assert(print.material.emissiveIntensity>=.3);m.dispose();assert.equal(disposed,1);assert.equal(m.machine.children.length,0);
+ const source={width:TICKET_WIDTH,height:TICKET_HEIGHT},m=createCapsuleModel({ticket:source,grain:source},16);let disposed=0;const material=m.globe.material;material.addEventListener('dispose',()=>disposed++);const print=m.card.getObjectByName('printed-gift-name');assert.equal(print.material.map.colorSpace,SRGBColorSpace);assert.equal(print.material.map.anisotropy,16);assert.equal(print.material.map.minFilter,LinearFilter);assert.equal(print.material.map.magFilter,LinearFilter);assert.equal(print.material.map.generateMipmaps,false);assert.equal(print.material.bumpMap,null);assert(m.card.getObjectByName('cotton-gift-stock').material.bumpMap);assert.equal(print.material.toneMapped,false);assert.equal(print.receiveShadow,false);assert(print.material.emissiveIntensity>=.3);m.dispose();assert.equal(disposed,1);assert.equal(m.machine.children.length,0);
 });
