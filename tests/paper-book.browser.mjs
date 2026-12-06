@@ -19,7 +19,7 @@ await new Promise(r=>server.listen(0,'127.0.0.1',r));
 const url=`http://127.0.0.1:${server.address().port}`;
 let browser;
 try{
- browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE_PATH||'/usr/bin/chromium',headless:true,args:['--no-sandbox']});
+ browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE_PATH||'/usr/bin/chromium',headless:true,args:['--no-sandbox','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
  const page=await browser.newPage({viewport:{width:1440,height:1000},reducedMotion:'reduce'}),errors=[];page.setDefaultTimeout(20000);page.on('pageerror',e=>errors.push(e.message));
  await page.goto(url);await page.locator('.demo-login-entry').click();
  await page.evaluate(async()=>{const C=await import('/js/core.js'),{store}=await import('/js/shared/state.js');window.paperStudent=store.db.students[0].id;delete store.db.settings[0].classConstitution;await(await import('/js/tabs/student-view.js')).previewStudent(window.paperStudent);});
@@ -35,7 +35,7 @@ try{
  await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:x-120,y:y+4}]});await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await page.waitForFunction(()=>document.querySelector('.constitution-book-nav [role=status]').textContent.startsWith('2 /'));
  await page.getByRole('button',{name:'표지로 닫기',exact:true}).click();assert.equal(await page.locator('.constitution-cover').evaluate(e=>e===document.activeElement),true);await page.emulateMedia({reducedMotion:'no-preference'});await page.getByRole('button',{name:'펼쳐 보기',exact:true}).click();assert.equal(await page.locator('.constitution-spread').evaluate(e=>getComputedStyle(e).animationName),'constitution-cover-open');
  await page.evaluate(async()=>{(await import('/js/components/random-coupon.js')).openRandomCouponParcel({itemName:'나만의 작은 선물',itemCategory:'혜택'});});await page.locator('.coupon-parcel').waitFor();
- await tearWithPointer(page);assert.equal(await page.locator('.coupon-prize h3').evaluate(e=>e===document.activeElement),true);assert.equal(await page.locator('.coupon-prize').evaluate(e=>getComputedStyle(e).animationName),'coupon-ticket-arrive');
+ await tearWithPointer(page);assert.equal(await page.locator('.coupon-prize h3').evaluate(e=>e===document.activeElement),true);await page.waitForFunction(()=>Number(document.querySelector('.coupon-webgl')?.dataset.cardDepth)>.89);
  await page.keyboard.press('Escape');await page.emulateMedia({reducedMotion:'reduce'});await page.evaluate(async()=>{(await import('/js/components/random-coupon.js')).openRandomCouponParcel({itemName:'정적인 선물',itemCategory:'물품'});});await finishPaperWithKeyboard(page);assert.equal(await page.locator('.coupon-prize').evaluate(e=>getComputedStyle(e).animationName),'none');
  for(const width of [320,360,375,412,414,768,1024,1280,1440,1920]){await page.setViewportSize({width,height:1000});assert.equal(await page.locator('#modal').evaluate(e=>e.scrollWidth>e.clientWidth+1),false);assert.deepEqual(await page.evaluate(auditControls),[]);}
  assert.deepEqual(errors,[]);console.log('PASS paper cover/open/close, semantic pages, desktop spread, keyboard/touch turns, parcel partial pull/tear, keyboard reveal/focus/reduced motion and ten widths');
