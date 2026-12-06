@@ -25,6 +25,8 @@ try{
  await page.getByRole('button',{name:'가상 명단으로 먼저 살펴보기',exact:true}).click();
  await page.locator('.constellation-date-controls .date-control').waitFor();
  const today=await page.evaluate(async()=>(await import('/js/core.js')).today());
+ // 팝오버는 닫힘 애니메이션(0.1초) 뒤 사라지므로 없어질 때까지 기다린다.
+ const closed=()=>page.waitForSelector('.date-popover',{state:'detached'});
 
  // 1) 날짜 칸은 이모지 대신 SVG 달력 아이콘을 쓰고, 누르면 네이티브 대신 앱의 유리 달력이 뜬다.
  const control=page.locator('.constellation-date-controls .date-control').first(),pop=page.locator('.date-popover');
@@ -42,6 +44,7 @@ try{
  const [sun,sat,weekday]=await Promise.all([pop.locator('.date-pop-weekdays .is-sun'),pop.locator('.date-pop-weekdays .is-sat'),pop.locator('.date-pop-weekdays span').nth(1)].map(l=>l.evaluate(e=>getComputedStyle(e).color)));
  assert.notEqual(sun,sat);assert.notEqual(sun,weekday);assert.notEqual(sat,weekday);
  await control.click();
+ await closed();
  assert.equal(await pop.count(),0,'같은 날짜 칸을 다시 누르면 달력이 닫힌다');
 
  // 2) 월 이동·연월 빠른 이동·날짜 선택이 input 값과 기존 change 핸들러로 이어진다.
@@ -56,12 +59,14 @@ try{
  await pop.locator('[data-pick-date="2027-03-11"]').click();
  assert.equal(await page.locator('#dash-date').inputValue(),'2027-03-11');
  assert.equal(await page.locator('.constellation-date-controls .date-display').innerText(),await page.evaluate(async()=>(await import('/js/core.js')).formatDate('2027-03-11')));
+ await closed();
  assert.equal(await pop.count(),0);
 
  // 3) Esc는 달력만 닫고 앱 화면은 그대로 둔다.
  await control.click();
  await pop.waitFor();
  await page.keyboard.press('Escape');
+ await closed();
  assert.equal(await pop.count(),0);
  assert.equal(await page.locator('#dash-date').evaluate(el=>document.activeElement===el),true);
 
@@ -74,6 +79,7 @@ try{
  assert.equal(aboveModal,true,'열린 모달 위에서도 달력이 눌린다');
  await pop.locator('[data-pick-date="2026-11-05"]').click();
  assert.equal(await page.locator('#student-from').inputValue(),'2026-11-05');
+ await closed();
  await page.keyboard.press('Escape');
  await page.waitForFunction(()=>!document.querySelector('#modal').open);
 
@@ -96,6 +102,7 @@ try{
  await page.locator('[data-range-day="2026-11-20"]').click();
  assert.equal(await page.locator('#record-filter [name=from]').inputValue(),'2026-11-12');
  assert.equal(await page.locator('#record-filter [name=to]').inputValue(),'2026-11-20');
+ await closed();
  assert.equal(await page.locator('.date-range-popover').count(),0);
 
  // 7) 좁은 화면에서는 아래에서 올라오는 유리 팝업으로 화면 안에 머문다.

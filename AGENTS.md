@@ -28,6 +28,7 @@ HTML·CSS·클라이언트 JS(모달·`<dialog>`·`popover`·표·폼·검증·�
 - `TYPE`: `--type-metric`(26px, 모바일 22px) · `--type-metric-sm`(20px) · `--type-title`(17px) · `--type-label`(12px) · `--type-body`(15px). 핵심 숫자(별 개수·잔액·완료 수)는 `font-variant-numeric:tabular-nums`와 800 굵기로 키우고, 라벨·설명은 `--type-label`·`--st-text-muted`로 한 단계 작고 연하게 둔다.
 - 아이콘: 버튼·탭·도구의 그림은 OS 이모지가 아니라 `js/components/icons.js`의 1.5px stroke 라인 SVG(`icon('이름')`)다. 로고 별(`LOGO_STAR_PATH`)과 학생 화면의 감성 문구·축하 연출만 이모지를 남긴다.
 - 마이크로 인터랙션: 복사는 `js/shared/liquid-copy.js`(`liquidCopy`), 되돌릴 수 없는 초기화 확정은 `js/shared/hold-confirm.js`(`holdConfirm`), 포인트를 쓰는 확정은 `js/shared/slide-action.js`(`slideAction`), 수량·감도 컨트롤은 `js/shared/elastic-control.js`를 쓴다. 모두 키보드(Space/Enter)와 `prefers-reduced-motion`을 지원하고, 모달에서는 `modal(..., {slide:{...}})`·`modal(..., {hold:{...}})`로 붙인다.
+- 움직임은 CSS 이징을 새로 적지 말고 `js/shared/spring.js`(`spring`, `SPRING.pill` 460/38/0.7 · `SPRING.popover` 520/38/0.7 · `SPRING.snap`)로 질량·강성·감쇠를 적분한다. 달력 선택 알약·월 전환·팝오버는 `js/components/date-picker.js`의 `placePill`·`slideMonthGrid`·`playPopoverEnter/Exit`를 그대로 쓰고, 학생 '완료' 축하 파티클은 `js/shared/particle-burst.js`(`particleBurst`, `burstFromEvent`)를 쓴다. 모두 `prefers-reduced-motion: reduce`에서 즉시 상태로 끝난다.
 
 ## UI/CSS 수정 규칙
 

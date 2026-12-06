@@ -5,7 +5,7 @@ import vm from 'node:vm';
 
 const read = path => readFileSync(new URL(path, import.meta.url), 'utf8');
 
-function moduleContext(source, {reduced = false} = {}) {
+function moduleContext(source, {reduced = false, modules = []} = {}) {
   const frames = new Map(), docEvents = new Map();
   let serial = 0, now = 0;
   const context = {
@@ -13,6 +13,8 @@ function moduleContext(source, {reduced = false} = {}) {
     performance: {now: () => now},
     requestAnimationFrame(fn) { frames.set(++serial, fn); return serial; },
     cancelAnimationFrame(id) { frames.delete(id); },
+    setTimeout(fn) { fn(); return 0; },
+    clearTimeout() {},
     matchMedia: () => ({matches: reduced}),
     window: {addEventListener() {}, matchMedia: () => ({matches: reduced})},
     document: {
@@ -23,7 +25,10 @@ function moduleContext(source, {reduced = false} = {}) {
     }
   };
   vm.createContext(context);
-  vm.runInContext(source.replaceAll('export function', 'function').replaceAll('export const', 'const'), context);
+  // 모듈은 vm에서 import를 지원하지 않으므로 import 줄을 지우고 먼저 싣는다(의존 모듈은 modules로).
+  const load = text => vm.runInContext(text.replace(/^import[^;]*;\s*$/gm, '').replaceAll('export function', 'function').replaceAll('export const', 'const'), context);
+  modules.forEach(path => load(read(path)));
+  load(source);
   const advance = n => {
     for (let i = 0; i < n; i++) {
       now += 1000 / 60;
@@ -106,7 +111,7 @@ test('복사 버튼은 물방울 채우기와 복사됨 라벨을 함께 만든�
 });
 
 test('밀어서 확정은 손잡이를 끝까지 밀어야 하고, 짧은 끌기는 실행하지 않는다', async () => {
-  const {context, advance, fire} = moduleContext(read('../js/shared/slide-action.js'));
+  const {context, advance, fire} = moduleContext(read('../js/shared/slide-action.js'), {modules: ['../js/shared/spring.js']});
   let confirmed = 0;
   const html = context.slideAction('밀어서 구매', () => { confirmed++; }, {done: '구매 중…'});
   assert(html.includes('data-slide-action="slide-action-1"'));
