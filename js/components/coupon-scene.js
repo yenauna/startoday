@@ -2,6 +2,7 @@ import * as T from '../../vendor/coupon-three-0.180.0.js';
 import {createCouponModel} from './coupon-model.js';
 import {createCouponTextures} from './coupon-paper.js';
 import {anchorPaperInWorld} from './coupon-geometry.js';
+import {revealedCardPose,CARD_WIDTH,CARD_HEIGHT} from './coupon-card.js';
 
 export function createCouponScene(host,transaction,{reduced=false,onContextLost=()=>{},onProject=()=>{}}={}) {
  const canvas=document.createElement('canvas');canvas.className='coupon-webgl';canvas.setAttribute('aria-hidden','true');
@@ -14,7 +15,7 @@ export function createCouponScene(host,transaction,{reduced=false,onContextLost=
   renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5));renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;
   canvas.dataset.shadowType=String(renderer.shadowMap.type);
   renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=.85;renderer.setClearColor(0x000000,0);
-  const textures=createCouponTextures(transaction);if(!textures)throw Error('paper-texture-unavailable');model=createCouponModel(textures);
+  const textures=createCouponTextures(transaction);if(!textures)throw Error('paper-texture-unavailable');model=createCouponModel(textures,{maxAnisotropy:renderer.capabilities.getMaxAnisotropy()});
   const pmrem=new T.PMREMGenerator(renderer),room=new T.RoomEnvironment();environment=pmrem.fromScene(room,.04);room.dispose();pmrem.dispose();
  }catch{model?.dispose();environment?.dispose();renderer?.dispose();renderer?.forceContextLoss();return null;}
  const scene=new T.Scene();scene.environment=environment.texture;scene.environmentIntensity=.45;scene.add(model.gift);model.gift.position.y=-.23;
@@ -29,17 +30,18 @@ export function createCouponScene(host,transaction,{reduced=false,onContextLost=
  const point=new T.Vector3(),normal=new T.Vector3(),world=new T.Vector3(),direction=new T.Vector3();
  const currentRect=()=>host.getBoundingClientRect();
  function project(x,y,z=.14){const rect=currentRect(),p=model.gift.localToWorld(new T.Vector3((x-150)/100,(180-y)/100,z));p.project(camera);return {x:(p.x+1)*rect.width/2,y:(1-p.y)*rect.height/2};}
+ function projectCard(x,y){const rect=currentRect(),p=model.card.localToWorld(new T.Vector3((x/300-.5)*CARD_WIDTH,(.5-y/360)*CARD_HEIGHT,.04));p.project(camera);return {x:(p.x+1)*rect.width/2,y:(1-p.y)*rect.height/2};}
  function resize(){if(disposed)return;const rect=currentRect();if(!rect.width||!rect.height)return;renderer.setSize(rect.width,rect.height,false);camera.aspect=rect.width/rect.height;const distance=Math.max(8.8,8.3/camera.aspect);direction.set(.48,.32,1).normalize().multiplyScalar(distance);camera.position.copy(direction);camera.lookAt(0,-.08,0);camera.updateProjectionMatrix();request();}
  function request(){if(!frame&&!disposed&&visible&&!document.hidden)frame=requestAnimationFrame(paint);}
  function paint(time){
   frame=0;if(disposed||!visible||document.hidden)return;const dt=Math.min(40,time-(lastTime||time));lastTime=time;let active=false;
   if(reduced){tiltX=tiltY=targetX=targetY=0;}else{const blend=1-Math.exp(-dt/70);tiltX+=(targetX-tiltX)*blend;tiltY+=(targetY-tiltY)*blend;if(Math.abs(targetX-tiltX)+Math.abs(targetY-tiltY)>.0003)active=true;}
-  model.gift.rotation.set(tiltY,tiltX,0);if(raised)model.card.rotation.set(tiltY*.5,tiltX*.75,0);
+  model.gift.rotation.set(tiltY,tiltX,0);model.gift.updateMatrixWorld(true);
   if(ribbon){ribbon.start??=time;const p=reduced?1:Math.min(1,(time-ribbon.start)/620);model.ribbonProgress(p);if(p>=1){const done=ribbon.done;ribbon=null;done?.();}else active=true;}
-  if(arrival){const p=reduced?1:Math.min(1,(time-arrival.start)/700),ease=1-Math.pow(1-p,3);model.card.position.set(0,ease*.12,-.49+ease*1.4);if(p>=1)arrival=null;else active=true;}
+  if(raised){const target=revealedCardPose(camera,model.gift,tiltX,tiltY);if(arrival){arrival.start??=time;const p=reduced?1:Math.min(1,(time-arrival.start)/700),ease=1-Math.pow(1-p,3);model.card.position.lerpVectors(arrival.position,target.position,ease);model.card.quaternion.slerpQuaternions(arrival.quaternion,target.quaternion,ease);if(p>=1)arrival=null;else active=true;}else{model.card.position.copy(target.position);model.card.quaternion.copy(target.quaternion);}}
   moving=moving.filter(part=>{const p=reduced?1:Math.min(1,(time-part.start)/440),ease=1-Math.pow(1-p,3);part.node.position.lerpVectors(part.from,part.to,ease);part.node.position.y+=Math.sin(p*Math.PI)*.35;part.node.quaternion.slerpQuaternions(part.q0,part.q1,ease);return p<1;});if(moving.length)active=true;
-  model.gift.updateMatrixWorld(true);try{renderer.render(scene,camera);}catch{onContextLost();return;}canvas.dataset.frames=String(++frames);canvas.dataset.triangles=String(renderer.info.render.triangles);canvas.dataset.drawCalls=String(renderer.info.render.calls);canvas.dataset.moving=String(active);canvas.dataset.scraps=String(model.scraps.length);canvas.dataset.peelDepth=model.peelDepth.toFixed(4);canvas.dataset.cardDepth=model.card.position.z.toFixed(4);canvas.dataset.tilt=[tiltX,tiltY].map(n=>n.toFixed(4)).join(',');
-  const knot=project(150,180,.48);onProject({knot,project});if(active)request();
+  model.gift.updateMatrixWorld(true);try{renderer.render(scene,camera);}catch{onContextLost();return;}canvas.dataset.frames=String(++frames);canvas.dataset.triangles=String(renderer.info.render.triangles);canvas.dataset.drawCalls=String(renderer.info.render.calls);canvas.dataset.moving=String(active);canvas.dataset.scraps=String(model.scraps.length);canvas.dataset.peelDepth=model.peelDepth.toFixed(4);canvas.dataset.peelArea=model.peelArea.toFixed(4);canvas.dataset.cardDepth=model.card.position.z.toFixed(4);canvas.dataset.tilt=[tiltX,tiltY].map(n=>n.toFixed(4)).join(',');
+  const knot=project(150,180,.48);onProject({knot,project,projectCard});if(active)request();
  }
  function pick(clientX,clientY,{outside=false}={}){
   const r=currentRect();ray.setFromCamera(new T.Vector2((clientX-r.left)/r.width*2-1,-(clientY-r.top)/r.height*2+1),camera);
@@ -66,7 +68,7 @@ export function createCouponScene(host,transaction,{reduced=false,onContextLost=
   untie(done){ribbon={start:null,done};request();},
   update(cuts,preview=null,pose=null){model.updatePaper(cuts,preview,pose,reduced);request();},
   detach(cuts,polygon,pose,index){scatter(model.detach(cuts,polygon,pose),index);},
-  reveal(cuts){model.remaining(cuts).forEach((node,i)=>scatter(node,model.scraps.length+i));raised=true;arrival={start:performance.now()};request();},
+  reveal(cuts){model.remaining(cuts).forEach((node,i)=>scatter(node,model.scraps.length+i));raised=true;arrival={start:null,position:model.card.position.clone(),quaternion:model.card.quaternion.clone()};request();},
   setReduced(value){reduced=value;if(value){targetX=targetY=0;}request();},
   dispose(){if(disposed)return;disposed=true;cancelAnimationFrame(frame);ribbon=null;arrival=null;moving=[];ro.disconnect();io.disconnect();document.removeEventListener('visibilitychange',visibility);canvas.removeEventListener('webglcontextlost',lost);model.dispose();environment.dispose();floor.geometry.dispose();floor.material.dispose();key.shadow.dispose();scene.clear();renderer.dispose();renderer.forceContextLoss();canvas.remove();}
  };

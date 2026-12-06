@@ -4,9 +4,19 @@ import {createTearSheet,createPeelGesture,tearShape,paperPoint,REVEAL_AREA,TEAR_
 test('클릭·정지·짧은 젖힘은 찢어진 면적을 늘리지 않는다',()=>{
  const sheet=createTearSheet(),g=createPeelGesture({x:150,y:180});g.move({x:150,y:180});assert.equal(g.polygon,null);g.move({x:190,y:180});assert(g.polygon);assert.equal(g.canTear,false);assert.equal(sheet.coverage,0);assert.equal(sheet.cuts.length,0);
 });
-test('조각은 얇은 경로가 아닌 큰 다각형이며 이동 거리가 길어져도 같은 크기다',()=>{
+test('기본 조각은 얇은 경로가 아닌 큰 다각형이며 방향별 윤곽이 안정적이다',()=>{
  const from={x:150,y:180},short=tearShape(from,{x:180,y:180}),long=tearShape(from,{x:450,y:180});assert.deepEqual(short,long);
  for(const to of [{x:280,y:60},{x:40,y:300},{x:10,y:10},{x:280,y:340}]){const poly=tearShape(from,to),xs=poly.map(p=>p.x),ys=poly.map(p=>p.y);assert(Math.max(...xs)-Math.min(...xs)>130);assert(Math.max(...ys)-Math.min(...ys)>130);assert(poly.length>50);}
+});
+test('150px를 넘어도 진행률과 찢김 영역이 계속 커지고 놓기 전 면적은 커밋하지 않는다',()=>{
+ for(const origin of [{x:150,y:180},{x:0,y:0},{x:300,y:360},{x:45,y:50}])for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1],[.6,.8]]){
+  const g=createPeelGesture(origin),sheet=createTearSheet();let previous=0;
+  for(const distance of [80,180,300,450]){const result=g.move({x:origin.x+dx*distance,y:origin.y+dy*distance}),sample=createTearSheet();sample.commit(result.polygon);assert(sample.coverage>previous);previous=sample.coverage;assert.equal(sheet.coverage,0);assert.equal(sheet.cuts.length,0);assert.equal(result.progress,distance/110);assert(result.polygon.every(p=>p.x>=0&&p.x<=300&&p.y>=0&&p.y<=360));}
+  assert(g.progress>4);sheet.commit(g.polygon);assert(sheet.coverage>.58);
+ }
+});
+test('길게 젖힌 영역은 뒤로 움직여도 여러 경로 조각으로 누적되거나 축소되지 않는다',()=>{
+ const g=createPeelGesture({x:150,y:180});g.move({x:450,y:180});const large=g.polygon;g.move({x:180,y:180});assert.equal(g.polygon,large);assert.equal(g.canTear,false);
 });
 test('한 드래그는 구부러진 경로를 따라 여러 조각을 지우지 않고 최초 한 조각을 잡는다',()=>{
  const g=createPeelGesture({x:100,y:100}),first=g.move({x:125,y:105}),axis=first.axis;const piece=g.polygon;for(const p of [{x:180,y:100},{x:120,y:200},{x:100,y:90}])assert.equal(g.move(p).axis,axis,'접힘 방향은 종이에 고정');assert.equal(g.polygon,piece);assert.equal(g.canTear,false);

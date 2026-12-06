@@ -1,11 +1,12 @@
 import * as T from '../../vendor/coupon-three-0.180.0.js';
 import {paperGeometry,paperRegions,splitRemnants,deformPaper,ribbonGeometry} from './coupon-geometry.js';
 import {foldPaper} from './coupon-fold.js';
+import {CARD_WIDTH,CARD_HEIGHT} from './coupon-card.js';
 
 const frontZ=.14;
-export function createCouponModel(sources={}) {
+export function createCouponModel(sources={},{maxAnisotropy=8}={}) {
  const gift=new T.Group(),textures=[],geometries=new Set(),materials=new Set();gift.name='gift-box';
- const texture=(source,color=false)=>{if(!source)return null;const tex=new T.CanvasTexture(source);if(color)tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=4;textures.push(tex);return tex;};
+ const texture=(source,color=false,filter=4)=>{if(!source)return null;const tex=new T.CanvasTexture(source);if(color)tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=Math.min(filter,maxAnisotropy);textures.push(tex);return tex;};
  const grain=texture(sources.grain),roughness=texture(sources.roughness),print=texture(sources.wrapping,true),backPrint=texture(sources.back,true);
  if(grain){grain.wrapS=grain.wrapT=T.RepeatWrapping;grain.repeat.set(3,4);}
  const material=(Class,options)=>{const m=new Class(options);materials.add(m);return m;};
@@ -34,8 +35,9 @@ export function createCouponModel(sources={}) {
 
  const card=new T.Group();card.name='cotton-gift-card';card.position.z=-.49;gift.add(card);
  const cotton=material(T.MeshStandardMaterial,{color:'#fcf9f2',bumpMap:grain,bumpScale:.006,roughnessMap:roughness,roughness:.88});
- block(2.76,3.34,.065,0,0,0,cotton,card,'thick-cotton-stock');
- const face=mesh(new T.PlaneGeometry(2.64,3.22),material(T.MeshStandardMaterial,{map:texture(sources.ticket,true),bumpMap:grain,bumpScale:.004,roughness:.91}),card,'printed-gift-name');face.position.z=.034;
+ block(CARD_WIDTH,CARD_HEIGHT,.065,0,0,0,cotton,card,'thick-cotton-stock');
+ const ticketMap=texture(sources.ticket,true,8);
+ const face=mesh(new T.PlaneGeometry(2.64,3.22),material(T.MeshStandardMaterial,{map:ticketMap,emissiveMap:ticketMap,emissive:'#ffffff',emissiveIntensity:.3,toneMapped:false,bumpMap:grain,bumpScale:.0015,roughness:.96}),card,'printed-gift-name');face.position.z=.034;face.receiveShadow=false;
  const stroke=(points,radius=.006,mat=gold,parent=card,name='gold-foil')=>mesh(new T.TubeGeometry(new T.CatmullRomCurve3(points.map(p=>new T.Vector3(...p))),Math.max(12,points.length*6),radius,5,false),mat,parent,name);
  const border=new T.Shape();border.moveTo(-1.2,-1.56);border.lineTo(1.2,-1.56);border.quadraticCurveTo(1.29,-1.56,1.29,-1.47);border.lineTo(1.29,1.47);border.quadraticCurveTo(1.29,1.56,1.2,1.56);border.lineTo(-1.2,1.56);border.quadraticCurveTo(-1.29,1.56,-1.29,1.47);border.lineTo(-1.29,-1.47);border.quadraticCurveTo(-1.29,-1.56,-1.2,-1.56);
  stroke(border.getSpacedPoints(96).map(p=>[p.x,p.y,.043]),.004,gold,card,'foil-card-border');
@@ -103,6 +105,7 @@ export function createCouponModel(sources={}) {
  updatePaper([]);
  return {gift,card,ribbons,knot,paper,cardMaterial:gold,scraps,updatePaper,detach,remaining,ribbonProgress,
   get peelDepth(){const box=previewPatch?.userData.geometry.boundingBox;return box?box.max.z-box.min.z:0;},
+  get peelArea(){return previewPatch?.userData.geometry.userData.paperArea||0;},
   dispose(){gift.traverse(n=>{if(n.geometry)geometries.add(n.geometry);});geometries.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());textures.forEach(t=>t.dispose());scraps.forEach(n=>n.removeFromParent());gift.clear();}
  };
 }

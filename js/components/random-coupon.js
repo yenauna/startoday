@@ -23,10 +23,10 @@ export function openRandomCouponParcel(transaction) {
  const sheet=createTearSheet(),motion=window.matchMedia('(prefers-reduced-motion: reduce)');
  let state='loading',scene=null,pointer=null,grip=null,preview=null,frame=0,disposed=false,keyboard=paperPoint(W/2,H/2);
  const loadingTimer=setTimeout(()=>{if(state==='loading')fallback();},10000);
- function projected({knot,project}) {
-  const z=state==='revealed'?.99:.14,corners=[[0,0],[W,0],[0,H],[W,H]].map(([x,y])=>project(x,y,z)),xs=corners.map(p=>p.x),ys=corners.map(p=>p.y),left=Math.min(...xs),top=Math.min(...ys),width=Math.max(...xs)-left,height=Math.max(...ys)-top;
+ function projected({knot,project,projectCard}) {
+  const locate=state==='revealed'?projectCard:project,corners=[[0,0],[W,0],[0,H],[W,H]].map(([x,y])=>locate(x,y)),xs=corners.map(p=>p.x),ys=corners.map(p=>p.y),left=Math.min(...xs),top=Math.min(...ys),width=Math.max(...xs)-left,height=Math.max(...ys)-top;
   Object.assign(surface.style,{left:left+'px',top:top+'px',width:width+'px',height:height+'px'});
-  const p=project(keyboard.x,keyboard.y,z);surface.style.setProperty('--cursor-x',(p.x-left)/width*100+'%');surface.style.setProperty('--cursor-y',(p.y-top)/height*100+'%');
+  const p=locate(keyboard.x,keyboard.y);surface.style.setProperty('--cursor-x',(p.x-left)/width*100+'%');surface.style.setProperty('--cursor-y',(p.y-top)/height*100+'%');
   ribbon.style.left=knot.x+'px';ribbon.style.top=knot.y+'px';
  }
  function requestPaint(){if(!frame)frame=requestAnimationFrame(()=>{frame=0;if(!disposed&&scene)scene.update(sheet.cuts,preview?.polygon,preview?{...preview,origin:grip.origin}:null);});}
@@ -47,7 +47,7 @@ export function openRandomCouponParcel(transaction) {
   const polygon=grip.polygon,pose={...preview,origin:grip.origin},prior=[...sheet.cuts],result=sheet.commit(polygon);clearPreview();pointer=null;
   if(!result?.added)return;scene?.detach(prior,polygon,pose,sheet.cuts.length-1);root.dataset.tornArea=sheet.coverage.toFixed(4);root.dataset.pieces=String(sheet.cuts.length);live.textContent='큰 종이 조각을 뜯었어요. 남아 있는 종이를 잡아 보세요.';if(sheet.complete)reveal();
  }
- function updateGrip(point){if(!grip)return;preview=grip.move(point);root.dataset.peelProgress=preview.progress.toFixed(3);if(preview.polygon){root.classList.add('is-peeling');requestPaint();}if(grip.distance>=150)finishPeel();}
+ function updateGrip(point){if(!grip)return;preview=grip.move(point);root.dataset.peelProgress=preview.progress.toFixed(3);if(preview.polygon){root.classList.add('is-peeling');requestPaint();}}
  function beginGrip(point){if(state!=='paper'||!sheet.hasPaper(point))return false;clearPreview();grip=createPeelGesture(point,scene.pixelsPerUnit());return true;}
  function paperReady(){if(disposed||state!=='untying')return;state='paper';root.dataset.unwrapping=state;ribbon.hidden=true;surface.removeAttribute('aria-busy');surface.tabIndex=0;hint.textContent='종이를 잡아 크게 젖혀 보세요. 충분히 당긴 뒤 놓으면 한 조각이 뜯겨요.';live.textContent='리본을 풀었어요. 이제 큰 종이 조각을 뜯을 수 있어요.';surface.focus({preventScroll:true});}
  function untie(){if(state!=='ribbon')return;state='untying';root.dataset.unwrapping=state;pointer=null;ribbon.disabled=true;ribbon.tabIndex=-1;surface.setAttribute('aria-busy','true');surface.focus({preventScroll:true});scene.untie(paperReady);}
@@ -72,7 +72,7 @@ export function openRandomCouponParcel(transaction) {
   if(e.key==='Home'){e.preventDefault();cancelPeel();keyboard=paperPoint(W/2,H/2);scene.update(sheet.cuts);return;}
   if(e.key==='Enter'||e.key===' '){e.preventDefault();if(e.repeat)return;if(grip)finishPeel();else beginGrip(keyboard);return;}
   const delta={ArrowLeft:[-34,0],ArrowRight:[34,0],ArrowUp:[0,-34],ArrowDown:[0,34]}[e.key];if(!delta)return;e.preventDefault();
-  keyboard=grip?{x:Math.max(-W,Math.min(W*2,keyboard.x+delta[0])),y:Math.max(-H,Math.min(H*2,keyboard.y+delta[1]))}:paperPoint(keyboard.x+delta[0],keyboard.y+delta[1]);if(grip)updateGrip(keyboard);else scene.update(sheet.cuts);
+  keyboard=grip?{x:keyboard.x+delta[0],y:keyboard.y+delta[1]}:paperPoint(keyboard.x+delta[0],keyboard.y+delta[1]);if(grip)updateGrip(keyboard);else scene.update(sheet.cuts);
  };
  const resize=()=>{pointer=null;cancelPeel();},motionChanged=()=>{cancelPeel();scene?.setReduced(motion.matches);if(state==='revealed')help.hidden=motion.matches;};
  function closed(){if(!el.open||!root.isConnected)cleanup();}
