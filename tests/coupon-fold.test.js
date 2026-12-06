@@ -7,10 +7,24 @@ test('0% 젖힘은 원래 종이 좌표를 보존하고 깊이·접힘이 없다
  const mesh=createPaperMesh(polygon,origin),fold=foldPaper(mesh,{progress:0,dx:0,dy:0});
  assert.deepEqual(fold.vertices,mesh.points.map(p=>({...p,z:0,normal:1})));assert(fold.vertices.every(p=>p.z===0));
 });
-test('조각의 각 부분이 서로 다른 곡률로 휘고 앞면과 뒷면이 동시에 생긴다',()=>{
+test('종이는 접힘선 사이 평평한 면을 유지하고 앞면과 뒷면이 동시에 생긴다',()=>{
  const mesh=createPaperMesh(polygon,origin),fold=foldPaper(mesh,{progress:.9,dx:90,dy:0});
  assert(fold.vertices.some(p=>p.normal<0));assert(fold.vertices.some(p=>p.normal>.8));assert(Math.max(...fold.vertices.map(p=>p.z))>40);
- const row=fold.vertices.slice(0,Math.ceil(mesh.bounds.w/22)+1);assert(new Set(row.map(p=>p.z.toFixed(2))).size>4,'한 장을 같은 각도로 회전시킨 평면이 아님');
+ assert(new Set(fold.vertices.map(p=>p.normal.toFixed(2))).size>=3,'고정된 접힘선 양쪽 면과 접힘 부분이 존재');
+});
+test('당기는 거리와 방향이 바뀌어도 종이의 재질 길이를 늘리지 않는다',()=>{
+ const mesh=createPaperMesh(polygon,origin),axis={x:1,y:0};
+ for(const [progress,dx,dy] of [[.15,18,0],[.6,70,20],[1,130,-30]]){
+  const fold=foldPaper(mesh,{progress,dx,dy,axis});
+  for(const tri of mesh.triangles)for(let i=0;i<3;i++){
+   const a=tri[i],b=tri[(i+1)%3],p=mesh.points[a],q=mesh.points[b],m=fold.material[a],n=fold.material[b];
+   assert(Math.hypot(m.x-n.x,m.y-n.y,m.z-n.z)<=Math.hypot(p.x-q.x,p.y-q.y)+1e-6,'접힘은 가능하지만 종이를 잡아 늘리지 않음');
+  }
+ }
+});
+test('같은 접힘에서 손가락 이동은 조각 전체의 이동이며 국소 늘어남이 아니다',()=>{
+ const mesh=createPaperMesh(polygon,origin),pose={progress:.7,axis:{x:1,y:0}},a=foldPaper(mesh,{...pose,dx:60,dy:10}),b=foldPaper(mesh,{...pose,dx:100,dy:-20});
+ for(let i=0;i<a.material.length;i++){assert(Math.abs(b.material[i].x-a.material[i].x-40)<1e-6);assert(Math.abs(b.material[i].y-a.material[i].y+30)<1e-6);assert.equal(b.material[i].z,a.material[i].z);}
 });
 test('어느 방향으로 당겨도 잡은 위치는 손가락을 따라가고 좌표는 유한하다',()=>{
  for(const [dx,dy] of [[80,0],[-80,0],[0,80],[0,-80],[70,60],[-70,60],[-70,-60],[70,-60]]){
