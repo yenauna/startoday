@@ -159,21 +159,28 @@
     outline: 2px solid var(--st-selected-border);
   }
 
-  /* Neutral white glass: only title ink identifies the subject. */
-  #app :is(.slot.subject-color, .subject-color.subject-stripe, .student-task.subject-color),
-  #app .lockscreen .slot.subject-color,
-  #modal .subject-color.subject-stripe {
-    --subject-title-color: color-mix(in srgb, var(--subject-accent, #527F78) 30%, #26343C);
+  /* 기존 sRGB 과목 팔레트로 맑은 유리 틴트를 만든다. 과제 상태색에는 적용하지 않는다. */
+  #app :is(.slot.subject-color, .subject-color.subject-stripe:not(.student-task),
+    .student-timetable-card .student-task.subject-color,
+    .schedule-period.has-lesson > .schedule-period-main:not(.is-empty)),
+  #modal .subject-color.subject-stripe:not(.student-task) {
+    --subject-glass-tint: color-mix(in srgb, var(--subject-bg, #EEF4FF) 88%, var(--subject-accent, #527F78));
+    --subject-glass-ink: color-mix(in srgb, var(--subject-accent, #527F78) 30%, #26343C);
     position: relative;
     isolation: isolate;
-    background: var(--nebula-glass);
-    border: 1px solid var(--nebula-edge);
+    background: linear-gradient(145deg,
+      color-mix(in srgb, var(--subject-glass-tint) 54%, transparent) 0%,
+      color-mix(in srgb, var(--subject-glass-tint) 44%, transparent) 58%,
+      color-mix(in srgb, var(--subject-glass-tint) 50%, transparent) 100%);
+    border: 1px solid color-mix(in srgb, var(--subject-accent, #527F78) 24%, rgba(255,255,255,.78));
     box-shadow: inset 0 1px 0 rgba(255,255,255,.85), var(--nebula-shadow);
     -webkit-backdrop-filter: blur(22px) saturate(160%);
     backdrop-filter: blur(22px) saturate(160%);
   }
-  #app :is(.slot.subject-color, .subject-color.subject-stripe, .student-task.subject-color)::before,
-  #modal .subject-color.subject-stripe::before {
+  #app :is(.slot.subject-color, .subject-color.subject-stripe:not(.student-task),
+    .student-timetable-card .student-task.subject-color,
+    .schedule-period.has-lesson > .schedule-period-main:not(.is-empty))::before,
+  #modal .subject-color.subject-stripe:not(.student-task)::before {
     content: "";
     position: absolute;
     inset: 0;
@@ -184,9 +191,12 @@
     opacity: var(--nebula-sheen-opacity, .45);
     pointer-events: none;
   }
-  #app :is(.slot.subject-color, .subject-color.subject-stripe, .student-task.subject-color) .subject-title,
-  #modal .subject-color.subject-stripe {
-    color: var(--subject-title-color);
+  #app :is(.slot.subject-color, .subject-color.subject-stripe:not(.student-task),
+    .student-timetable-card .student-task.subject-color) .subject-title,
+  #app .schedule-period.has-lesson > .schedule-period-main:not(.is-empty) strong,
+  #modal .subject-color.subject-stripe:not(.student-task) .subject-title,
+  #modal .subject-color.subject-stripe:not(.student-task) {
+    color: var(--subject-glass-ink);
   }
 
   #app :is(.record.praise, .record.advice, .panel.praise, .panel.advice) {
