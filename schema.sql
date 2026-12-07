@@ -893,6 +893,8 @@ begin
   if (entry->>'price')::numeric<>trunc((entry->>'price')::numeric) or (entry->>'price')::numeric not between 0 and 1000000000 then raise exception 'INVALID_RANDOM_COUPON_CONFIG';end if;
  end if;
  if t='shop_items' and v ? 'randomCouponEligible' and jsonb_typeof(v->'randomCouponEligible') is distinct from 'boolean' then raise exception 'INVALID_RANDOM_COUPON_CANDIDATE';end if;
+ if t='shop_items' and v ? 'teacherOnly' and jsonb_typeof(v->'teacherOnly') is distinct from 'boolean' then raise exception 'INVALID_TEACHER_ONLY';end if;
+ if t='shop_items' and v->'teacherOnly'='true'::jsonb and v->'isGroupBuy'='true'::jsonb then raise exception 'INVALID_GROUP_BUY';end if;
  if t='settings' and v ? 'allowRefund' and jsonb_typeof(v->'allowRefund')<>'boolean' then raise exception 'INVALID_REFUND_SETTING';end if;
  if t='settings' and v ? 'pointPeriod' and (jsonb_typeof(v->'pointPeriod') is distinct from 'string' or v->>'pointPeriod' not in ('all','7d','14d','30d','month')) then raise exception 'INVALID_POINT_PERIOD';end if;
  if t='settings' and v ? 'studentPraisePeriod' and (jsonb_typeof(v->'studentPraisePeriod') is distinct from 'string' or v->>'studentPraisePeriod' not in ('all','30d','7d','month','recent3')) then raise exception 'INVALID_STUDENT_PRAISE_PERIOD';end if;
@@ -1160,7 +1162,7 @@ $$;
 create or replace function public.startoday_economy_payload(cid uuid,sid text) returns jsonb language sql stable security definer set search_path=public,pg_temp as $$
  select jsonb_build_object('jobs',public.startoday_jobs_payload(cid,sid),'finance',public.startoday_finance_student_data(cid,sid),'studentId',sid,'balance',public.startoday_coin_balance(cid,sid),'randomCoupon',coalesce((select data->'randomCoupon' from public.startoday_settings where class_id=cid and id='main'),'{"enabled":false,"title":"랜덤 쿠폰","price":10}'::jsonb),'allowRefund',coalesce((select data->>'allowRefund' from public.startoday_settings where class_id=cid and id='main'),'true')<>'false',
  'items',coalesce((select jsonb_agg(jsonb_build_object('id',i.id,'category',i.data->>'category','name',i.data->>'name','description',coalesce(i.data->>'description',''),'price',i.data->'price','stock',i.data->'stock','randomCouponEligible',coalesce(i.data->'randomCouponEligible'='true'::jsonb,false),'isGroupBuy',i.is_group_buy,'groupGoal',i.group_goal,'groupCollected',i.group_collected,'isFunded',i.is_funded,'isUsed',i.is_used,
- 'contributors',case when i.is_group_buy then coalesce((select jsonb_agg(jsonb_build_object('studentId',gc.student_id,'name',case when st.data->>'deletedAt' is null then coalesce(st.data->>'name','전출 학생') else '전출 학생' end,'amount',gc.amount,'isMe',gc.student_id=sid) order by gc.amount desc,gc.student_id) from public.startoday_group_buy_contribs gc left join public.startoday_students st on st.class_id=gc.class_id and st.id=gc.student_id where gc.class_id=cid and gc.item_id=i.id),'[]'::jsonb) else '[]'::jsonb end) order by i.created_at,i.id) from public.startoday_shop_items i where i.class_id=cid and i.data->>'deletedAt' is null),'[]'::jsonb),
+ 'contributors',case when i.is_group_buy then coalesce((select jsonb_agg(jsonb_build_object('studentId',gc.student_id,'name',case when st.data->>'deletedAt' is null then coalesce(st.data->>'name','전출 학생') else '전출 학생' end,'amount',gc.amount,'isMe',gc.student_id=sid) order by gc.amount desc,gc.student_id) from public.startoday_group_buy_contribs gc left join public.startoday_students st on st.class_id=gc.class_id and st.id=gc.student_id where gc.class_id=cid and gc.item_id=i.id),'[]'::jsonb) else '[]'::jsonb end) order by i.created_at,i.id) from public.startoday_shop_items i where i.class_id=cid and i.data->>'deletedAt' is null and not coalesce(i.data->'teacherOnly'='true'::jsonb,false)),'[]'::jsonb),
  'transactions',coalesce((select jsonb_agg(jsonb_build_object('id',id,'type',data->>'type','itemId',data->>'itemId','itemName',data->>'itemName','itemCategory',coalesce(nullif(data->>'itemCategory',''),(select i.data->>'category' from public.startoday_shop_items i where i.class_id=cid and i.id::text=etx.data->>'itemId'),'기타'),'amount',data->'amount','status',data->>'status','createdAt',data->>'createdAt','randomCoupon',coalesce(data->'randomCoupon'='true'::jsonb,false),'randomCouponTitle',coalesce(data->>'randomCouponTitle','')) order by created_at,id) from public.startoday_economy_tx etx where class_id=cid and student_id=sid),'[]'::jsonb))
 $$;
 revoke all on function public.startoday_coin_balance(uuid,text),public.startoday_economy_payload(uuid,text) from public,anon,authenticated;
@@ -1468,7 +1470,7 @@ begin
  if c.id is null then raise exception 'FORBIDDEN';end if;
  perform public.startoday_finance_settle(cid);
  select * into item from public.startoday_shop_items where class_id=cid and id=target and data->>'deletedAt' is null for update;
- if item.id is null or not item.is_group_buy then raise exception 'INVALID_GROUP_BUY';end if;
+ if item.id is null or not item.is_group_buy or item.data->'teacherOnly'='true'::jsonb then raise exception 'INVALID_GROUP_BUY';end if;
  if use_reward then
   if auth.uid() is distinct from c.owner_id then raise exception 'FORBIDDEN';end if;
   if not item.is_funded or item.is_used then raise exception 'INVALID_GROUP_USE';end if;
@@ -1523,7 +1525,7 @@ begin
  perform public.startoday_finance_settle(cid);
  if action in ('buy','gift') then
   select * into item from public.startoday_shop_items where class_id=cid and id=target and data->>'deletedAt' is null for update;
-  if item.id is null then raise exception 'ITEM_UNAVAILABLE';end if;
+  if item.id is null or action='buy' and item.data->'teacherOnly'='true'::jsonb then raise exception 'ITEM_UNAVAILABLE';end if;
   if item.is_group_buy then raise exception 'INVALID_GROUP_BUY';end if;
   price:=(item.data->>'price')::integer;
   if item.data->'stock'<>'null'::jsonb and (item.data->>'stock')::integer<=0 then raise exception 'SOLD_OUT';end if;
@@ -1765,10 +1767,10 @@ begin
  price:=(config->>'price')::integer;
  if expected_price is not null and expected_price<>price then raise exception 'REQUEST_CONFLICT';end if;
  if public.startoday_coin_balance(cid,sid)<price then raise exception 'INSUFFICIENT_BALANCE';end if;
- select sum(1.0/greatest((i.data->>'price')::integer,1)) into total from public.startoday_shop_items i where i.class_id=cid and i.data->>'deletedAt' is null and not i.is_group_buy and i.data->'randomCouponEligible'='true'::jsonb and (i.data->>'price')::integer between 0 and 1000000000 and (i.data->'stock'='null'::jsonb or (i.data->>'stock')::integer>0);
+ select sum(1.0/greatest((i.data->>'price')::integer,1)) into total from public.startoday_shop_items i where i.class_id=cid and i.data->>'deletedAt' is null and not coalesce(i.data->'teacherOnly'='true'::jsonb,false) and not i.is_group_buy and i.data->'randomCouponEligible'='true'::jsonb and (i.data->>'price')::integer between 0 and 1000000000 and (i.data->'stock'='null'::jsonb or (i.data->>'stock')::integer>0);
  if total is null or total<=0 then raise exception 'RANDOM_COUPON_UNAVAILABLE';end if;
  roll:=random()*total;
- for row in select i.id,1.0/greatest((i.data->>'price')::integer,1) as weight from public.startoday_shop_items i where i.class_id=cid and i.data->>'deletedAt' is null and not i.is_group_buy and i.data->'randomCouponEligible'='true'::jsonb and (i.data->>'price')::integer between 0 and 1000000000 and (i.data->'stock'='null'::jsonb or (i.data->>'stock')::integer>0) order by i.id loop
+ for row in select i.id,1.0/greatest((i.data->>'price')::integer,1) as weight from public.startoday_shop_items i where i.class_id=cid and i.data->>'deletedAt' is null and not coalesce(i.data->'teacherOnly'='true'::jsonb,false) and not i.is_group_buy and i.data->'randomCouponEligible'='true'::jsonb and (i.data->>'price')::integer between 0 and 1000000000 and (i.data->'stock'='null'::jsonb or (i.data->>'stock')::integer>0) order by i.id loop
   winner:=row.id;cumulative:=cumulative+row.weight;if roll<cumulative then exit;end if;
  end loop;
  select * into item from public.startoday_shop_items where class_id=cid and id=winner for update;

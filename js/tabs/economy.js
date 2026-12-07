@@ -31,6 +31,7 @@ export function economyMessage(error) {
     INVALID_AVATAR_ITEM: '아바타 물건을 확인하세요.',
     RANDOM_COUPON_UNAVAILABLE: '지금은 랜덤 쿠폰을 구매할 수 없습니다.',
     INVALID_RANDOM_COUPON_CONFIG: '랜덤 쿠폰 설정을 확인하세요.',
+    INVALID_TEACHER_ONLY: '교사 지급 전용 설정을 확인하세요.',
     INSUFFICIENT_BALANCE: '잔액이 부족합니다.',
     SOLD_OUT: '품절된 물품입니다.',
     GIFT_UNDO_EXPIRED: '선물 취소 가능 시간(5초)이 지났습니다.',
@@ -94,23 +95,31 @@ function economyGroupedItems(items, actions) {
 }
 function economyItemCard(item, actions = '', extra = '') {
   if (item.isGroupBuy) return `<article class="economy-item group-buy-card">${groupBuyProgress(item)}<h3>${esc(item.name)}</h3><div class="row">${actions}</div>${extra}</article>`;
-  return `<article class="economy-item"><span class="badge">${esc(item.category)}</span><h3>${esc(item.name)}</h3><strong>★ ${esc(item.price)}포인트</strong><p>${item.stock === null ? '무제한' : item.stock === 0 ? '품절' : esc(item.stock) + '개 남음'}</p><label class="choice-chip random-candidate-toggle"><input type="checkbox" data-random-candidate="${esc(item.id)}" ${item.randomCouponEligible ? 'checked' : ''}><span>랜덤 쿠폰 후보에 포함</span></label><div class="row">${actions}</div>${extra}</article>`;
+  return `<article class="economy-item"><span class="badge">${esc(item.category)}</span>${teacherOnlyBadge(item)}<h3>${esc(item.name)}</h3><strong>★ ${esc(item.price)}포인트</strong><p>${item.stock === null ? '무제한' : item.stock === 0 ? '품절' : esc(item.stock) + '개 남음'}</p><label class="choice-chip random-candidate-toggle"><input type="checkbox" data-random-candidate="${esc(item.id)}" ${item.randomCouponEligible && item.teacherOnly !== true ? 'checked' : ''} ${item.teacherOnly === true ? 'disabled' : ''}><span>랜덤 쿠폰 후보에 포함</span></label><div class="row">${actions}</div>${extra}</article>`;
 }
+function teacherOnlyBadge(item) { return item.teacherOnly === true ? '<span class="badge">지급 전용</span>' : ''; }
 function economyItemDialog(item = null) {
-  const el = modal(item ? '물품/쿠폰 수정' : '물품 등록', input('카테고리', 'category', item?.category || '쿠폰') + input('이름', 'name', item?.name || '', 'text', 'required maxlength="100"') + textarea('설명', 'description', item?.description || '') + checkbox('공동구매 물품', 'isGroupBuy', !!item?.isGroupBuy) + `<div class="shop-price-field">${input('금액 (포인트)', 'price', item?.isGroupBuy ? item.groupGoal : item?.price ?? 0, 'number', 'required min="0" max="1000000000" step="1"')}</div>` + input('수량 (비워두면 무제한)', 'stock', item?.stock ?? '', 'number', 'min="0" max="1000000000" step="1"'), async f => {
-    const price = Number(f.get('price')), isGroupBuy = f.has('isGroupBuy'),
+  const groupStarted = !!item?.isGroupBuy && item.groupCollected > 0;
+  const el = modal(item ? '물품/쿠폰 수정' : '물품 등록', input('카테고리', 'category', item?.category || '쿠폰') + input('이름', 'name', item?.name || '', 'text', 'required maxlength="100"') + textarea('설명', 'description', item?.description || '') + checkbox('교사 지급 전용 (학생 상점 비공개)', 'teacherOnly', item?.teacherOnly === true, 'choice-chip') + (groupStarted ? '<p class="muted">모금이 시작된 공동구매는 지급 전용으로 바꿀 수 없습니다.</p>' : '') + checkbox('공동구매 물품', 'isGroupBuy', !!item?.isGroupBuy, 'choice-chip') + checkbox('랜덤 쿠폰 후보에 포함', 'randomCouponEligible', item?.randomCouponEligible === true, 'choice-chip') + `<div class="shop-price-field">${input('금액 (포인트)', 'price', item?.isGroupBuy ? item.groupGoal : item?.price ?? 0, 'number', 'required min="0" max="1000000000" step="1"')}</div>` + input('수량 (비워두면 무제한)', 'stock', item?.stock ?? '', 'number', 'min="0" max="1000000000" step="1"'), async f => {
+    const price = Number(f.get('price')), teacherOnly = f.has('teacherOnly'), isGroupBuy = !teacherOnly && f.has('isGroupBuy'),
       stock = isGroupBuy || !f.get('stock') ? null : Number(f.get('stock')),
       nameValue = String(f.get('name')).trim();
     if (!nameValue || !Number.isSafeInteger(price) || price < 0 || price > 1000000000 || !(stock === null || Number.isSafeInteger(stock) && stock >= 0 && stock <= 1000000000)) throw Error('이름, 금액, 수량을 확인하세요.');
     await commit(C.shopItemEditOps(db(), {
       ...item, id: item?.id || C.uid(), category: String(f.get('category')).trim() || '기타',
       name: nameValue, description: String(f.get('description') || '').slice(0, 2000),
-      price, stock, isGroupBuy, groupGoal: isGroupBuy ? price : 0, createdAt: item?.createdAt || C.now()
+      price, stock, teacherOnly, randomCouponEligible: !teacherOnly && !isGroupBuy && f.has('randomCouponEligible'), isGroupBuy, groupGoal: isGroupBuy ? price : 0, createdAt: item?.createdAt || C.now()
     }));
     closeModal();
   });
   const toggle = () => {
-    const group = el.querySelector('[name=isGroupBuy]').checked;
+    const teacherOnly = el.querySelector('[name=teacherOnly]'), groupField = el.querySelector('[name=isGroupBuy]'), random = el.querySelector('[name=randomCouponEligible]');
+    teacherOnly.disabled = groupStarted;
+    groupField.disabled = teacherOnly.checked;
+    if (teacherOnly.checked) groupField.checked = false;
+    const group = groupField.checked;
+    random.disabled = group || teacherOnly.checked;
+    if (random.disabled) random.checked = false;
     const price = el.querySelector('[name=price]');
     price.parentElement.firstChild.textContent = group ? '목표 모금액 (포인트)' : '금액 (포인트)';
     price.min = group ? '1' : '0';
@@ -120,6 +129,7 @@ function economyItemDialog(item = null) {
     if (group) stock.value = '';
   };
   el.querySelector('[name=isGroupBuy]').onchange = toggle;
+  el.querySelector('[name=teacherOnly]').onchange = toggle;
   toggle();
 }
 function economyGiftDialog(s) {
@@ -324,7 +334,7 @@ function villageCategory(value) {
   return String(value || '').trim() || '기타';
 }
 function villageShopView(data, category, changeCategory, act) {
-  const items = data.items || [],
+  const items = (data.items || []).filter(item => item.teacherOnly !== true),
     categories = ['전체', ...new Set(items.map(item => villageCategory(item.category)).filter(c => c !== '전체'))];
   const requested = villageCategory(category),
     selected = categories.includes(requested) ? requested : '전체';
@@ -387,7 +397,7 @@ export function syncGroupBuyDialog() {
 function drawGroupBuyDialog() {
   const config = activeGroupBuy, data = config?.getData();
   const item = data?.items?.find(i => i.id === config.itemId);
-  if (!item) { closeModal(); return; }
+  if (!item || config.studentId && item.teacherOnly === true) { closeModal(); return; }
   const field = document.querySelector('#modal .group-buy-detail [name=amount]');
   const focused = field && document.activeElement === field;
   const value = field?.value || '1';
@@ -409,7 +419,7 @@ function drawGroupBuyDialog() {
 function studentItemDetail(itemId, act) {
   const id = state.impersonatingStudentId || state.studentUser?.id;
   const data = state.impersonatingStudentId ? C.studentEconomySnapshot(db(), id) : state.studentSnapshot?.economy;
-  const item = data?.items?.find(i => i.id === itemId && !i.isGroupBuy);
+  const item = data?.items?.find(i => i.id === itemId && !i.isGroupBuy && i.teacherOnly !== true);
   if (!item) return toast('판매 중인 물품이 아닙니다.');
   const disabled = item.stock === 0 || data.balance < item.price;
   modal(item.name, `<div class="shop-item-detail"><p>${esc(item.description || '등록된 설명이 없습니다.')}</p><dl><dt>가격</dt><dd>${esc(item.price)}포인트</dd><dt>내 잔액</dt><dd>${esc(data.balance)}포인트</dd><dt>재고</dt><dd>${item.stock === null ? '무제한' : esc(item.stock) + '개'}</dd></dl></div>`, null, '저장', '', {footer: btn('취소', closeModal) + slideAction(disabled ? (item.stock === 0 ? '품절' : '잔액 부족') : `${item.price}포인트로 구매하기`, async () => { await act('buy', item.id, item.name); closeModal(); }, {done: '구매 중…', cls: 'slide-action-buy', attrs: disabled ? 'disabled' : ''})});
@@ -439,7 +449,7 @@ function economyStudentManager(student) {
   const items=db().shop_items.filter(item=>!item.deletedAt&&!item.isGroupBuy),groups=new Map();
   for(const tx of C.studentHoldings(db(),student.id)){const item=db().shop_items.find(i=>i.id===tx.itemId),key=tx.type+':'+(tx.itemId||`${tx.itemCategory}:${tx.itemName}`);if(!groups.has(key))groups.set(key,{type:tx.type,name:item?.name||tx.itemName,category:item?.category||tx.itemCategory||'기타',transactions:[]});groups.get(key).transactions.push(tx);}
   const categories=(rows,card)=>{const grouped=new Map();for(const item of rows){const category=item.category||'기타';if(!grouped.has(category))grouped.set(category,[]);grouped.get(category).push(item);}return [...grouped].map(([category,list])=>`<div class="economy-managed-category"><h5>${esc(category)}</h5><div class="economy-managed-grid">${list.map(card).join('')}</div></div>`).join('');};
-  return `<div class="economy-student-manager" data-student-id="${esc(student.id)}" aria-label="${esc(student.no)}번 ${esc(student.name)} 물건 관리"><section><h4>학생 보유함</h4>${['구매','선물'].map(type=>{const owned=[...groups.values()].filter(group=>group.type===type);return owned.length?`<div class="economy-owned-type" data-holding-type="${type}"><h5>${type==='구매'?'직접 구매':'선물 받음'}</h5>${categories(owned,group=>{const refundable=group.transactions.find(t=>!t.randomCoupon);return `<article class="economy-managed-item"><strong>${esc(group.name)}</strong><span class="economy-holding-count">× ${group.transactions.length}개</span><div class="row">${economyAction('reclaim',()=>economyReclaim(student.id,group.transactions[0]),'',`aria-label="${esc(group.name)} 회수"`)}${type==='구매'?(refundable?economyAction('refund',()=>economyTeacherRefund(student.id,refundable),'',`aria-label="${esc(group.name)} 환불"`):'<small class="economy-refund-locked">환불 불가</small>'):''}</div></article>`;})}</div>`:'';}).join('')||'<p>보유 물품이 없습니다.</p>'}</section><section><h4>상점 물품 목록</h4>${categories(items,item=>`<article class="economy-managed-item"><strong>${esc(item.name)}</strong><small>${item.stock===null?'무제한':item.stock+'개'}</small>${economyAction('gift',()=>economyInlineAction('gift',student.id,item.id),'',`aria-label="${esc(item.name)} 선물" ${item.stock===0?'disabled':''}`)}</article>`)||'<p>등록된 개인 물품이 없습니다.</p>'}</section></div>`;
+  return `<div class="economy-student-manager" data-student-id="${esc(student.id)}" aria-label="${esc(student.no)}번 ${esc(student.name)} 물건 관리"><section><h4>학생 보유함</h4>${['구매','선물'].map(type=>{const owned=[...groups.values()].filter(group=>group.type===type);return owned.length?`<div class="economy-owned-type" data-holding-type="${type}"><h5>${type==='구매'?'직접 구매':'선물 받음'}</h5>${categories(owned,group=>{const refundable=group.transactions.find(t=>!t.randomCoupon);return `<article class="economy-managed-item"><strong>${esc(group.name)}</strong><span class="economy-holding-count">× ${group.transactions.length}개</span><div class="row">${economyAction('reclaim',()=>economyReclaim(student.id,group.transactions[0]),'',`aria-label="${esc(group.name)} 회수"`)}${type==='구매'?(refundable?economyAction('refund',()=>economyTeacherRefund(student.id,refundable),'',`aria-label="${esc(group.name)} 환불"`):'<small class="economy-refund-locked">환불 불가</small>'):''}</div></article>`;})}</div>`:'';}).join('')||'<p>보유 물품이 없습니다.</p>'}</section><section><h4>상점 물품 목록</h4>${categories(items,item=>`<article class="economy-managed-item"><strong>${esc(item.name)}</strong>${teacherOnlyBadge(item)}<small>${item.stock===null?'무제한':item.stock+'개'}</small>${economyAction('gift',()=>economyInlineAction('gift',student.id,item.id),'',`aria-label="${esc(item.name)} 선물" ${item.stock===0?'disabled':''}`)}</article>`)||'<p>등록된 개인 물품이 없습니다.</p>'}</section></div>`;
 }
 function economyItemGiftGrid(item) {
   if (item.isGroupBuy || openGiftItemId !== item.id) return '';
@@ -480,11 +490,11 @@ document.addEventListener('submit',event=>{if(event.target.id==='random-coupon-s
 function randomCouponTeacherSettings(data) {
  const config = randomCouponDraft(data), candidates = C.randomCouponCandidates(data.shop_items);
  const openingModes=`<fieldset class="random-coupon-mode"><legend>개봉 연출</legend><div class="choice-chips">${[['box','선물 상자'],['capsule','캡슐 뽑기']].map(([value,label])=>`<label class="choice-chip" for="coupon-mode-${value}"><input id="coupon-mode-${value}" type="radio" name="openingMode" value="${value}" ${config.openingMode===value?'checked':''} ${config.busy?'disabled':''}><span>${label}</span></label>`).join('')}</div></fieldset>`;
- return `<section class="random-coupon-settings" aria-label="랜덤 쿠폰 설정"><div class="toolbar"><h3>${icon('gift')} 랜덤 쿠폰</h3>${btn('설정 저장',saveRandomCouponSettings,'',config.busy?'disabled':'')}</div><form id="random-coupon-settings" data-pwa-managed aria-label="랜덤 쿠폰 설정"><label class="choice-chip"><input type="checkbox" name="enabled" ${config.enabled?'checked':''} ${config.busy?'disabled':''}><span>랜덤 쿠폰 활성화</span></label>${input('제목','title',config.title,'text',`required maxlength="80" ${config.busy?'disabled':''}`)}${input('구매 가격 (포인트)','price',config.price,'number',`required min="0" max="1000000000" step="1" ${config.busy?'disabled':''}`)}${openingModes}</form>${config.error?`<p class="field-error" role="alert">${esc(config.error)}</p>`:''}<p class="muted">아래 물품에서 후보를 고르세요. 가격이 낮을수록 당첨 확률이 높아요. 0포인트 상품은 1포인트로 계산하며, 공동구매·품절 상품은 제외해요.</p>${candidates.length?`<div class="table-wrap"><table class="random-coupon-odds"><thead><tr><th>후보 상품</th><th>상품 가격</th><th>예상 당첨 확률</th></tr></thead><tbody>${candidates.map(({item,probability})=>`<tr><td>${esc(item.name)}</td><td>${item.price}포인트</td><td>${(probability*100).toLocaleString('ko-KR',{maximumSignificantDigits:4})}%</td></tr>`).join('')}</tbody></table></div>`:'<p class="muted">선택한 유효 후보가 없습니다. 일반 상품의 ‘랜덤 쿠폰 후보에 포함’을 켜 주세요.</p>'}</section>`;
+ return `<section class="random-coupon-settings" aria-label="랜덤 쿠폰 설정"><div class="toolbar"><h3>${icon('gift')} 랜덤 쿠폰</h3>${btn('설정 저장',saveRandomCouponSettings,'',config.busy?'disabled':'')}</div><form id="random-coupon-settings" data-pwa-managed aria-label="랜덤 쿠폰 설정"><label class="choice-chip"><input type="checkbox" name="enabled" ${config.enabled?'checked':''} ${config.busy?'disabled':''}><span>랜덤 쿠폰 활성화</span></label>${input('제목','title',config.title,'text',`required maxlength="80" ${config.busy?'disabled':''}`)}${input('구매 가격 (포인트)','price',config.price,'number',`required min="0" max="1000000000" step="1" ${config.busy?'disabled':''}`)}${openingModes}</form>${config.error?`<p class="field-error" role="alert">${esc(config.error)}</p>`:''}<p class="muted">아래 물품에서 후보를 고르세요. 가격이 낮을수록 당첨 확률이 높아요. 0포인트 상품은 1포인트로 계산하며, 지급 전용·공동구매·품절 상품은 제외해요.</p>${candidates.length?`<div class="table-wrap"><table class="random-coupon-odds"><thead><tr><th>후보 상품</th><th>상품 가격</th><th>예상 당첨 확률</th></tr></thead><tbody>${candidates.map(({item,probability})=>`<tr><td>${esc(item.name)}</td><td>${item.price}포인트</td><td>${(probability*100).toLocaleString('ko-KR',{maximumSignificantDigits:4})}%</td></tr>`).join('')}</tbody></table></div>`:'<p class="muted">선택한 유효 후보가 없습니다. 일반 상품의 ‘랜덤 쿠폰 후보에 포함’을 켜 주세요.</p>'}</section>`;
 }
 document.addEventListener('change',async event=>{
  const field=event.target.closest?.('[data-random-candidate]');if(!field)return;
- const item=db().shop_items.find(i=>i.id===field.dataset.randomCandidate&&!i.deletedAt&&!i.isGroupBuy);if(!item)return;
+ const item=db().shop_items.find(i=>i.id===field.dataset.randomCandidate&&!i.deletedAt&&!i.isGroupBuy);if(!item)return;if(item.teacherOnly===true){field.checked=false;return;}
  const before=item.randomCouponEligible===true;field.disabled=true;
  try{await commit(C.shopItemEditOps(db(),{...item,randomCouponEligible:field.checked}));}
  catch(error){field.checked=before;toast(economyMessage(error));}
