@@ -20,7 +20,8 @@ try{
  const context=await browser.newContext({viewport:{width:1280,height:1000},hasTouch:true}),page=await context.newPage(),errors=[];
  page.on('pageerror',e=>errors.push(e.message));await context.route('https://cdn.jsdelivr.net/**',r=>r.abort());
  await page.goto(`http://127.0.0.1:${server.address().port}`);await page.getByRole('button',{name:'가상 명단으로 먼저 살펴보기',exact:true}).click();
- const before=await page.evaluate(async()=>{const {store,state}=await import('/js/shared/state.js');store.db.students[0].avatarOwned=['hair_1'];store.db.students[0].avatarEquipped={'머리':'hair_1'};state.impersonatingStudentId=store.db.students[0].id;state.viewMode='student';(await import('/js/app.js')).render();return JSON.stringify(store.db);});
+ const before=await page.evaluate(async()=>{const {store}=await import('/js/shared/state.js');store.db.students[0].avatarOwned=['hair_1'];store.db.students[0].avatarEquipped={'머리':'hair_1'};await (await import('/js/app.js')).navigate('설정');return JSON.stringify(store.db);});
+ await page.locator('[data-settings-tab="아바타"]').click();
  const character=page.getByRole('button',{name:'캐릭터 인사',exact:true});await character.waitFor();
  // A breathing target never becomes geometrically stable; send actual touchscreen input.
  const tapCharacter=async()=>{await character.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));const box=await character.boundingBox();await page.touchscreen.tap(box.x+box.width/2,box.y+box.height/2);};
@@ -87,14 +88,14 @@ try{
  await page.mouse.move(image.x+image.width/2,image.y+image.height/2);await page.mouse.down();await page.mouse.move(image.x+image.width/2+70,image.y+image.height/2-35,{steps:8});await page.mouse.up();
  assert.equal(await page.evaluate(()=>window.avatarDragStarts),0);assert.equal(await page.evaluate(()=>getSelection().toString()),'');
  await page.waitForFunction(()=>!document.querySelector('.student-character-layers').classList.contains('is-bouncing'));
- await page.getByRole('button',{name:'아바타 옷장',exact:true}).focus();await page.keyboard.press('Tab');
+ await page.locator('.avatar-studio-picker button').last().focus();await page.keyboard.press('Tab');
  assert.equal(await character.evaluate(el=>document.activeElement===el),true);
  assert.equal(await character.evaluate(el=>getComputedStyle(el).outlineStyle),'solid');
  assert.equal(await character.evaluate(el=>getComputedStyle(el).outlineWidth),'3px');
- assert.equal(await page.evaluate(async()=>JSON.stringify((await import('/js/shared/state.js')).store.db)),before);
+ assert.equal(await page.evaluate(async()=>{const s=(await import('/js/shared/state.js')).store.db.students[0];return JSON.stringify([s.avatarOwned,s.avatarEquipped]);}),JSON.stringify([['hair_1'],{'머리':'hair_1'}]));
  await page.emulateMedia({reducedMotion:'no-preference'});await tapCharacter();
  // Navigating away during a bounce must leave no timer errors or duplicate greeting bubbles on return.
- await page.getByRole('button',{name:'시장',exact:true}).click();await page.getByRole('button',{name:'별빛 교실',exact:true}).click();
+ await page.evaluate(async()=>(await import('/js/app.js')).navigate('대시보드'));await page.evaluate(async()=>(await import('/js/app.js')).navigate('설정'));await page.locator('[data-settings-tab="아바타"]').click();
  assert.equal(await page.locator('.student-character-greeting').count(),1);
  assert.equal(await character.evaluate(el=>el.classList.contains('is-bouncing')),false);
  await page.screenshot({path:'/tmp/patch28-profile.png',fullPage:false});

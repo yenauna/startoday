@@ -1122,7 +1122,6 @@ button.subject-color.subject-stripe:focus-visible { outline:2px solid var(--subj
 .student-header .student-site-name{flex:1;color:var(--st-text);font-size:16px}
 .student-dashboard .student-profile-card{padding:18px;background:#fffcf6;border:1px solid #e7e4ee;border-radius:22px;box-shadow:0 3px 12px rgba(40,50,71,.06)}
 .student-profile-main{display:grid;grid-template-columns:minmax(0,32%) minmax(0,1fr);gap:18px;align-items:center}
-.student-profile-art{display:grid;place-items:center;align-self:center;justify-self:center;max-width:180px;width:100%;background:#eeebfc;border-radius:48% 52% 46% 54%;padding:10px;min-width:0}
 .student-profile-image{display:block;width:100%;height:auto;max-height:230px;object-fit:contain;border-radius:0}
 .student-profile-info{min-width:0;color:var(--st-text);overflow-wrap:anywhere}
 .student-profile-class{display:block;color:var(--st-text-muted);font-size:12px;line-height:1.4}
@@ -1194,7 +1193,6 @@ button.subject-color.subject-stripe:focus-visible { outline:2px solid var(--subj
 }
 .student-home-village>.student-card{border:1px solid var(--sh-line);border-radius:var(--sh-radius);background:var(--sh-card);box-shadow:0 3px 12px #2832470b;min-width:0}
 .student-home-village .student-profile-card{background:#fffcf7}
-.student-home-village .student-profile-art{display:block;padding:7px;border:1px solid #d2bda1;border-radius:70px 70px 12px 12px / 45px 45px 12px 12px;background:transparent;box-shadow:inset 0 1px 0 #fffaf0,0 3px 6px #68523812}
 .student-home-village .student-character-scene{display:grid;grid-template-areas:'scene';min-width:0;overflow:hidden;border-radius:62px 62px 7px 7px / 38px 38px 7px 7px}
 
 .student-home-village .student-character-layers{grid-area:scene;display:grid;align-self:center;min-width:0;padding:18px 4px 8px;z-index:1}
@@ -1249,7 +1247,6 @@ button.subject-color.subject-stripe:focus-visible { outline:2px solid var(--subj
 .student-home-village>.student-card{background:#fffefe;box-shadow:0 2px 3px #4d3c1f12}
 .student-home-village .student-profile-card{padding:0;overflow:hidden;background:#fffefe}
 .student-home-village .student-profile-main{grid-template-columns:minmax(0,34%) minmax(0,1fr);gap:0;align-items:stretch}
-.student-home-village .student-profile-art{display:grid;max-width:none;width:100%;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;align-self:stretch}
 .student-home-village .student-character-scene{width:100%;min-height:232px;border-radius:0;overflow:visible}
 
 .student-home-village .student-character-layers{padding:56px 20px 12px;align-self:end}
@@ -1566,7 +1563,6 @@ button.subject-color.subject-stripe:focus-visible { outline:2px solid var(--subj
 .day .calendar-lesson .slot-memos .slot-public-memo{display:block;white-space:pre-line;overflow:visible;text-overflow:clip;flex:none}
 .student-timetable-card .slot-memos .slot-same-day-memo,.registered-schedule .slot-memos .slot-same-day-memo{border:0;padding:0;color:inherit}
 @media(max-width:640px){.slot-subject-row{gap:7px}.slot-subject-row .subject-title{font-size:19px}.day .slot-subject-row .subject-title{font-size:13px}.day .slot-memos>span,.day .slot-memos>button{font-size:10px}}
-.student-profile-score .student-wardrobe-open{grid-column:1/-1;justify-self:end;min-width:38px;min-height:34px;padding:3px 8px;font-size:22px;background:#f0ebff;border:1px solid #ddd3ef;border-radius:12px}
 .student-avatar-manager{max-width:1050px;margin:0 auto;padding:20px}
 .student-avatar-manager .student-avatar-stage{max-width:650px;margin:0 auto}
 .student-avatar-manager .student-character-scene{min-height:304px;position:relative;display:grid;place-items:center;isolation:isolate}
@@ -1584,7 +1580,6 @@ button.subject-color.subject-stripe:focus-visible { outline:2px solid var(--subj
 .avatar-item>button{margin-top:auto;min-height:36px;padding:6px 10px;font-size:12px}
 @media(max-width:640px){.avatar-catalog{gap:8px}.avatar-item{padding:7px;gap:5px}.avatar-item h3{font-size:13px}}
 .student-home-village .student-profile-score{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 7px}
-.student-home-village .student-profile-score .student-wardrobe-open{grid-column:2;grid-row:2;justify-self:end}
 .student-avatar-manager.student-home-village{display:block}
 .student-home-village .student-character-equipment{display:block;grid-area:auto;align-self:stretch;position:absolute;inset:0;width:100%;height:100%}
 .student-avatar-manager .student-character-scene{align-items:stretch;justify-items:stretch}
@@ -1598,6 +1593,15 @@ button.subject-color.subject-stripe:focus-visible { outline:2px solid var(--subj
 .student-character-scene.is-bouncing>.student-character-shadow{animation:st-character-greeting-shadow 900ms ease-in-out both}
 .student-character-layers:has(.avatar-layer-옷)>.student-profile-image{clip-path:inset(0 0 47% 0)}
 .avatar-item p{font-size:12px;color:#69758a;margin:0;line-height:1.4}
+
+/* 설정 > 아바타: 학생 화면에서 빼 둔 캐릭터와 옷장을 교사가 확인·다듬는 자리 */
+.avatar-studio-picker{display:flex;flex-wrap:wrap;gap:6px;margin:var(--space-2) 0}
+.avatar-studio .student-avatar-manager{max-width:none;margin:0;padding:0}
+.avatar-studio .student-avatar-stage{max-width:420px;margin:0 auto}
+.avatar-studio-summary{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px;margin:var(--space-2) 0 0}
+.avatar-studio-balance{font-size:var(--type-metric-sm);font-weight:800;font-variant-numeric:tabular-nums}
+.avatar-studio .economy-subtabs{margin-top:var(--space-2)}
+@media(max-width:640px){.avatar-studio .student-avatar-stage{max-width:none}}
 @media(prefers-reduced-motion:reduce){.student-character-shadow,.student-character-scene.is-bouncing>.student-character-shadow{animation:none;transform:none}}
 
 /* Shared responsive hierarchy and compact calendar count presentation. */
@@ -1862,9 +1866,6 @@ button.subject-color.subject-stripe:focus-visible { outline:2px solid var(--subj
  .quick-composer-card .quick-controls{margin-top:0}
  .student-home-village{--sh-gap:12px}
  .student-home-village .student-profile-card .student-profile-main{padding:12px}
- .student-home-village .student-profile-card .student-avatar-stage{margin-top:4px}
- .student-home-village .student-profile-card .student-avatar-stage .student-character-scene{min-height:148px}
- .student-home-village .student-profile-card .student-avatar-stage .student-profile-image{height:144px;max-height:144px}
  .student-home-village .student-profile-card .student-profile-areas{margin-top:8px;padding-block:6px}
  .student-home-village .student-timetable-card{padding:12px}
  .student-home-village .student-timetable-card .student-home-sign{margin-bottom:8px}
@@ -2040,7 +2041,6 @@ input[type="checkbox"]:not(:where([role="switch"],.toggle,.switch,[data-custom-s
 .student-home-village>.student-calendar-card{grid-column:1/-1}
 .student-home-village>.student-long-assignments,.student-home-village>.student-praise-card{grid-column:auto;min-width:0}
 .student-profile-card .student-profile-controls{display:flex;flex-direction:row;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap}
-.student-profile-card .student-profile-controls .student-wardrobe-open{position:static;min-width:36px;min-height:36px;padding:5px;margin:0}
 .student-profile-card .student-profile-edit{width:26px;min-width:26px;min-height:26px;height:26px;padding:2px 3px;margin:0}
 
 /* ── 일정 탭: 통합 달력 + 일정·과제·루틴 카드 ─────────────────────────── */
@@ -2833,9 +2833,6 @@ input[type="checkbox"]:not(:where([role="switch"],.toggle,.switch,[data-custom-s
   #app .student-home-village .student-profile-header .student-profile-class { font-size:11px; }
   #app .student-home-village .student-profile-header .student-profile-nickname { margin-top:2px; }
   #app .student-home-village .student-profile-header .student-profile-nickname > span { font-size:12px; }
-  #app .student-home-village .student-profile-card .student-avatar-stage .student-character-scene { min-height:104px; }
-  #app .student-home-village .student-profile-card .student-avatar-stage .student-character-layers { padding:16px 8px 2px; }
-  #app .student-home-village .student-profile-card .student-avatar-stage .student-profile-image { height:80px; max-height:80px; }
   #app .student-home-village .student-profile-controls { margin:0; gap:8px; }
   #app .student-home-village .student-profile-controls .kingdom-title-button { min-height:32px; }
   #app .student-home-village .student-profile-areas { margin-top:6px; gap:4px; }
@@ -2851,9 +2848,6 @@ input[type="checkbox"]:not(:where([role="switch"],.toggle,.switch,[data-custom-s
   #app .student-home-village .student-profile-header .constellation-map { max-height:62px; }
   #app .student-home-village .student-profile-header .student-profile-nickname { margin-top:2px; }
   #app .student-home-village .student-profile-header .student-profile-nickname > span { font-size:13px; }
-  #app .student-home-village .student-profile-card .student-avatar-stage .student-character-scene { min-height:124px; }
-  #app .student-home-village .student-profile-card .student-avatar-stage .student-character-layers { padding:26px 16px 6px; }
-  #app .student-home-village .student-profile-card .student-avatar-stage .student-profile-image { max-height:102px; }
   #app .student-home-village .student-profile-controls { margin:0; }
   #app .student-home-village .student-profile-areas { margin-top:8px; }
 }

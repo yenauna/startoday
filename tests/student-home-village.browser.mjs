@@ -194,15 +194,11 @@ try {
   assert.equal(await rootHome.count(), 1);
   assert.equal(await page.locator('.student-profile-main > .student-profile-areas').count(), 1);
   assert.equal(await page.locator('.student-home-topbar .economy-subtabs').count(), 1);
-  assert.equal(await page.locator('.student-avatar-stage [data-character-slot=background]').count(), 1);
-  // 히어로를 compact하게 줄이면서도 아바타는 잘리지 않고 장면 안에 들어와야 한다.
-  await page.locator('.student-profile-image').evaluate(i=>i.decode());
-  assert.equal(await page.locator('.student-character-scene').evaluate(el => { const s = el.getBoundingClientRect(), i = el.querySelector('.student-profile-image').getBoundingClientRect(); return s.height >= 100 && i.height >= 90 && i.top >= s.top - 1 && i.bottom <= s.bottom + 1; }), true);
+  // 캐릭터는 2026-12-08부터 학생 화면에 없다. 캐릭터가 있던 자리에 빈 무대·상자가 남지 않는다.
+  assert.equal(await page.locator('.student-character-scene,.student-avatar-stage,.student-character-equipment,.student-profile-art,.student-wardrobe-open').count(), 0);
   assert.equal(await page.locator('.student-profile-score strong').innerText(), String(expected.total));
   assert.ok((await page.locator('.student-profile-name').innerText()).includes('이름이아주긴우리반가온'));
   assert.ok((await page.locator('.student-profile-card .kingdom-badge').innerText()).includes('든든한 수호자'));
-  assert.equal(await page.locator('.student-character-equipment').count(), 1);
-  assert.equal(await page.locator('.student-profile-art').getAttribute('aria-hidden'), null);
   assert.equal(await rootHome.locator(':scope > .student-card').count(), 6);
   assert.equal(await page.locator('.student-timetable-card .subject-title').count(), 2);
   assert.ok((await page.locator('.student-tasks-card').innerText()).includes(expected.long));

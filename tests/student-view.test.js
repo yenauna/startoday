@@ -451,39 +451,16 @@ test('recent3 편지함은 최신 칭찬 3건만 반환하고 장기과제는 �
  assert.equal(items.length,0);
 });
 
-test('클라우드 아바타 구매·장착은 학생 인증 RPC로만 처리하고 반환 snapshot을 반영',async()=>{
- const f=fixture(),snapshot=f.context.studentSnapshot(f.source,f.source.students[0]),requests=[];
- f.store.mode='none';f.store.db=null;f.store.signalChange=()=>{};f.store.commit=()=>{throw Error('teacher commit forbidden');};
- f.store.client={rpc:async(method,args)=>{
-  requests.push({method,args});if(method==='startoday_student_login')return {data:{...snapshot,mustChangePassword:false}};
-  assert.equal(args.p_password,'푸른바람7');assert.equal(args.p_item_id,'hair_1');
-  return {data:{classId:'c',revision:3,snapshot:{...snapshot,avatar:{...snapshot.avatar,owned:['hair_1'],equipped:method==='startoday_avatar_equip'?{'머리':'hair_1'}:{}}}}};
- }};
- f.context.studentLoginDialog();await f.dialog.submit(new Map([['schoolName','체험초등학교'],['grade','5'],['classGroup','1'],['no','1'],['name','가온'],['password','푸른바람7']]));
- await f.context.studentAvatarAct('buy','hair_1');assert.deepEqual(f.state.studentSnapshot.avatar.owned,['hair_1']);
- await f.context.studentAvatarAct('equip','hair_1');assert.equal(f.state.studentSnapshot.avatar.equipped['머리'],'hair_1');
- assert.deepEqual(requests.map(r=>r.method),['startoday_student_login','startoday_avatar_buy','startoday_avatar_equip']);assert.equal(f.store.db,null);
+test('학생 화면은 캐릭터 없이 번호·이름만 보여 주고 옷장 진입점을 두지 않는다', () => {
+  const f = fixture(),
+    snapshot = f.context.studentSnapshot(f.source, f.source.students[0]);
+  f.state.studentUser = snapshot.student;
+  f.state.studentSnapshot = snapshot;
+  f.state.viewMode = 'student';
+  const html = f.context.renderStudentShell();
+  assert(html.includes('오늘의 과제'));
+  for (const gone of ['student-character', 'student-avatar', 'student-profile-art', '새 프로필 이미지', 'character-default.webp', '아바타 옷장', 'student-wardrobe-open']) assert(!html.includes(gone), gone);
 });
-
-
-test('아바타 응답의 null·누락 소유 필드와 빈 카테고리는 안전하게 표시',()=>{
- const f=fixture(),data=f.context.studentSnapshot(f.source,f.source.students[0]);
- for(const owned of [null,undefined,{},'bad'])for(const equipped of [null,undefined,{}]){
-  const sample={...data,avatar:{owned,equipped},economy:null};
-  assert.doesNotThrow(()=>f.context.studentAvatarView(sample));
- }
- vm.runInContext("avatarTab='shop';avatarCategory='효과'",f.context);
- assert(f.context.studentAvatarView(data).includes('아직 준비 중'));
-});
-test('클라우드 아바타 RPC 실패 후 저장 잠금이 풀리고 다시 구매 가능',async()=>{
- const f=fixture(),snapshot=f.context.studentSnapshot(f.source,f.source.students[0]);let fail=true;
- f.store.mode='none';f.store.db=null;f.store.signalChange=()=>{};
- f.store.client={rpc:async method=>method==='startoday_student_login'?{data:{...snapshot,mustChangePassword:false}}:fail?{error:{code:'PGRST202',message:'not found'}}:{data:{classId:'c',revision:1,snapshot:{...snapshot,avatar:{...snapshot.avatar,owned:['hair_1']}}}}};
- f.context.studentLoginDialog();await f.dialog.submit(new Map([['schoolName','체험초등학교'],['grade','5'],['classGroup','1'],['no','1'],['name','가온'],['password','푸른바람7']]));
- await assert.rejects(f.context.studentAvatarAct('buy','hair_1'),/최신 schema.sql/);
- fail=false;await f.context.studentAvatarAct('buy','hair_1');assert.deepEqual(f.state.studentSnapshot.avatar.owned,['hair_1']);
-});
-
 test('달력은 공개 메모 수업·일정·일반 과제만 표시하고 메모2/3·빈 수업·루틴·장기과제는 제외',()=>{
  const f=fixture(),date=C.today(),calendar={
  timetables:[{date,period:1,subject:'국어',publicMemo:'준비물'},{date,period:2,subject:'수학',publicMemo:''},{date,period:3,subject:'체육',sameDayMemo:'당일',privateMemo:'메모2',teacherMemo:'메모3'},{date,period:4,subject:'사회',publicMemo:'   '}],

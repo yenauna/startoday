@@ -54,7 +54,7 @@ try {
    assert(title.y+title.height<viewport.height,JSON.stringify(title));
    const first=await page.locator('.student-tasks-card .student-task').first().boundingBox();
    assert(first.y<viewport.height,'First task outside viewport: '+first.y);
-   const scene=await page.locator('.student-profile-card .student-character-scene').boundingBox();assert(scene.height<190,JSON.stringify(scene));
+   assert.equal(await page.locator('.student-profile-card .student-character-scene,.student-profile-card .student-avatar-stage').count(),0,'학생 카드에 캐릭터 무대가 남지 않는다');
   }
   await noOverflow();
   // Mobile/desktop month cells must retain actual content, not count summaries.
@@ -72,8 +72,6 @@ try {
   await page.getByRole('button',{name:'별빛 교실',exact:true}).click();
   await page.evaluate(async()=>{const {store}=await import('/js/shared/state.js');store.db.students[0].nickname='반짝이는우리교실';store.db.assignments[0].title='수학 풀이 과정과 생각을 자세히 설명하고 친구와 서로 확인하는 긴 과제 제목';(await import('/js/app.js')).render()});
   await noOverflow();
-  await page.getByRole('button',{name:'아바타 옷장',exact:true}).click();await noOverflow();
-  await page.getByRole('button',{name:'별빛 교실',exact:true}).click();
   await page.getByRole('button',{name:'교사 화면으로 돌아가기',exact:true}).click();
   await navigate('시간표·일정');assert.equal(await page.locator('.calendar-mobile-summary').count(),0);
   const arrows=await page.locator('.toolbar button').filter({hasText:/^[‹›]$/}).evaluateAll(es=>es.map(e=>e.getBoundingClientRect().height));

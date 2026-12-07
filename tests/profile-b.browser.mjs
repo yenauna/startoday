@@ -122,29 +122,19 @@ try {
       height: 1000
     });
     const layout = await card.evaluate(el => {
-      // Check the resting layout; idle sway intentionally moves the visual center.
-      const idle = el.querySelector('.student-character-layers').getAnimations().find(a=>a.animationName==='st-character-breathe');
-      if (idle) { idle.pause();idle.currentTime=0; }
-      const stage = el.querySelector('.student-avatar-stage').getBoundingClientRect(),
-        main = el.querySelector('.student-profile-main').getBoundingClientRect(),
-        image = el.querySelector('img').getBoundingClientRect(),
-        header = el.querySelector('.student-profile-header').getBoundingClientRect(),
+      const header = el.querySelector('.student-profile-header').getBoundingClientRect(),
         controls = el.querySelector('.student-profile-controls').getBoundingClientRect(),
         areas = el.querySelector('.student-profile-areas').getBoundingClientRect();
       return {
-        stageWidth: stage.width / main.width,
-        centered: Math.abs((image.left + image.right) / 2 - (stage.left + stage.right) / 2) < 1,
-        ordered: header.bottom <= stage.top && stage.bottom <= controls.top && controls.bottom <= areas.top,
+        character: el.querySelectorAll('.student-character-scene,.student-avatar-stage,.student-profile-image').length,
+        ordered: header.bottom <= controls.top && controls.bottom <= areas.top,
         overflow: document.documentElement.scrollWidth > innerWidth + 1,
-        cols: getComputedStyle(el.querySelector('.student-profile-areas')).gridTemplateColumns.split(' ').length,
-        fit: getComputedStyle(el.querySelector('img')).objectFit
+        cols: getComputedStyle(el.querySelector('.student-profile-areas')).gridTemplateColumns.split(' ').length
       };
     });
-    assert.ok(layout.stageWidth > .85);
-    assert.ok(layout.centered);
+    assert.equal(layout.character, 0);
     assert.ok(layout.ordered);
     assert.ok(!layout.overflow);
-    assert.equal(layout.fit, 'contain');
     assert.equal(layout.cols, 6);
     await page.screenshot({
       path: '/tmp/profile-b-' + width + '.png',
@@ -152,7 +142,7 @@ try {
     });
   }
   assert.equal(await page.locator('.student-timetable-card').innerHTML(), unchanged);
-  // Large scores and long earned titles wrap, preserving the wide character stage.
+  // Large scores and long earned titles wrap inside the name-only profile card.
   await page.evaluate(async () => {
     const {
       store,
