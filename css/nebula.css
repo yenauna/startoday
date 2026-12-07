@@ -1605,3 +1605,11 @@ body > .tools-board .tools-window-grip { color: #8FA3BD; }
   .slide-action .slide-action-thumb{transition:none}
   .date-pill{box-shadow:inset 0 1px 0 rgba(255,255,255,.85)}
 }
+
+.class-score-dashboard,.class-score-settings,.class-score-classroom,.class-score-rule {
+ background:var(--nebula-glass);border:1px solid var(--nebula-edge);border-radius:var(--radius-card);color:var(--nebula-ink);
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.85),var(--nebula-shadow);
+ -webkit-backdrop-filter:blur(22px) saturate(160%);backdrop-filter:blur(22px) saturate(160%);
+}
+.class-score-rule.is-applied { border:2px solid var(--nebula-ink); }
+.class-score-settings input[aria-invalid=true] { border-color:var(--red); }

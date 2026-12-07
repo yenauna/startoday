@@ -114,6 +114,7 @@ export function studentSnapshot(source, student, date = C.today()) {
     // 광장 '노래 신청' 사용 여부. 선생님이 설정에서 끄면 학생 화면에서도 구역을 숨긴다.
     songRequestsEnabled: C.isSongRequestsEnabled(source.settings[0]),
     classConstitution: C.classConstitution(source.settings[0]),
+    classScore: C.classScoreStudentSnapshot(source.settings[0],date),
     economy: C.studentEconomySnapshot(source, student.id),
     avatar: C.avatarSnapshot(student),
     schoolName: source.settings[0]?.schoolName || '',
