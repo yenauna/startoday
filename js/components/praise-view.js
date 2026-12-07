@@ -1,3 +1,4 @@
+import {switchField} from './switch.js';
 import * as C from '../core.js';
 import {render} from '../app.js';
 import {store} from '../shared/state.js';
@@ -30,7 +31,7 @@ function reportTargetOptions(board) {
 // 나머지는 선생님이 승인할 때 분야를 정한다(체크하면 areas ['알바'], 아니면 빈 배열).
 const PRAISE_JOB_AREA = '알바';
 function praiseJobChip() {
-  return `<div class="choice-chips student-praise-areas" role="group" aria-label="분야"><label class="choice-chip student-praise-job"><input type="checkbox" name="praiseAreas" value="${esc(PRAISE_JOB_AREA)}" ${praiseDraft.areas.includes(PRAISE_JOB_AREA) ? 'checked' : ''}><span>알바 활동이라면 체크해 주세요</span></label></div>`;
+  return `<div class="choice-chips student-praise-areas" role="group" aria-label="분야">${switchField('알바 활동이라면 체크해 주세요','praiseAreas',praiseDraft.areas.includes(PRAISE_JOB_AREA),`value="${esc(PRAISE_JOB_AREA)}"`,'student-praise-job')}</div>`;
 }
 export function studentPraiseView(board, student, act, rerender) {
   if (!board) return '<section class="student-card"><h2>칭찬·신고</h2><p class="muted">정보를 불러오지 못했어요. 새로고침한 뒤 선생님께 알려 주세요.</p></section>';

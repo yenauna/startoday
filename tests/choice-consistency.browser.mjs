@@ -38,14 +38,16 @@ try {
     (await import('/js/app.js')).navigate('대시보드');
     return C.today();
   });
+  await page.evaluate(async () => (await import('/js/app.js')).navigate('기록'));
+  await page.locator('#quick-form').waitFor();
   const chipStyle = locator => locator.evaluate(e => {
     const s = getComputedStyle(e);
     return {bg: s.backgroundColor, color: s.color, radius: s.borderRadius};
   });
-  // 1. 빠른 기록 분야 칩과 기록 확인 창의 분야 칩은 같은 회색이다.
+  // 1. 빠른 기록 분야 칩과 기록 확인 창의 분야 칩은 같은 미선택 유리 톤이다.
   const quickChip = page.locator('.quick-areas .area-chip').filter({hasText: '학습'});
   const quick = await chipStyle(quickChip);
-  assert.equal(quick.bg, 'rgb(226, 231, 239)', '빠른 기록 분야 칩 배경');
+  assert.equal(quick.bg, 'rgba(243, 247, 252, 0.5)', '미선택 유리 칩 배경');
   await page.evaluate(async () => (await import('/js/tabs/records.js')).recordEditor({}));
   await page.waitForTimeout(200);
   const areaChip = page.locator('#modal .choice-chip').filter({hasText: '학습'});
@@ -56,10 +58,10 @@ try {
   assert.equal(areaRows, 1, '데스크톱 기록 창의 분야 칩은 한 줄이어야 합니다.');
   // 선택 상태도 같은 색이다.
   await areaChip.click();
-  assert.equal((await chipStyle(areaChip)).bg, 'rgb(211, 222, 237)', '선택된 분야 칩 배경');
+  assert.equal((await chipStyle(areaChip)).bg, 'rgba(157, 199, 247, 0.52)', '선택된 분야 칩 배경');
   await page.locator('#modal .dialog-head').getByRole('button', {name: '닫기', exact: true}).click();
   await page.locator('#modal[open]').waitFor({state: 'hidden'});
-  // 3. 모바일 기록 창의 분야 칩도 같은 회색/선택색을 쓴다.
+  // 3. 모바일 기록 창의 분야 칩도 같은 유리/파스텔 블루 선택색을 쓴다.
   await page.setViewportSize({width: 390, height: 844});
   await page.evaluate(async () => {const {state} = await import('/js/shared/state.js'); state.selected = ['s0']; (await import('/js/app.js')).render();});
   await page.evaluate(async () => (await import('/js/components/header.js')).openMobileQuickRecord());
@@ -86,7 +88,7 @@ try {
   const mobileClipped = await page.locator('#modal .subject-choice').evaluateAll(es => es.filter(e => e.scrollWidth > e.clientWidth + 1).map(e => e.textContent.trim()));
   assert.deepEqual(mobileClipped, []);
   assert.deepEqual(errors, []);
-  console.log('PASS: 분야 칩 회색/선택색이 빠른 기록·기록 창·모바일에서 같고 한 줄이며, 과목 카드는 4글자가 잘리지 않는 폭으로 줄었다');
+  console.log('PASS: 분야 칩의 미선택 유리/파스텔 블루 선택색이 빠른 기록·기록 창·모바일에서 같고 한 줄이며, 과목 카드는 4글자가 잘리지 않는 폭으로 줄었다');
 } finally {
   await browser?.close();
   await new Promise(resolve => server.close(resolve));

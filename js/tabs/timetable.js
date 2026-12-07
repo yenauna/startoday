@@ -111,7 +111,7 @@ export function calendarView() {
     state.calendarMode = state.calendarMode === 'month' ? 'week' : 'month';
     render();
   })}${actionPopover('시간표 도구',[{label:'주말 일정 정리',action:weekendEventsDialog},{label:'기본안 일괄 배포',action:bulkTimetable},{label:'시수 계산',action:hoursDialog}])}</div></div>
-  <div class="row schedule-filters" role="group" aria-label="달력에 표시할 항목">${SCHEDULE_FILTERS.map(([key, label]) => btn((state.calendarFilters[key] ? '✓ ' : '') + label, () => {
+  <div class="row schedule-filters" role="group" aria-label="달력에 표시할 항목">${SCHEDULE_FILTERS.map(([key, label]) => btn(label, () => {
     state.calendarFilters[key] = !state.calendarFilters[key];
     render();
   }, 'schedule-filter' + (state.calendarFilters[key] ? ' is-on' : ''), `aria-pressed="${!!state.calendarFilters[key]}"`)).join('')}<small class="schedule-filter-hint">${state.calendarFilters.detail ? '수업을 드래그해 교체 · 터치는 길게 누른 후 대상 교시 선택' : '수업 칩을 끌어 교체 · 날짜를 눌러 오른쪽 카드에서 메모 확인'}</small></div>

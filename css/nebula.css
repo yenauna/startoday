@@ -604,8 +604,8 @@
  .constellation-progress{font-size:32px;color:#F1D493;font-variant-numeric:tabular-nums}.constellation-progress small{font-size:14px}.constellation-empty{display:block;margin-top:8px}
  .constellation-hero svg{width:100%;max-height:165px;justify-self:end}.orbit{fill:none;stroke:#E1EBE03B;stroke-width:1}.orbit-axis{fill:none;stroke:#E1EBE026;stroke-dasharray:3 5}
  #app .quick-composer-card .quick-areas{background:transparent;gap:6px;padding:0}
- #app .quick-composer-card .area-chip{border:1px solid transparent;background:var(--st-gray-bg);box-shadow:none;border-radius:var(--st-radius-pill);padding:5px 10px;color:var(--st-gray-text)}
- #app .quick-composer-card .area-chip.selected{background:var(--st-selected-bg);border-color:transparent;color:var(--st-selected-text);box-shadow:var(--st-surface-light),0 0 0 2px var(--st-selected-ring)}
+ #app .quick-composer-card .area-chip{border:2px solid var(--st-choice-border);background:var(--st-choice-bg);box-shadow:var(--st-surface-light);border-radius:var(--st-radius-pill);padding:5px 10px;color:var(--st-choice-text)}
+ #app .quick-composer-card .area-chip.selected{background:var(--st-selected-bg);border-color:var(--st-selected-border);color:var(--st-selected-text);box-shadow:var(--st-surface-light)}
  #app .record-action.record-praise{background:#C9DDF5;color:#295581}#app .record-action.record-praise:hover{background:#B7CFEA}
  #quick-students{display:flex;align-items:center;flex-wrap:wrap;gap:6px;min-width:0;padding:5px 7px}
  #quick-students .selection-summary,#quick-students .quick-student-search{display:contents}
