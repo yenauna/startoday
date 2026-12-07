@@ -48,9 +48,9 @@ try{
  await cell('2026-11-26').getByRole('button',{name:'이동 행사',exact:true}).click();assert.equal(await selected(),'2026-11-26');await close();
  await cell('2026-11-24').locator('.calendar-task').click();assert.equal(await selected(),'2026-11-24');await close();
  await page.getByRole('button',{name:'주간 보기',exact:true}).click();assert.equal(await page.locator('[data-schedule-date]').count(),5);await page.getByRole('button',{name:'월간 보기',exact:true}).click();
- await page.getByRole('button',{name:'주말 일정 정리',exact:true}).click();assert((await page.locator('#modal').innerText()).includes('2개'));await close();
+ await page.getByRole('button',{name:'시간표 도구',exact:true}).click();await page.getByRole('button',{name:'주말 일정 정리',exact:true}).click();assert((await page.locator('#modal').innerText()).includes('2개'));await close();
  assert.equal(await page.evaluate(async()=>(await import('/js/shared/state.js')).store.db.events.length),3);
- await page.getByRole('button',{name:'주말 일정 정리',exact:true}).click();await page.locator('#modal [type=submit]').click();await page.waitForFunction(()=>!document.querySelector('#modal').open);
+ await page.getByRole('button',{name:'시간표 도구',exact:true}).click();await page.getByRole('button',{name:'주말 일정 정리',exact:true}).click();await page.locator('#modal [type=submit]').click();await page.waitForFunction(()=>!document.querySelector('#modal').open);
  assert.deepEqual(await page.evaluate(async()=>(await import('/js/shared/state.js')).store.db.events.map(e=>e.id)),['event']);assert.equal((await slots()).length,2);
  // Dashboard shows all six periods. Subject selection does not save until the nearby button is used.
  await page.evaluate(async()=>{(await import('/js/app.js')).navigate('대시보드');});

@@ -13,12 +13,12 @@ export function normalizeDateRange(first, second = first) {
   return first <= second ? {from: first, to: second} : {from: second, to: first};
 }
 
-export function dateRangeField(from, to, onChange, label = '조회 기간') {
+export function dateRangeField(from, to, onChange, label = '조회 기간', options = {}) {
   const text = from === to ? C.formatDate(from) : `${C.formatDate(from)} ~ ${C.formatDate(to)}`;
-  return btn(`${icon('calendar')}<span>${esc(text || '날짜 선택')}</span>`, e => openDateRange(e?.target?.closest('button') || document.activeElement, from, to, onChange), 'date-range-trigger', `aria-label="${esc(label)}: ${esc(text)}" aria-haspopup="dialog"`);
+  return btn(`${icon('calendar')}<span>${esc(text || '날짜 선택')}</span>`, e => openDateRange(e?.target?.closest('button') || document.activeElement, from, to, onChange, options), 'date-range-trigger', `aria-label="${esc(label)}: ${esc(text)}" aria-haspopup="dialog"`);
 }
 
-export function openDateRange(anchor, from, to, onChange) {
+export function openDateRange(anchor, from, to, onChange, {presets=[]}={}) {
   closeActive?.();
   clearClosingPopovers();
   let month = monthOf(from || C.today()), first = '', selection = {from, to}, changed = false, finished = false, jump = false, hover = '';
@@ -84,7 +84,7 @@ export function openDateRange(anchor, from, to, onChange) {
           close();
         }
       }
-    })}<p class="range-hint muted">하루 선택 후 닫기 · 두 날짜 선택 시 기간 조회</p><div class="date-pop-foot range-footer">${btn('초기화', () => { first = ''; hover = ''; selection = {from, to}; changed = false; draw(); })}${btn('오늘', () => { selection = {from: C.today(), to: C.today()}; changed = true; close(); })}${btn('<span>닫기</span>', () => close(), '', 'aria-label="닫기"')}</div>`;
+    })}<p class="range-hint muted">하루 선택 후 닫기 · 두 날짜 선택 시 기간 조회</p><div class="date-pop-foot range-footer">${btn('초기화', () => { first = ''; hover = ''; selection = {from, to}; changed = false; draw(); })}${btn('오늘', () => { selection = {from: C.today(), to: C.today()}; changed = true; close(); })}${presets.map(preset=>btn(esc(preset.label),()=>{selection=preset.range();changed=true;close();})).join('')}${btn('<span>닫기</span>', () => close(), '', 'aria-label="닫기"')}</div>`;
     placeCalendarPopover(el, anchor);
     const grid = el.querySelector('.date-pop-grid');
     if (grid && previousGrid && direction && !jump) slideMonthGrid(el, grid, previousGrid, direction);

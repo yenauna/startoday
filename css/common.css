@@ -48,7 +48,6 @@ small,.muted{color:var(--muted);font-size:13px}
 .slot small{font-size:11px}
 .empty{text-align:center;border:1px dashed #CBD5E1;border-radius:10px;padding:40px 20px;color:var(--muted);background:white}
 .filters{display:flex;gap:8px;flex-wrap:wrap;align-items:end;margin-bottom:16px}
-.filters label{min-width:110px}
 .table-wrap{overflow:auto;max-width:100%}
 table{width:100%;border-collapse:collapse;background:white;font-size:14px}
 td,th{border-bottom:1px solid var(--line);padding:10px 12px;text-align:left;vertical-align:top}
@@ -1773,7 +1772,6 @@ button.subject-color.subject-stripe:focus-visible { outline:2px solid var(--subj
 .tools-board[data-dock=left]>.tools-top-bar,.tools-board[data-dock=right]>.tools-top-bar{left:8px;top:50%;bottom:auto;transform:translateY(-50%);width:140px;height:auto;max-height:calc(100% - 16px);flex-direction:column;overflow-x:hidden;overflow-y:auto}
 .tools-board[data-dock=right]>.tools-top-bar{left:auto;right:8px}
 .tools-board[data-dock=left] .tools-toolbar,.tools-board[data-dock=right] .tools-toolbar,.tools-board[data-dock=left] .tools-top-bar .tool-controls,.tools-board[data-dock=right] .tools-top-bar .tool-controls{flex-direction:column;flex:none;width:100%;margin:0}
-.tools-board[data-dock=left] .tools-toolbar button,.tools-board[data-dock=right] .tools-toolbar button{width:100%}
 .tools-board>.tools-reveal{position:absolute;z-index:10001;left:50%;top:8px;transform:translateX(-50%);min-height:40px;background:var(--st-surface);box-shadow:var(--st-shadow-2)}
 .tools-board[data-dock=bottom]>.tools-reveal{top:auto;bottom:8px}.tools-board[data-dock=left]>.tools-reveal{left:8px;top:50%;transform:translateY(-50%)}.tools-board[data-dock=right]>.tools-reveal{left:auto;right:8px;top:50%;transform:translateY(-50%)}
 .tools-drawer-collapsed>.tools-top-bar{display:none}
@@ -2424,32 +2422,21 @@ input[type="checkbox"]:not(:where([role="switch"],.toggle,.switch,[data-custom-s
 @media(max-width:640px) {
   /* 좁은 화면에서는 같은 안내를 달력 아래 한 줄 힌트가 대신한다. */
   #app .schedule-toolbar > div > small { display:none; }
-  #app .schedule-toolbar-nav { flex-wrap:nowrap; overflow-x:auto; overscroll-behavior-x:contain; scrollbar-width:none; padding-bottom:2px; }
-  #app .schedule-toolbar-nav::-webkit-scrollbar { height:0; }
 }
 
-/* 4) 기록 필터: 641~900px에서 날짜·학생·유형·영역은 첫 줄, 검색·조회는 둘째 줄로 고르게 나눈다. */
+/* 4) 기록 필터: 641~900px에서 기간·선택 필터와 검색을 고르게 나눈다. */
 @media(min-width:641px) and (max-width:900px) {
   #app #record-filter { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); align-items:center; gap:8px; }
   #app #record-filter > .date-range-trigger { grid-column:span 2; }
   #app #record-filter > input[name=q] { grid-column:span 2; }
-  #app #record-filter > button { grid-column:4; }
 }
 
-/* 5) 통계 상단: 정렬·기간·조회 기간을 같은 높이로 맞추고, 좁은 폭에서는 두 칸 그리드로 묶는다. */
+/* 5) 통계 상단: 정렬·기간·조회 기간을 같은 높이로 맞춘다. */
 #app #main .statistics-filters > .student-custom-range { padding:0; background:transparent; border:0; box-shadow:none; }
 #app .statistics-filters .date-range-trigger { min-height:38px; height:38px; }
 @media(max-width:900px) {
   #app .statistics-filters { gap:8px; margin:10px 0 12px; }
   #app .statistics-summary { margin:8px 0 10px; }
-}
-@media(max-width:640px) {
-  #app .statistics-filters > .statistics-sort { width:100%; }
-  #app .statistics-filters .sort-control { width:100%; }
-  #app .statistics-filters .sort-control select { width:100%; max-width:none; }
-  #app .student-period-controls { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px; width:100%; }
-  #app .student-period-controls > #student-month { grid-column:1/-1; width:100%; }
-  #app .student-period-controls > button { min-width:0; padding-inline:4px; white-space:nowrap; }
 }
 
 /* 6) 설정: 641~800px에서도 폼을 두 칸으로 묶어 한 칸씩 길게 늘어놓지 않는다. */
@@ -2595,32 +2582,26 @@ input[type="checkbox"]:not(:where([role="switch"],.toggle,.switch,[data-custom-s
 .report-review-body{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.7}
 .meeting-refresh-row{justify-content:flex-end;margin-bottom:8px}
 
-/* 14) 좁은 화면 정리: 설정 탭은 같은 폭의 4열, 자리 조작 줄은 4열로 고르게 놓는다. */
+/* 14) 좁은 화면 정리: 설정 탭은 같은 폭의 4열, 자리 조작은 글자 폭으로 묶는다. */
 @media(max-width:700px) {
  .settings-sidebar{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:6px;background:rgba(255,255,255,.55);border:1px solid var(--st-line);border-radius:14px}
  .settings-sidebar button{justify-content:center;text-align:center;min-height:38px;padding:6px 4px;white-space:nowrap;font-size:13px;overflow:hidden;text-overflow:ellipsis}
 }
 @media(max-width:640px) {
- .seat-actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));width:100%}
- .seat-actions>button{min-height:40px;padding:6px 4px;font-size:12px;white-space:nowrap}
+ .seat-actions{display:flex;flex-wrap:wrap;gap:var(--space-1);width:auto}
+ .seat-actions>button{flex:0 0 auto;font-size:var(--type-label);white-space:nowrap}
 }
-/* 15) 기록 필터: 좁은 화면에서 날짜·검색은 한 줄, 나머지는 2열, 조회는 맨 아래 고른 폭으로. */
+/* 15) 기록 필터: 좁은 화면에서 날짜는 한 줄, 선택 필터와 검색은 두 칸으로. */
 @media(max-width:640px) {
  #main #record-filter{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-items:center}
  #main #record-filter>label{min-width:0}
- #main #record-filter>.date-range-trigger,#main #record-filter>button{grid-column:1/-1;justify-content:center}
- #main #record-filter>button{width:100%}
+ #main #record-filter>.date-range-trigger{grid-column:1/-1;justify-self:start}
 }
 /* 16) 통계 표의 분야 배지는 두 개씩 놓여 줄 높이를 절반으로 줄인다. */
 @media(max-width:640px) {
  .statistics-area-badges{gap:3px}
  .statistics-area-badge{font-size:10px;padding:2px 5px}
  .student-score-table td,.student-score-table th{padding:7px 6px}
-}
-/* 17) 일정 화면 조작 줄: 숨은 가로 스크롤 대신 줄을 바꿔 모든 버튼을 보이게 한다. */
-@media(max-width:640px) {
- #app .schedule-toolbar-nav{flex-wrap:wrap;overflow:visible;row-gap:6px}
- #app .schedule-toolbar-nav>button,#app .schedule-toolbar-nav>strong{flex:0 0 auto}
 }
 /* 18) 수업도구 빈 보드 안내는 떠 있는 도구 막대에 가리지 않게 보드 가운데에 둔다. */
 #app .tools-board>.tools-canvas>.tools-empty{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);max-width:min(80%,520px);margin:0;padding:0;text-align:center;pointer-events:none;word-break:keep-all;line-height:1.7}
@@ -2867,17 +2848,7 @@ input[type="checkbox"]:not(:where([role="switch"],.toggle,.switch,[data-custom-s
   #app .student-home-village .student-profile-areas { margin-top:8px; }
 }
 
-/* 26-3) 교사 수업도구 도구 줄: 390px에서 '🎲 랜덤뽑기'·'📱 QR코드'가 잘리던 문제.
-   좁은 화면에서는 도구 줄을 두 줄로 접어 모두 보이게 한다. */
-@media(max-width:640px) {
-  .tools-board > .tools-top-bar { flex-wrap:wrap; width:calc(100% - 16px); max-width:calc(100% - 16px); height:auto; min-height:48px; padding:6px 8px; row-gap:4px; overflow:visible; white-space:normal; }
-  .tools-top-bar .tools-toolbar { flex:1 1 100%; flex-wrap:wrap; row-gap:4px; white-space:normal; }
-  .tools-top-bar .tool-controls { flex:1 1 100%; margin-left:0; justify-content:flex-end; }
-  .tools-board[data-dock=left] > .tools-top-bar, .tools-board[data-dock=right] > .tools-top-bar { width:140px; }
-}
-
 /* 26-4) PC(1280px) 설정: 「설정 저장」이 폭 1,031px까지 늘어나고 입력 칸도 폭 제한이 없던 문제. */
-#app #settings-form > .settings-save { grid-column:1/-1; justify-self:start; width:auto; min-width:140px; max-width:240px; }
 #app #settings-form .formgrid input:not([type=checkbox]):not([type=radio]):not([type=color]),
 #app #settings-form .formgrid select { max-width:420px; }
 #app #settings-form .formgrid :is(input[name=grade], input[name=classGroup], input[name=academicYear]):not([type=checkbox]):not([type=radio]):not([type=color]) { max-width:140px; }
@@ -3220,6 +3191,51 @@ input[type="checkbox"]:not(:where([role="switch"],.toggle,.switch,[data-custom-s
 .tool-sound-state { text-shadow:0 1px 0 rgba(255,255,255,.6); }
 .tool-sound-gauge { height:10px; }
 .tool-sound-gauge-fill { background:linear-gradient(90deg, #7FC49A, #EBBC48, #DE6B62); }
+.action-popover-control { display:inline-flex; flex:0 0 auto; min-width:0; }
+.action-popover-trigger { display:inline-flex; align-items:center; gap:var(--space-1); }
+.action-popover { max-inline-size:calc(100vw - 2 * var(--space-1)); max-block-size:calc(100dvh - 2 * var(--space-1)); overflow:auto; padding:var(--space-1); gap:var(--space-1); align-items:flex-start; border:1px solid var(--nebula-edge); border-radius:var(--radius-card); background:var(--nebula-glass); color:var(--st-text); box-shadow:var(--nebula-shadow); -webkit-backdrop-filter:blur(22px) saturate(160%); backdrop-filter:blur(22px) saturate(160%); }
+.action-popover:is(:popover-open,.is-fallback:not([hidden])) { display:flex; flex-direction:column; }
+.action-popover-item { display:inline-flex; align-items:center; gap:var(--space-1); flex:0 0 auto; align-self:flex-start; text-align:start; }
+.action-popover.is-fallback { position:fixed; inset:auto; margin:0; z-index:10010; }
+@supports(position-area:block-end) {
+ .action-popover:not(.is-fallback) { inset:auto; margin:var(--space-1) 0; position-area:block-end span-inline-start; position-try-fallbacks:flip-block,flip-inline,flip-block flip-inline; }
+}
+@supports not(position-area:block-end) { .action-popover { position:fixed; inset:auto; margin:0; } }
+#app .schedule-toolbar-nav { flex-wrap:nowrap; overflow:visible; gap:calc(var(--space-1) / 2); }
+#app .schedule-period-title { white-space:nowrap; font-size:var(--type-body); }
+.settings-save-bar { position:sticky; bottom:var(--space-1); z-index:5; display:flex; flex-wrap:wrap; align-items:center; gap:var(--space-1); padding:var(--space-1); margin-top:var(--space-1); border:1px solid var(--nebula-edge); border-radius:var(--radius-card); background:var(--nebula-glass); box-shadow:var(--nebula-shadow); -webkit-backdrop-filter:blur(22px) saturate(160%); backdrop-filter:blur(22px) saturate(160%); }
+#app #settings-form>.settings-save-bar { grid-column:1/-1; }
+.settings-save-bar>button { flex:0 0 auto; justify-self:start; width:auto; margin:0; }
+#app .student-period-controls { display:flex; flex-wrap:nowrap; gap:var(--space-1); width:auto; }
+#app #student-month { width:148px; min-width:0; }
+.economy-assets-heading { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:var(--space-2); }
+.economy-assets-heading h3 { margin:0; }
+.economy-salary-action { padding-inline-start:var(--space-2); border-inline-start:1px solid var(--nebula-edge); }
+.economy-assets-view-row { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:var(--space-1); margin-block:var(--space-2); }
+.economy-assets-view-row .economy-view-switch { margin-inline-start:auto; }
+.seat-brush-segment { display:inline-flex; flex-wrap:wrap; gap:0; padding:calc(var(--space-1) / 2); margin:0; border:1px solid var(--nebula-edge); border-radius:var(--radius-action); background:var(--nebula-glass); }
+.seat-brush-segment .choice-chip { margin:0; border:0; font-size:var(--type-label); }
+.seat-front-switch { white-space:nowrap; display:inline-flex; align-items:center; gap:var(--space-1); cursor:pointer; font-size:var(--type-label); }
+.seat-front-switch input { position:absolute; opacity:0; width:1px; height:1px; }
+.switch-track { width:38px; height:22px; flex:none; padding:2px; border:1px solid var(--st-text-muted); border-radius:var(--radius-pill); background:var(--nebula-glass); }
+.switch-track::before { content:''; display:block; width:16px; height:16px; border-radius:var(--radius-pill); background:var(--st-text-muted); }
+.seat-front-switch input:checked+.switch-track { border-color:var(--st-selected-border); background:var(--st-selected-bg); }
+.seat-front-switch input:checked+.switch-track::before { margin-inline-start:14px; background:var(--st-selected-text); }
+.seat-front-switch input:focus-visible+.switch-track { outline:2px solid var(--st-selected-text); outline-offset:2px; }
+.tools-board[data-dock]>.tools-top-bar { display:flex; flex-direction:column; align-items:stretch; gap:var(--space-1); width:max-content; max-width:calc(100% - 2 * var(--space-1)); height:auto; padding:var(--space-1); background:var(--nebula-glass); border-color:var(--nebula-edge); -webkit-backdrop-filter:blur(22px) saturate(160%); backdrop-filter:blur(22px) saturate(160%); }
+.tools-board.tools-drawer-collapsed>.tools-top-bar { display:none; }
+.tools-board[data-dock] .tools-top-bar .tools-toolbar { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:var(--space-1); width:auto; flex:none; }
+.tools-top-bar .tools-add { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:calc(var(--space-1) / 2); white-space:normal; min-width:0; font-size:var(--type-label); }
+.tools-control-separator { border-top:1px solid var(--nebula-edge); }
+.tools-board[data-dock] .tools-top-bar .tool-controls { display:grid; grid-template-columns:repeat(4,var(--control-icon-size)); gap:var(--space-1); margin:0; width:auto; flex:none; align-self:flex-end; }
+.tools-board[data-dock=left]>.tools-top-bar,.tools-board[data-dock=right]>.tools-top-bar { width:max-content; max-width:calc(100% - 2 * var(--space-1)); }
+@media(max-width:760px) { .settings-save-bar { bottom:calc(88px + env(safe-area-inset-bottom)); } }
+@media(max-width:640px) {
+ #app .square-subtabs { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:var(--space-1); }
+ #app .square-subtabs>button { min-width:0; white-space:nowrap; font-size:13px; }
+ #app .student-period-controls { flex-wrap:wrap; }
+}
+@media(max-width:360px) { #app .schedule-toolbar-nav { flex-wrap:wrap; } }
 .class-score-dashboard,.class-score-settings { margin-block:var(--space-2); padding:var(--space-2); }
 .class-score-dashboard h3,.class-score-settings h3 { margin:0; font-size:var(--type-title); }
 .class-score-dashboard-body { display:grid; grid-template-columns:auto minmax(0,1fr) minmax(0,1fr); align-items:center; gap:var(--space-2); margin-block:var(--space-1); }

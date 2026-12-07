@@ -1,6 +1,7 @@
 import {periodInfo,timeSlots,expandedScheduleDates,scheduleExpansionKey,expandSchedulePeriods,selectScheduleDay,swapSlots,bindTimetableDrag} from '../components/schedule-slots.js';
 export {periodInfo,timeSlots,expandedScheduleDates,scheduleExpansionKey,expandSchedulePeriods,selectScheduleDay,swapSlots,bindTimetableDrag};
 import { render, setScheduleManage } from '../app.js';
+import {actionPopover} from '../components/action-popover.js';
 import { closeModal, modal } from '../components/modal.js';
 import * as C from '../core.js';
 import { commit, db, settings, students, up } from '../shared/data.js';
@@ -97,7 +98,7 @@ export function calendarView() {
       state.calendarDate = C.addDays(state.calendarDate, -7);
       render();
     } else shiftMonth(-1);
-  }, 'schedule-nav', 'aria-label="이전 기간"')}<strong class="schedule-period-title">${esc(state.calendarMode === 'month' ? state.calendarDate.slice(0, 7).replace('-', '.') : C.formatDate(start) + ' 주간')}</strong>${btn('›', () => {
+  }, 'schedule-nav', 'aria-label="이전 기간"')}<strong class="schedule-period-title">${esc(state.calendarMode === 'month' ? state.calendarDate.slice(0, 7).replace('-', '.') : Number(start.slice(5,7))+'.'+Number(start.slice(8,10))+'~'+Number(C.addDays(start,4).slice(5,7))+'.'+Number(C.addDays(start,4).slice(8,10)))}</strong>${btn('›', () => {
     if (state.calendarMode === 'week') {
       state.calendarDate = C.addDays(state.calendarDate, 7);
       render();
@@ -109,7 +110,7 @@ export function calendarView() {
   })}${btn(state.calendarMode === 'month' ? '주간 보기' : '월간 보기', () => {
     state.calendarMode = state.calendarMode === 'month' ? 'week' : 'month';
     render();
-  })}${btn('주말 일정 정리',weekendEventsDialog)}${btn('기본안 일괄 배포', bulkTimetable)}${btn('시수 계산', hoursDialog)}</div></div>
+  })}${actionPopover('시간표 도구',[{label:'주말 일정 정리',action:weekendEventsDialog},{label:'기본안 일괄 배포',action:bulkTimetable},{label:'시수 계산',action:hoursDialog}])}</div></div>
   <div class="row schedule-filters" role="group" aria-label="달력에 표시할 항목">${SCHEDULE_FILTERS.map(([key, label]) => btn((state.calendarFilters[key] ? '✓ ' : '') + label, () => {
     state.calendarFilters[key] = !state.calendarFilters[key];
     render();

@@ -145,6 +145,11 @@ function toolButton(label, handler, cls = '') {
   b.onclick = handler;
   return b;
 }
+function toolIconButton(label,name,handler,cls='') {
+  const button=toolButton('',handler,cls+' icon-button');
+  button.innerHTML=icon(name);button.setAttribute('aria-label',label);button.title=label;
+  return button;
+}
 function toolNotice(widget, message) {
   widget.status.textContent = message;
 }
@@ -206,6 +211,7 @@ function mountToolBoard(host, overlay) {
     toolRoot.setAttribute('aria-label', '교실 수업도구 캔버스');
     const heading = toolElement('div', 'tools-top-bar');
     const actions = toolElement('div', 'tool-controls');
+    actions.setAttribute('role','group');actions.setAttribute('aria-label','도구 제어');
     const install = toolButton('앱 설치', async () => {
       closeToolSettings();
       if (!(await requestPwaInstall())) toolRoot.querySelector('.tools-board-status').textContent = '브라우저 메뉴의 앱 설치 / 홈 화면에 추가를 이용하세요.';
@@ -218,17 +224,18 @@ function mountToolBoard(host, overlay) {
     settingsMenu.setAttribute('aria-label','도구 설정');
     settingsMenu.append(toolElement('p','tools-settings-title','도구 바 위치'),docks,install);
     const settings=toolElement('div','tools-settings');
-    const settingsToggle=toolButton('⚙️',toggleToolSettings,'tools-settings-toggle');
+    const settingsToggle=toolIconButton('도구 설정','settings',toggleToolSettings,'tools-settings-toggle');
     settingsToggle.setAttribute('aria-label','도구 설정');
     settingsToggle.setAttribute('title','도구 설정');
     settingsToggle.setAttribute('aria-haspopup','true');
     settingsToggle.setAttribute('aria-expanded','false');
     settings.append(settingsToggle);
-    const drawer = toolButton('도구 숨기기', () => setToolDrawer(!toolRoot.classList.contains('tools-drawer-collapsed')), 'tools-drawer-toggle');
+    const drawer = toolIconButton('도구 숨기기','hide', () => setToolDrawer(!toolRoot.classList.contains('tools-drawer-collapsed')), 'tools-drawer-toggle');
     drawer.setAttribute('aria-expanded', 'true');
     const boardStatus = toolElement('small', 'tools-board-status');
     boardStatus.setAttribute('role', 'status');
     const toolbar = toolElement('div', 'tools-toolbar');
+    toolbar.setAttribute('role','group');toolbar.setAttribute('aria-label','수업도구 추가');
     for (const [type, meta] of Object.entries(TOOL_TYPES)) {
       const button = toolButton(meta.label, () => createToolWindow(type), 'tools-add');
       button.insertAdjacentHTML('afterbegin', icon(meta.icon));
@@ -236,9 +243,10 @@ function mountToolBoard(host, overlay) {
     }
     toolCanvas = toolElement('div', 'tools-canvas');
     toolCanvas.append(toolElement('p', 'tools-empty', '위에서 도구를 골라 함께 배치해 보세요.'));
-    actions.append(toolButton('전체화면', toggleToolBoardScreen, 'tools-board-fullscreen'), drawer, settings, toolButton('닫기', hideToolBoard, 'tools-overlay-close'));
+    actions.append(toolIconButton('전체화면','fullscreen', toggleToolBoardScreen, 'tools-board-fullscreen'), drawer, settings, toolIconButton('닫기','close',hideToolBoard,'tools-overlay-close'));
     const reveal=toolButton('도구',()=>setToolDrawer(false),'tools-reveal');reveal.hidden=true;reveal.setAttribute('aria-label','도구 보이기');
-    heading.append(toolbar,actions);
+    const divider=toolElement('div','tools-control-separator');divider.setAttribute('role','separator');
+    heading.append(toolbar,divider,actions);
     toolRoot.append(toolCanvas,heading,boardStatus,settingsMenu,reveal);
     toolRoot.addEventListener('pointerdown', event => {
       if (!event.target.closest?.('.tools-settings, .tools-settings-menu')) closeToolSettings();
@@ -375,6 +383,17 @@ function createToolWindow(type) {
   if (type === 'qr') buildToolQr(w);
   if (type === 'soundLight') buildToolSoundLight(w);
   w.el.style.zIndex = String(++toolZ);
+  avoidToolDock(w,head);
+}
+function avoidToolDock(w,head) {
+  const canvas=toolCanvas.getBoundingClientRect(),bar=toolRoot.querySelector('.tools-top-bar').getBoundingClientRect();
+  if(!bar.height)return;
+  const box={left:bar.left-canvas.left,right:bar.right-canvas.left,top:bar.top-canvas.top,bottom:bar.bottom-canvas.top},height=head.offsetHeight;
+  const covered=rect=>rect.left<box.right&&rect.left+rect.width>box.left&&rect.top<box.bottom&&rect.top+height>box.top;
+  if(!covered(w.rect))return;
+  const candidates=[{top:box.bottom+8},{left:box.right+8},{left:box.left-w.rect.width-8},{top:box.top-height-8}].map(pos=>clampToolWindow({...w.rect,...pos},toolCanvas.clientWidth,toolCanvas.clientHeight)).filter(rect=>!covered(rect));
+  candidates.sort((a,b)=>Math.hypot(a.left-w.rect.left,a.top-w.rect.top)-Math.hypot(b.left-w.rect.left,b.top-w.rect.top));
+  if(candidates[0]){w.rect=candidates[0];applyToolRect(w);}
 }
 function bindToolMove(w, head) {
   head.onpointerdown = e => {
