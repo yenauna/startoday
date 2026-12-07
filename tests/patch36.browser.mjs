@@ -18,8 +18,8 @@ let browser;
 try {
  browser=await chromium.launch({executablePath:'/usr/bin/chromium',headless:true,args:['--no-sandbox']});const page=await browser.newPage({viewport:{width:390,height:1000}}),errors=[];page.on('pageerror',e=>errors.push(e.message));await page.route('https://cdn.jsdelivr.net/**',r=>r.abort());
  await page.goto(`http://127.0.0.1:${server.address().port}`);await page.getByRole('button',{name:'가상 명단으로 먼저 살펴보기',exact:true}).click();
- await page.evaluate(async()=>{const {store}=await import('/js/shared/state.js'),C=await import('/js/core.js');const s=store.db.students[0];await store.commit(C.teacherBalanceAdjustOps(store.db,s.id,50));for(const id of ['hair_1','outfit_1'])await store.commit(latest=>C.avatarOps(latest,s.id,id,'buy'));(await import('/js/tabs/student-view.js')).previewStudent(s.id);});
- await page.getByRole('button',{name:'아바타 옷장',exact:true}).click();
+ await page.evaluate(async()=>{const {store}=await import('/js/shared/state.js'),C=await import('/js/core.js');const s=store.db.students[0];await store.commit(C.teacherBalanceAdjustOps(store.db,s.id,50));for(const id of ['hair_1','outfit_1'])await store.commit(latest=>C.avatarOps(latest,s.id,id,'buy'));await (await import('/js/app.js')).navigate('설정');});
+ await page.locator('[data-settings-tab="아바타"]').click();
  async function checkThumb(id,category,scale){
   const card=page.locator(`[data-avatar-id=${id}]`);assert.equal(await card.getAttribute('data-avatar-category'),category);
   const metrics=await card.locator('.avatar-item-thumb img').evaluate(async img=>{
@@ -52,5 +52,5 @@ try {
   return{clip,transparent};
  });assert.equal(neck.clip,'inset(0px 0px 47%)');assert.equal(neck.transparent,0);
  await page.locator('.student-character-layers').screenshot({path:'/tmp/neck-outfit.png',animations:'disabled'});
- assert.deepEqual(errors,[]);console.log('PASS: original full-canvas PNGs unchanged; closet/shop cropped thumbnails fill >80% height; exact category scales, 108px clipping, two compact mobile cards and unchanged equipped layer transforms');
+ assert.deepEqual(errors,[]);console.log('PASS: original full-canvas PNGs unchanged; settings avatar closet/shop cropped thumbnails fill >80% height; exact category scales, 108px clipping, two compact mobile cards and unchanged equipped layer transforms');
 }finally{await browser?.close();await new Promise(r=>server.close(r));}

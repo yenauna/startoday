@@ -148,21 +148,16 @@ try {
     await page.locator('.student-profile-card').waitFor();
     const hero = await page.evaluate(() => {
       const card = document.querySelector('.student-profile-card');
-      const scene = card.querySelector('.student-character-scene'), image = card.querySelector('.student-profile-image');
-      const s = scene.getBoundingClientRect(), i = image.getBoundingClientRect();
-      return {card: Math.round(card.getBoundingClientRect().height), scene: Math.round(s.height),
-        imageInside: i.top >= s.top - 1 && i.bottom <= s.bottom + 1,
-        imageLoaded: image.complete && image.naturalWidth > 0,
+      return {card: Math.round(card.getBoundingClientRect().height),
+        character: card.querySelectorAll('.student-character-scene,.student-avatar-stage,.student-profile-image').length,
         badge: !!card.querySelector('.kingdom-badge'), title: !!card.querySelector('.kingdom-title-button'),
         areas: card.querySelectorAll('.student-profile-areas>div').length, name: card.querySelector('.student-profile-name')?.textContent.trim()};
     });
     assert.match(hero.name, /가온/);
     assert(hero.title, '칭호 버튼은 그대로 보인다');
     assert(hero.areas >= 3, '분야 칸이 그대로 보인다');
-    assert.equal(hero.imageLoaded, true);
-    assert.equal(hero.imageInside, true, `아바타가 잘리지 않는다(${width}px)`);
+    assert.equal(hero.character, 0, `학생 화면에는 캐릭터가 없다(${width}px)`);
     assert(hero.card <= (width >= 768 ? 566 : 536), `히어로가 아직 크다(${width}px: ${hero.card}px)`);
-    assert(hero.scene <= (width >= 768 ? 224 : 156), `아바타 영역이 아직 크다(${width}px: ${hero.scene}px)`);
     // 광장: 카드 안쪽 여백
     await page.getByRole('button', {name: '광장', exact: true}).click();
     for (const [key, label] of [['praise', '칭찬·신고'], ['survey', '설문'], ['songs', '노래 신청']]) {
