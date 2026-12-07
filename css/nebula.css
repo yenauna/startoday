@@ -644,7 +644,7 @@
 @media screen and (min-width:960px) {
  #app #settings-form:has([data-settings-category="기본 정보"]:not([hidden])){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:start}
  #app #settings-form>[data-settings-category="기본 정보"]{margin:0;min-width:0}
- #app #settings-form>[data-settings-category="기본 정보"]:first-child,#app #settings-form:has([data-settings-category="기본 정보"]:not([hidden]))>.settings-save{grid-column:1/-1}
+ #app #settings-form>[data-settings-category="기본 정보"]:first-child,#app #settings-form:has([data-settings-category="기본 정보"]:not([hidden]))>.settings-save-bar{grid-column:1/-1}
 }
 
 /* One compact, dark progress surface per screen. */

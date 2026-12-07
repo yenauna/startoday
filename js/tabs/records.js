@@ -170,23 +170,25 @@ export function recordCard(r, controls = true, detail = false) {
     recordEditor(r, true);
   }, recordDeletions.has(r.id))}${holdRecordDelete(r)}${r.incidentId ? btn('사건 보기', () => incidentDetail(r.incidentId)) : ''}</div>` : ''}</div><div class="record-content-line">${C.recordAreas(r).map(badge).join('')}<span class="body">${esc(r.text)}</span></div>${r.counseling?.notes ? `<div class="action">상담 · ${esc(r.counseling.notes)}</div>` : ''}${r.action ? `<div class="action">추가내용 · ${esc(r.action)}</div>` : ''}</article>`;
 }
+function filteredRecords(f) {
+  return db().records.filter(r => r.date >= f.from && r.date <= f.to && (!f.student || r.studentIds.includes(f.student)) && (!f.kind || r.kind === f.kind) && (!f.area || C.recordAreas(r).includes(C.areaName(f.area))) && (!f.q || [r.text, r.action].join(' ').includes(f.q))).sort((a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt));
+}
+function recordResults() {
+  const list=filteredRecords(state.recordFilters);
+  return `<p class="muted" role="status">${list.length}건 · 제외일의 기록은 보존되며 점수 집계에서만 제외됩니다.</p>${list.map(r=>recordCard(r)).join('')||empty('조건에 맞는 기록이 없습니다.','기간이나 필터를 바꾸어 보세요.')}`;
+}
+function applyRecordFilters(form) {
+  const values=Object.fromEntries(new FormData(form));
+  if(JSON.stringify(values)===JSON.stringify(state.recordFilters))return;
+  state.recordFilters=values;
+  const results=$('#record-results');
+  if(!results)return;
+  results.querySelectorAll('[data-action]').forEach(button=>state.actions.delete(button.dataset.action));
+  results.innerHTML=recordResults();
+}
 export function recordsView() {
-  const f = state.recordFilters,
-    list = db().records.filter(r => r.date >= f.from && r.date <= f.to && (!f.student || r.studentIds.includes(f.student)) && (!f.kind || r.kind === f.kind) && (!f.area || C.recordAreas(r).includes(C.areaName(f.area))) && (!f.q || [r.text, r.action].join(' ').includes(f.q))).sort((a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt));
-  return `<div class="toolbar"><div><h2>관찰기록</h2><small>사실을 남기고, 변화의 흐름을 살펴보세요.</small></div><div class="row">${btn('오늘', () => {
-    state.recordFilters.from = state.recordFilters.to = C.today();
-    render();
-  })}${btn('이번 달', () => {
-    state.recordFilters.from = state.date.slice(0, 7) + '-01';
-    state.recordFilters.to = state.date;
-    render();
-  })}${praiseToolbarButton(recordEditor)}${btn('사건 목록', incidentList)}${btn('+ 기록', () => recordEditor({
-    date: state.date
-  }), 'primary')}</div></div><form id="record-filter" class="filters">${dateRangeField(f.from,f.to,range=>{state.recordFilters={...Object.fromEntries(new FormData($('#record-filter'))),...range};render();})}<input type="hidden" name="from" value="${esc(f.from)}"><input type="hidden" name="to" value="${esc(f.to)}">${filterSelect('학생','student',[['','전체 학생'],...db().students.map(s=>[s.id,name(s.id)])],f.student)}${filterSelect('유형','kind',[['','전체 유형'],...C.KINDS.map(k=>[k,kindLabel(k)])],f.kind)}${filterSelect('영역','area',[['','전체 영역'],...C.areaNames(db(),true)],f.area)}${filterInput('내용 검색','q',f.q)}<button class="primary">조회</button></form><p class="muted">${list.length}건 · 제외일의 기록은 보존되며 점수 집계에서만 제외됩니다.</p>${list.map(r => recordCard(r)).join('') || empty('조건에 맞는 기록이 없습니다.', '기간이나 필터를 바꾸어 보세요.')}${bindLater('record-filter', 'submit', e => {
-    e.preventDefault();
-    state.recordFilters = Object.fromEntries(new FormData(e.target));
-    render();
-  })}`;
+  const f=state.recordFilters;
+  return `<div class="toolbar"><div><h2>관찰기록</h2><small>사실을 남기고, 변화의 흐름을 살펴보세요.</small></div><div class="row">${praiseToolbarButton(recordEditor)}${btn('사건 목록',incidentList)}${btn('+ 기록',()=>recordEditor({date:state.date}),'primary')}</div></div><form id="record-filter" class="filters record-filters" role="search" aria-label="기록 필터">${dateRangeField(f.from,f.to,range=>{state.recordFilters={...Object.fromEntries(new FormData($('#record-filter'))),...range};render();},'조회 기간',{presets:[{label:'이번 달',range:()=>C.monthRange(C.today().slice(0,7))}]})}<input type="hidden" name="from" value="${esc(f.from)}"><input type="hidden" name="to" value="${esc(f.to)}">${filterSelect('학생','student',[['','전체 학생'],...db().students.map(s=>[s.id,name(s.id)])],f.student)}${filterSelect('유형','kind',[['','전체 유형'],...C.KINDS.map(k=>[k,kindLabel(k)])],f.kind)}${filterSelect('영역','area',[['','전체 영역'],...C.areaNames(db(),true)],f.area)}${filterInput('내용 검색','q',f.q)}</form><div id="record-results">${recordResults()}</div>${bindLater('record-filter','submit',event=>{event.preventDefault();applyRecordFilters(event.target);})}${bindLater('record-filter','change',event=>applyRecordFilters(event.currentTarget))}${bindLater('record-filter','input',event=>{if(event.target.name==='q'&&!event.isComposing)applyRecordFilters(event.currentTarget);})}${bindLater('record-filter','compositionend',event=>applyRecordFilters(event.currentTarget))}`;
 }
 export function incidentList() {
   modal('사건 목록', `${btn('+ 사건 기록', () => recordEditor({

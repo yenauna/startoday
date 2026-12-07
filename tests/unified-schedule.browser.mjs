@@ -64,10 +64,10 @@ try{
  assert((await page.locator('.schedule-task').first().locator('.schedule-task-count').innerText()).includes('1/20'));
  assert.equal(await page.evaluate(async()=>(await import('/js/shared/state.js')).store.db.assignmentStates[0].status),'완료');
  // 루틴 카드의 일괄 완료·리셋
- await page.locator('.schedule-routine').first().getByRole('button',{name:'전체 완료',exact:true}).click();
+ await page.locator('.schedule-routine').first().getByRole('button',{name:'우유 마시기 일괄 상태',exact:true}).click();await page.getByRole('button',{name:'전체 완료',exact:true}).click();
  await page.waitForTimeout(400);
  assert((await page.locator('.schedule-routine').first().locator('.schedule-routine-count').innerText()).includes('20/20'));
- await page.locator('.schedule-routine').first().getByRole('button',{name:'리셋',exact:true}).click();
+ await page.locator('.schedule-routine').first().getByRole('button',{name:'우유 마시기 일괄 상태',exact:true}).click();await page.getByRole('button',{name:'전체 리셋',exact:true}).click();
  await page.waitForTimeout(400);
  assert((await page.locator('.schedule-routine').first().locator('.schedule-routine-count').innerText()).includes('0/20'));
  // 시간표 드래그 교환
@@ -79,7 +79,7 @@ try{
  assert.notEqual(before,after,'드래그로 교시가 바뀐다');
  assert(after.includes('4:국어'),after);
  // 전체 관리 패널과 옛 주소
- await page.locator('.schedule-card-assignments').getByRole('button',{name:'전체 관리',exact:true}).click();
+ await page.locator('.schedule-card-assignments').getByRole('button',{name:'과제 전체',exact:true}).click();
  await page.waitForTimeout(300);
  assert.equal(await page.locator('#schedule-manage .assignment-calendar-panel').count(),1);
  await page.locator('#schedule-manage').getByRole('button',{name:'닫기',exact:true}).click();
