@@ -428,3 +428,4 @@ await import('./teacher-workflow.sql.mjs');
 await import('./constitution-coupon.sql.mjs');
 
 await import('./teacher-only-shop.sql.mjs');
+await import('./class-score.sql.mjs');

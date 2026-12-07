@@ -1,4 +1,5 @@
 import {installTeacherRefresh} from './shared/teacher-refresh.js';
+import {refreshClassScoreWeek} from './shared/class-score-sync.js';
 import {bindTimetableDrag} from './components/schedule-slots.js';
 import {loadScreen,loadedScreen,lazyView,screenAction} from './shared/lazy-screens.js';
 import {TEACHER_MENU,teacherRoute} from './shared/teacher-navigation.js';
@@ -73,7 +74,17 @@ function settleLocalFinance(){
  }).catch(error=>toast(error.message)).finally(()=>{localFinanceRefresh=null;});
 }
 let hydrationScheduled=false;
+let classScoreRefresh=null;
+function settleClassScoreWeek(){
+ if(classScoreRefresh||!store.db?.settings?.[0]?.classScore?.enabled)return;
+ const scope=store.mode+':'+store.classId;
+ classScoreRefresh=refreshClassScoreWeek(store,state,{canApply:()=>!document.hidden&&navigator.onLine!==false&&!document.querySelector('#modal[open]')&&!document.activeElement?.closest?.('input,textarea,select,[contenteditable=true]')}).then(changed=>{
+  if(!changed||scope!==store.mode+':'+store.classId)return;
+  if(state.locked)screenAction('classroom','classroom').catch(error=>toast(error.message));else render();
+ }).catch(error=>toast(error.message)).finally(()=>{classScoreRefresh=null;});
+}
 export function render() {
+  settleClassScoreWeek();
   settleLocalFinance();
   stopMobileRecordBar();
   syncViewportPreview(!!db()&&!(state.studentPasswordPending||state.viewMode==='student'||state.studentUser||state.impersonatingStudentId));
@@ -166,7 +177,7 @@ window.addEventListener('startoday-auth', () => {
   render();
 });
 window.addEventListener('startoday-error', e => toast(e.detail));
-window.addEventListener('online', () => toast('네트워크가 연결되었습니다. 새로고침으로 최신 자료를 확인하세요.'));
+window.addEventListener('online', () => {toast('네트워크가 연결되었습니다. 새로고침으로 최신 자료를 확인하세요.');settleClassScoreWeek();});
 window.addEventListener('offline', () => toast('네트워크 연결이 끊겼습니다. 클라우드 저장은 연결 후 다시 시도하세요.'));
 let finishBoot;
 export const appReady=new Promise(resolve=>{finishBoot=resolve;});
@@ -186,6 +197,9 @@ export async function boot() {
 }
 installGlobalEvents();
 installTeacherRefresh(store,state);
+setInterval(settleClassScoreWeek,30000);
+window.addEventListener('focus',settleClassScoreWeek);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)settleClassScoreWeek();});
 registerReloadGuard(()=>!!(store.busy||store.syncLoading||store.fullLoad));
 setupPwa();
 boot();

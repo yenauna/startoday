@@ -21,6 +21,7 @@ test('통계·수업도구 탭 라우팅을 지원하고 이전 학생 주소는
     loadedScreen:()=>context,lazyView:(key,method)=>context[method](),screenAction:(key,method,...args)=>Promise.resolve(context[method](...args)),
     btn:(label)=>label,openNoticeBoard:()=>{},
     setupPwa:()=>{},
+    setInterval:()=>0,
     teacherSquareView:()=>'광장',
     setTeacherSquareTab:key=>{state.squareTab=key;},
     noticesView:()=>'알림장',
@@ -51,6 +52,7 @@ test('통계·수업도구 탭 라우팅을 지원하고 이전 학생 주소는
       addEventListener() {}
     },
     document: {
+      addEventListener() {},
       querySelector: () => null,
       body: {
         classList: {

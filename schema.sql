@@ -854,6 +854,58 @@ do $$begin if to_regclass('public.startoday_areas') is not null then
 end if;end $$;
 
 
+create or replace function public.startoday_validate_class_score(value jsonb) returns void language plpgsql set search_path=public,pg_temp as $$
+declare entry jsonb;band jsonb;key text;num numeric;previous_max numeric;day date;
+begin
+ if jsonb_typeof(value) is distinct from 'object' or jsonb_typeof(value->'enabled') is distinct from 'boolean' then raise exception 'INVALID_CLASS_SCORE';end if;
+ if jsonb_typeof(value->'startScore') is distinct from 'number' then raise exception 'INVALID_CLASS_SCORE';end if;
+ num:=(value->>'startScore')::numeric;if num<>trunc(num) or num not between -2147483648 and 2147483647 then raise exception 'INVALID_CLASS_SCORE';end if;
+ if jsonb_typeof(value->'bands') is distinct from 'array' then raise exception 'INVALID_CLASS_SCORE';end if;
+ if jsonb_array_length(value->'bands')<1 then raise exception 'INVALID_CLASS_SCORE';end if;
+ for band in select * from jsonb_array_elements(value->'bands') loop
+  if jsonb_typeof(band) is distinct from 'object' or jsonb_typeof(band->'rule') is distinct from 'string' or length(band->>'rule') not between 1 and 80 or btrim(regexp_replace(band->>'rule','[[:space:]　]','','g'),chr(65279))='' then raise exception 'INVALID_CLASS_SCORE';end if;
+  foreach key in array array['min','max'] loop
+   if jsonb_typeof(band->key) is distinct from 'number' then raise exception 'INVALID_CLASS_SCORE';end if;
+   num:=(band->>key)::numeric;if num<>trunc(num) or num not between -2147483648 and 2147483647 then raise exception 'INVALID_CLASS_SCORE';end if;
+  end loop;
+  if (band->>'min')::numeric>(band->>'max')::numeric then raise exception 'INVALID_CLASS_SCORE';end if;
+ end loop;
+ for band in select b from jsonb_array_elements(value->'bands') b order by (b->>'min')::numeric loop
+  if previous_max is not null and (band->>'min')::numeric<>previous_max+1 then raise exception 'INVALID_CLASS_SCORE';end if;
+  previous_max:=(band->>'max')::numeric;
+ end loop;
+ if jsonb_typeof(value->'current') is distinct from 'object' or jsonb_typeof(value#>'{current,log}') is distinct from 'array' then raise exception 'INVALID_CLASS_SCORE';end if;
+ if jsonb_array_length(value#>'{current,log}')>50 then raise exception 'INVALID_CLASS_SCORE';end if;
+ for entry in select * from jsonb_array_elements(value#>'{current,log}') loop
+  if jsonb_typeof(entry) is distinct from 'object' or jsonb_typeof(entry->'at') is distinct from 'string' or entry->>'at' !~ '^\d{4}-\d{2}-\d{2}T' or (entry->>'at')::timestamptz is null or jsonb_typeof(entry->'delta') is distinct from 'number' or (entry->>'delta')::numeric not in (-1,1) then raise exception 'INVALID_CLASS_SCORE';end if;
+  if entry ? 'memo' and (jsonb_typeof(entry->'memo') is distinct from 'string' or length(entry->>'memo')>200) then raise exception 'INVALID_CLASS_SCORE';end if;
+ end loop;
+ if jsonb_typeof(value->'history') is distinct from 'array' then raise exception 'INVALID_CLASS_SCORE';end if;
+ if jsonb_array_length(value->'history')>60 or (select count(distinct e->>'weekStart') from jsonb_array_elements(value->'history') e)<>jsonb_array_length(value->'history') then raise exception 'INVALID_CLASS_SCORE';end if;
+ for entry in select value->'current' union all select value->'applied' union all select value->'pending' union all select * from jsonb_array_elements(value->'history') loop
+  if entry is null or entry='null'::jsonb then continue;end if;
+  if jsonb_typeof(entry) is distinct from 'object' or jsonb_typeof(entry->'weekStart') is distinct from 'string' or entry->>'weekStart' !~ '^\d{4}-\d{2}-\d{2}$' then raise exception 'INVALID_CLASS_SCORE';end if;
+  day:=(entry->>'weekStart')::date;if to_char(day,'YYYY-MM-DD')<>entry->>'weekStart' or extract(isodow from day)<>1 then raise exception 'INVALID_CLASS_SCORE';end if;
+ end loop;
+ foreach key in array array['applied','pending'] loop
+  entry:=value->key;
+  if key='applied' and entry is null then raise exception 'INVALID_CLASS_SCORE';end if;
+  if entry is null or entry='null'::jsonb then continue;end if;
+  if jsonb_typeof(entry->'bandIndex') is distinct from 'number' or jsonb_typeof(entry->'fromScore') is distinct from 'number' then raise exception 'INVALID_CLASS_SCORE';end if;
+  num:=(entry->>'bandIndex')::numeric;if num<>trunc(num) or num<0 or num>=jsonb_array_length(value->'bands') then raise exception 'INVALID_CLASS_SCORE';end if;
+  num:=(entry->>'fromScore')::numeric;if num<>trunc(num) or num not between -2147483648 and 2147483647 then raise exception 'INVALID_CLASS_SCORE';end if;
+  band:=value->'bands'->((entry->>'bandIndex')::integer);if num<(band->>'min')::numeric or num>(band->>'max')::numeric then raise exception 'INVALID_CLASS_SCORE';end if;
+ end loop;
+ if jsonb_typeof(value#>'{current,score}') is distinct from 'number' then raise exception 'INVALID_CLASS_SCORE';end if;
+ num:=(value#>>'{current,score}')::numeric;if num<>trunc(num) or num not between -2147483648 and 2147483647 then raise exception 'INVALID_CLASS_SCORE';end if;
+ for entry in select * from jsonb_array_elements(value->'history') loop
+  if jsonb_typeof(entry->'finalScore') is distinct from 'number' then raise exception 'INVALID_CLASS_SCORE';end if;
+  num:=(entry->>'finalScore')::numeric;if num<>trunc(num) or num not between -2147483648 and 2147483647 then raise exception 'INVALID_CLASS_SCORE';end if;
+ end loop;
+exception when others then raise exception 'INVALID_CLASS_SCORE';
+end $$;
+revoke all on function public.startoday_validate_class_score(jsonb) from public,anon,authenticated;
+
 create or replace function public.startoday_commit(p_class_id uuid,p_revision bigint,p_ops jsonb) returns bigint language plpgsql security definer set search_path=public as $$
 declare c public.startoday_classes; op jsonb; t text; v jsonb; old jsonb; n bigint; stamp text; quest jsonb; goal integer; key text; entry jsonb;
 begin
@@ -871,6 +923,7 @@ begin
  else
  v:=op->'data';
  if jsonb_typeof(v)<>'object' or v->>'id' is distinct from op->>'id' then raise exception 'INVALID_DATA'; end if;
+ if t='settings' and v ? 'classScore' then perform public.startoday_validate_class_score(v->'classScore');end if;
  if t='notices' then
   if v->>'date' is null or v->>'date' !~ '^\d{4}-\d{2}-\d{2}$' or to_char((v->>'date')::date,'YYYY-MM-DD')<>v->>'date' or v->>'id'<>'notice:'||(v->>'date') then raise exception 'INVALID_NOTICE';end if;
   foreach key in array array['lifeText','extraMemo','renderedText'] loop
@@ -1169,6 +1222,17 @@ revoke all on function public.startoday_coin_balance(uuid,text),public.startoday
 create or replace function public.startoday_avatar_catalog() returns jsonb language sql immutable set search_path=public,pg_temp as $$ select '[{"id": "hair_1", "name": "동글 밤톨머리", "category": "머리", "price": 10, "image": "assets/avatar/hair_1.png", "description": "둥근 실루엣과 도톰한 앞머리"}, {"id": "outfit_1", "name": "첫걸음 교복 · 바지", "category": "옷", "price": 10, "image": "assets/avatar/outfit_1.png", "description": "흰 셔츠와 베이지 니트 조끼, 갈색 바지"}]'::jsonb $$;
 revoke all on function public.startoday_avatar_catalog() from public,anon,authenticated;
 
+create or replace function public.startoday_class_score_payload(config jsonb,day date) returns jsonb language plpgsql set search_path=public,pg_temp as $$
+declare score jsonb:=config->'classScore';current_score jsonb;applied jsonb;week text:=to_char(day-(extract(isodow from day)::integer-1),'YYYY-MM-DD');
+begin
+ if score->'enabled' is distinct from 'true'::jsonb then return null;end if;
+ current_score:=(score->'current')-'log';applied:=score->'applied';
+ if current_score->>'weekStart'<week then current_score:=jsonb_build_object('weekStart',week,'score',score->'startScore');end if;
+ if score->'pending'<>'null'::jsonb and score#>>'{pending,weekStart}'<=week then applied:=score->'pending';end if;
+ return jsonb_build_object('enabled',true,'startScore',score->'startScore','bands',score->'bands','current',current_score,'applied',applied);
+end $$;
+revoke all on function public.startoday_class_score_payload(jsonb,date) from public,anon,authenticated;
+
 create or replace function public.startoday_student_payload(cid uuid,sid text)
 returns jsonb language plpgsql security definer set search_path=public,pg_temp as $$
 declare student jsonb; config jsonb; day text:=to_char(now() at time zone 'Asia/Seoul','YYYY-MM-DD');
@@ -1220,7 +1284,7 @@ begin
  ) e),'[]'::jsonb)) into calendar;
  result:=jsonb_build_object('avatar',jsonb_build_object('catalog',public.startoday_avatar_catalog(),'owned',case when jsonb_typeof(student->'avatarOwned')='array' then student->'avatarOwned' else '[]'::jsonb end,'equipped',case when jsonb_typeof(student->'avatarEquipped')='object' then student->'avatarEquipped' else '{}'::jsonb end),'economy',public.startoday_economy_payload(cid,sid),'student',jsonb_build_object('id',sid,'no',student->'no','name',student->>'name','equippedTitle',student->>'equippedTitle','nickname',student->>'nickname','rewardTitles',coalesce((select jsonb_agg(jsonb_build_object('id',t->>'id','name',t->>'name')) from jsonb_array_elements(coalesce(student->'rewardTitles','[]'::jsonb)) t),'[]'::jsonb)),'titleCounts',public.startoday_kingdom_counts(cid,sid),'titleConfig',public.startoday_title_config(cid),'className',coalesce(config->>'className','우리반'),'classConstitution',config->>'classConstitution','songRequestsEnabled',coalesce((config->>'songRequestsEnabled')::boolean,true),'date',day,'lunchAfterPeriod',case when config->>'lunchAfterPeriod' in ('3','4','5') then (config->>'lunchAfterPeriod')::integer else 4 end,'score',totals,'praise',letters,'tasks',tasks,'routines',routines,'timetable',timetable,'calendar',calendar,'checkingAssignments',coalesce((select jsonb_agg(jsonb_build_object('id',a.id,'title',a.data->>'title')) from public.startoday_assignments a where a.class_id=cid and a.data->>'checkerStudentId'=sid and coalesce(a.data->>'isQuest','false')<>'true' and public.startoday_assignment_occurs(a.data,day)),'[]'::jsonb));
  result:=result||jsonb_build_object('survey',(select jsonb_build_object('id',s.id,'title',s.title,'status',s.status,'reasonTags',public.startoday_survey_reason_tags(s.data->'reasonTags'),'submitted',exists(select 1 from public.startoday_survey_responses r where r.class_id=cid and r.survey_id=s.id and r.student_id=sid),'peers',coalesce((select jsonb_agg(jsonb_build_object('id',p.id,'name',p.data->>'name') order by (p.data->>'no')::integer) from public.startoday_students p where p.class_id=cid and p.id<>sid and p.data->>'deletedAt' is null),'[]'::jsonb)) from public.startoday_surveys s where s.class_id=cid and s.status='open' order by s.created_at desc limit 1));
- return result||jsonb_build_object('meeting',public.startoday_meeting_payload(cid,sid,false))||jsonb_build_object('square',public.startoday_praise_student_payload(cid,sid))||jsonb_build_object('songs',public.startoday_song_student_payload(cid,sid));
+ return result||jsonb_build_object('classScore',public.startoday_class_score_payload(config,day::date))||jsonb_build_object('meeting',public.startoday_meeting_payload(cid,sid,false))||jsonb_build_object('square',public.startoday_praise_student_payload(cid,sid))||jsonb_build_object('songs',public.startoday_song_student_payload(cid,sid));
 end $$;
 revoke all on function public.startoday_student_payload(uuid,text) from public,anon,authenticated;
 -- Remove the code-based public API so it cannot bypass mandatory password changes.

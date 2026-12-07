@@ -1,4 +1,5 @@
 import {screenAction} from '../shared/lazy-screens.js';
+import {classScoreSettingsPanel} from '../components/class-score.js';
 import {makeArchiveEntry} from '../shared/year-archives.js';
 import { subjectPaletteFields, bindSubjectPalette } from '../components/subject-colors.js';
 import { render } from '../app.js';
@@ -12,7 +13,7 @@ import { schoolPickerFields, bindSchoolPicker } from '../components/school-picke
 import { pcPreviewActive, togglePcPreview } from '../components/viewport-preview.js';
 import { koreanPasswordField, bindKoreanPasswordFields } from '../components/korean-password.js';
 import { validateKoreanPassword } from '../shared/student-auth.js';
-const settingsCategories = ['기본 정보', '교실화면', '학사일정', '과목·전담', '분야 종류', '칭호 관리', '학생 명단', '데이터 백업'];
+const settingsCategories = ['기본 정보', '교실화면', '학급 점수', '학사일정', '과목·전담', '분야 종류', '칭호 관리', '학생 명단', '데이터 백업'];
 let settingsCategory = '기본 정보';
 export function settingsView() {
   startRosterSync();
@@ -47,7 +48,7 @@ export function settingsView() {
     if (e.target.name === 'springBreak') $('#spring-dates').disabled = !e.target.checked;
     // 체크·고르기 항목은 과목 '사용' 체크와 같은 규칙으로 바꾸는 즉시 저장한다.
     if (e.target.matches('input[type=checkbox],select[name]')) queueSettingsAutoSave();
-  })}${areasSettings()}${titleSettings()}${bindLater('backup-input', 'change', e => importBackup(e.target.files[0]))}</div></div>${bindSettingsCategory()}${bindSchoolSettings()}`;
+  })}${classScoreSettingsPanel()}${areasSettings()}${titleSettings()}${bindLater('backup-input', 'change', e => importBackup(e.target.files[0]))}</div></div>${bindSettingsCategory()}${bindSchoolSettings()}`;
 }
 // 화면·계정 동작(PC 화면 점검, 로그아웃)은 설정 탭 맨 위 한 줄에 모아 둔다.
 // 모바일은 하단 탭 바, 넓은 화면은 설정 탭 어느 쪽에서도 같은 자리에서 찾을 수 있다.

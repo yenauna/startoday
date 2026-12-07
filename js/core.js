@@ -1,5 +1,7 @@
 import {validateClassConstitution} from './constitution.js';
 export * from './constitution.js';
+import {validateClassScore} from './class-score.js';
+export * from './class-score.js';
 import {jobsSnapshot,jobSalaryCounts} from './jobs.js';
 export * from './jobs.js';
 import {validateNotice} from './notices.js';
@@ -413,7 +415,7 @@ export function applyOps(db, ops) {
       if (op.data.id !== op.id) throw Error('데이터 ID가 일치하지 않습니다.');
       const data = structuredClone(op.data);
       if(op.table==='notices')validateNotice(data);
-      if(op.table==='settings'){if(data.classConstitution!==undefined)validateClassConstitution(data.classConstitution);if(data.randomCoupon!==undefined)validateRandomCouponConfig(data.randomCoupon);}
+      if(op.table==='settings'){if(Object.hasOwn(data,'classScore'))validateClassScore(data.classScore);if(data.classConstitution!==undefined)validateClassConstitution(data.classConstitution);if(data.randomCoupon!==undefined)validateRandomCouponConfig(data.randomCoupon);}
       if(op.table==='shop_items'){validateShopVisibility(data);if(data.randomCouponEligible!==undefined&&typeof data.randomCouponEligible!=='boolean')throw Error('랜덤 쿠폰 후보 설정을 확인하세요.');}
       if (op.table === 'records') data.createdAt = (i >= 0 && list[i].createdAt) || data.createdAt || now();
       if (op.table === 'students' && i >= 0 && Array.isArray(list[i].rewardTitles)) data.rewardTitles = mergeRewardTitles(list[i].rewardTitles, data.rewardTitles);
@@ -689,6 +691,7 @@ export function validateBackup(x) {
   if (x.data.areas.some(a => typeof a.name !== 'string' || !a.name.trim() || !Number.isInteger(a.sortOrder) || a.sortOrder < 0) || new Set(x.data.areas.map(a => a.name)).size !== x.data.areas.length) throw Error('분야 형식 오류');
   if (x.data.settings.length !== 1 || x.data.settings[0].id !== 'main') throw Error('설정 데이터가 올바르지 않습니다.');
   if(x.data.settings[0].classConstitution!==undefined)validateClassConstitution(x.data.settings[0].classConstitution);
+  if(Object.hasOwn(x.data.settings[0],'classScore'))validateClassScore(x.data.settings[0].classScore);
   if(x.data.settings[0].randomCoupon!==undefined)validateRandomCouponConfig(x.data.settings[0].randomCoupon);
   for(const item of x.data.shop_items){validateShopVisibility(item);if(item.randomCouponEligible!==undefined&&typeof item.randomCouponEligible!=='boolean')throw Error('랜덤 쿠폰 후보 설정을 확인하세요.');}
   for (const r of x.data.records) if (!Array.isArray(r.studentIds) || !Array.isArray(r.areas) || !KINDS.includes(r.kind) || typeof r.text !== 'string' || typeof r.createdAt !== 'string') throw Error('기록 형식 오류');
