@@ -196,7 +196,7 @@ console.log('PASS: 지난 진행중 과제/점심 위치/시간 의미, 완료 +
 // XP title replacement: content keywords never count; assigned areas do.
 await pg.exec('set role authenticated');await asUser(owner);snap=await snapshot();revision=Number(snap.revision);
 const xpOps=Array.from({length:14},(_,i)=>({table:'records',id:'xp-title-'+i,data:{id:'xp-title-'+i,date:day,kind:'칭찬',studentIds:['s1'],text:'단어와 무관',areas:['학습태도','학습']}}));xpOps.push({table:'records',id:'keywords-ignored',data:{id:'keywords-ignored',date:day,kind:'칭찬',studentIds:['s1'],text:'독서 청소 준비물',areas:[]}});await commit(xpOps);
-await pg.exec('set role anon');let kingdomView=await schoolLogin('새암호123');assert.equal(kingdomView.titleCounts.learning,14);assert.equal(kingdomView.titleCounts.reading,undefined);assert.deepEqual(kingdomView.titleCounts,C.kingdomCounts((await(async()=>{await pg.exec('set role authenticated');await asUser(owner);return(await snapshot()).data;})()),'s1',day));
+await pg.exec('set role anon');let kingdomView=await schoolLogin('새암호123');assert.equal(kingdomView.titleCounts.learning,14);assert.equal(kingdomView.titleCounts.reading,0);assert.deepEqual(kingdomView.titleCounts,C.kingdomCounts((await(async()=>{await pg.exec('set role authenticated');await asUser(owner);return(await snapshot()).data;})()),'s1',day));
 await pg.exec('set role anon');async function titleSet(title,no=1,password='새암호123'){return(await pg.query('select public.startoday_student_title_set($1,$2,$3,$4,$5,$6) as data',['NEIS001','5','오',no,password,title])).rows[0].data;}
 assert.equal(await titleSet('reading:1'),null);assert.equal(await titleSet('jobs:3'),null);assert.equal(await titleSet('learning:99'),null);assert.equal(await titleSet('learning:1',1,'틀린암호123'),null);assert.equal(await titleSet('learning:1',2,'행복한5반'),null);
 assert.equal(await titleSet('learning:1'),null);
@@ -429,3 +429,5 @@ await import('./constitution-coupon.sql.mjs');
 
 await import('./teacher-only-shop.sql.mjs');
 await import('./class-score.sql.mjs');
+
+await import('./books.sql.mjs');

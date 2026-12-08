@@ -199,7 +199,7 @@ try {
   assert.equal(await page.locator('.student-profile-score strong').innerText(), String(expected.total));
   assert.ok((await page.locator('.student-profile-name').innerText()).includes('이름이아주긴우리반가온'));
   assert.ok((await page.locator('.student-profile-card .kingdom-badge').innerText()).includes('든든한 수호자'));
-  assert.equal(await rootHome.locator(':scope > .student-card').count(), 6);
+  assert.equal(await rootHome.locator(':scope > .student-card').count(), 7);
   assert.equal(await page.locator('.student-timetable-card .subject-title').count(), 2);
   assert.ok((await page.locator('.student-tasks-card').innerText()).includes(expected.long));
   assert.ok((await page.locator('.student-tasks-card').innerText()).includes('면제'));

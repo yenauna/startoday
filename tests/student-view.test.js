@@ -67,6 +67,9 @@ function fixture() {
     state,
     store,
     render() {},
+    studentBooksView: () => '<section class="student-books-card">책방</section>',
+    resetStudentBooks() {},
+    booksMessage: error => error.message,
     closeModal() {},
     esc: C.esc,
     input: () => '',
@@ -504,4 +507,17 @@ test('다가오는 과제가 없으면 구역을 그리지 않고, 있으면 날
  assert.ok(html.includes('내일 · D-1'));
  assert.ok(html.includes('받아쓰기 연습'));
  assert.ok(!html.includes('D-0'));
+});
+
+
+test('클라우드 책방 제출·조회와 검색 프록시는 이름을 포함한 학생 인증을 POST 본문으로 전달한다',async()=>{
+ const f=fixture(),snapshot=f.context.studentSnapshot(f.source,f.source.students[0]),calls=[];
+ f.store.mode='cloud';f.store.signalChange=()=>{};
+ f.store.client={rpc:async(name,args)=>{calls.push({name,args});return{data:{classId:'class',revision:1,books:C.bookProjection(f.source,'one')}};},functions:{invoke:async(name,args)=>{calls.push({name,args});return{data:{books:[],hasMore:false}};}}};
+ f.context.enterStudent(snapshot,{school:'체험초등학교',grade:5,classGroup:'1',no:1,name:'가온'},'푸른바람7');
+ await f.context.studentBooksAct('list',{targetId:'two'});
+ assert.equal(calls[0].name,'startoday_student_books');assert.equal(calls[0].args.p_name,'가온');assert.equal(calls[0].args.p_password,'푸른바람7');assert.equal(calls[0].args.p_payload.targetId,'two');
+ await f.context.searchStudentBooks('새 책',1);
+ assert.equal(calls[1].name,'kakao-book-search');assert.equal(calls[1].args.body.identity.p_name,'가온');assert.equal(calls[1].args.body.identity.p_password,'푸른바람7');assert.equal(calls[1].args.body.query,'새 책');
+ assert(!JSON.stringify(f.state.studentSnapshot).includes('푸른바람7'));
 });

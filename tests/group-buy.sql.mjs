@@ -2,8 +2,8 @@ import {createRequire} from 'node:module';
 import {readFile} from 'node:fs/promises';
 import assert from 'node:assert/strict';
 import * as C from '../js/core.js';
-const {PGlite}=createRequire(import.meta.url)(process.env.PGLITE_MODULE||'@electric-sql/pglite');
-const pg=new PGlite();
+const sqlRequire=createRequire(import.meta.url),{PGlite}=sqlRequire(process.env.PGLITE_MODULE||'@electric-sql/pglite'),{pgcrypto}=sqlRequire('@electric-sql/pglite/contrib/pgcrypto');
+const pg=new PGlite({extensions:{pgcrypto}});
 try {
 await pg.exec(`create role anon;create role authenticated;create schema auth;create table auth.users(id uuid primary key);create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;grant usage on schema auth to authenticated;grant execute on function auth.uid() to authenticated;`);
 const schema=await readFile(new URL('../schema.sql',import.meta.url),'utf8');

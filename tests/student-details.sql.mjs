@@ -2,8 +2,8 @@ import {createRequire} from 'node:module';
 import {readFile} from 'node:fs/promises';
 import assert from 'node:assert/strict';
 import * as C from '../js/core.js';
-const {PGlite}=createRequire(import.meta.url)(process.env.PGLITE_MODULE||'@electric-sql/pglite');
-const pg=new PGlite();
+const sqlRequire=createRequire(import.meta.url),{PGlite}=sqlRequire(process.env.PGLITE_MODULE||'@electric-sql/pglite'),{pgcrypto}=sqlRequire('@electric-sql/pglite/contrib/pgcrypto');
+const pg=new PGlite({extensions:{pgcrypto}});
 await pg.exec(`create role anon;create role authenticated;create schema auth;create table auth.users(id uuid primary key);create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;grant usage on schema auth to authenticated;grant execute on function auth.uid() to authenticated;`);
 const schema=await readFile(new URL('../schema.sql',import.meta.url),'utf8');await pg.exec(schema);await pg.exec(schema);
 const owner=C.uid();await pg.query('insert into auth.users values($1)',[owner]);
@@ -17,6 +17,7 @@ d.students=[{id:'one',no:1,name:'가온',password:'나만암호7',passwordChange
 d.records=Array.from({length:65},(_,i)=>({id:'letter-'+i,date:C.addDays(date,-i),kind:'칭찬',studentIds:['one'],text:'편지 '+i,areas:['학습'],createdAt:C.now()}));
 d.records.push({id:'private',date,kind:'지도',studentIds:['one'],text:'PRIVATE_ADVICE',areas:['관계'],createdAt:C.now()},{id:'future',date:C.addDays(date,1),kind:'칭찬',studentIds:['one'],text:'FUTURE_PRAISE',areas:['학습'],createdAt:C.now()},{id:'other',date,kind:'칭찬',studentIds:['two'],text:'OTHER_PERSON',areas:['학습'],createdAt:C.now()});
 d.shop_items=[{id:C.uid(),category:'수학',name:'면제',price:10,stock:2},{id:C.uid(),category:'글쓰기',name:'도움권',price:0,stock:null}];
+Object.assign(d,C.applyOps(d,C.teacherBalanceAdjustOps(d,'one',640)));
 await commit(C.TABLES.flatMap(table=>d[table].map(data=>({table,id:data.id,data}))));
 let student=await login();assert.equal(student.praise.length,65);assert.equal(student.score.total,64);const titles=student.titleCounts;
 for(const [period,count]of [['all',65],['recent3',3],['30d',30],['7d',7],['month',Number(date.slice(-2))]]){

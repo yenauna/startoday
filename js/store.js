@@ -1,4 +1,5 @@
 import {waitForRuntime} from './shared/runtime-ready.js';
+import {booksOps} from './books.js';
 import {jobsOps} from './jobs.js';
 import {meetingOps} from './meetings.js';
 import {praiseOps,praiseReviewOps} from './praise.js';
@@ -346,6 +347,27 @@ export class Store {
     } finally {
       this.busy = false;
     }
+  }
+  async booksAction(action,payload={},studentId=null){
+    this.assertComplete();
+    const scope=this.mode+':'+this.classId+':'+(this.user?.id||'');
+    const execute=async()=>{
+      this.assertComplete();
+      if(scope!==this.mode+':'+this.classId+':'+(this.user?.id||''))throw Error('화면이 변경되었습니다.');
+      if(this.mode==='cloud'){
+        if(this.busy)throw Error('저장 중입니다.');this.busy=true;
+        try{const {data,error}=await this.client.rpc('startoday_teacher_books',{p_class_id:this.classId,p_action:action,p_payload:payload,p_student_id:studentId});if(error)throw error;
+          if(scope!==this.mode+':'+this.classId+':'+(this.user?.id||''))throw Error('화면이 변경되었습니다.');
+          this.db=normalizeDB(data.data);this.revision=data.revision;this.booksPreview=data.booksPreview||null;this.publishSync();
+        }finally{this.busy=false;}
+      }else{
+        if(!['demo','local'].includes(this.mode))throw Error('로그인이 필요합니다.');
+        const saved=localStorage.getItem('startoday-demo-v1');if(saved)this.db=normalizeDB(JSON.parse(saved));
+        if(action!=='list'){const ops=booksOps(this.db,studentId,action,payload,studentId===null);if(ops.length)await this.commitSnapshot(ops);}
+      }
+      return this.db;
+    };
+    if(typeof navigator!=='undefined'&&navigator.locks)return navigator.locks.request('startoday-economy:'+this.mode+':'+this.classId,execute);return execute();
   }
   async jobsAction(action,payload={},studentId=null){
     this.assertComplete();

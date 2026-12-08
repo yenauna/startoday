@@ -158,7 +158,7 @@ try {
     name: '칭호도감 열기',
     exact: true
   }).click();
-  assert.equal(await page.locator('#modal .kingdom-domain').count(), 6);
+  assert.equal(await page.locator('#modal .kingdom-domain').count(), 7);
   assert((await page.locator('#modal [data-kingdom-domain=learning]').textContent()).includes('15회 남았어요'));
   assert((await page.locator('#modal [data-kingdom-domain=life]').textContent()).includes('질서의 파수꾼'));
   assert((await page.locator('#modal [data-kingdom-domain=jobs]').textContent()).includes('최고 단계'));
@@ -204,6 +204,7 @@ try {
     exact: true
   }).click();
   await page.locator('#modal input[name=no]').fill('1');
+  await page.locator('#modal input[name=name]').fill(await page.evaluate(()=>JSON.parse(localStorage.getItem('startoday-demo-v1')).students[0].name));
   await page.locator('#modal input[name=password]').fill('한글암호7');
   await page.locator('#modal button[type=submit]').click();
   await page.locator('.student-shell').waitFor();

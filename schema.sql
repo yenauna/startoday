@@ -24,7 +24,7 @@ create policy own_audit on public.startoday_audit for select to authenticated us
 -- 각 기능은 독립 테이블, 필드는 data(JSONB) 내부에 보관합니다.
 -- owner_id/class_id는 DB가 강제하며, 브라우저에서 전달하는 값에 의존하지 않습니다.
 do $$ declare t text; begin
- foreach t in array array['students','incidents','records','assignments','assignmentStates','events','routines','routineStates','subject_rules','timetables','quests','settings','attendance','areas','surveys','survey_responses','notices','job_posts','job_applications'] loop
+ foreach t in array array['students','incidents','records','assignments','assignmentStates','events','routines','routineStates','subject_rules','timetables','quests','settings','attendance','areas','surveys','survey_responses','notices','job_posts','job_applications','book_logs','book_awards'] loop
  execute format('create table if not exists public.%I (class_id uuid not null references public.startoday_classes(id),owner_id uuid not null references auth.users(id),id text not null,data jsonb not null check(jsonb_typeof(data)=''object'' and data->>''id''=id),created_at timestamptz not null default now(),updated_at timestamptz not null default now(),primary key(class_id,id))','startoday_'||t);
  execute format('alter table public.%I enable row level security','startoday_'||t);
  execute format('drop policy if exists own_rows on public.%I','startoday_'||t);
@@ -771,7 +771,7 @@ begin
  perform public.startoday_meeting_close_due(c.id);
  -- 공유 잠금으로 여러 테이블 읽기 도중 다른 기기가 수정하지 못하게 합니다.
  perform 1 from public.startoday_classes where id=c.id for share;
- foreach t in array array['students','incidents','records','assignments','assignmentStates','events','routines','routineStates','subject_rules','timetables','quests','settings','attendance','areas','shop_items','economy_tx','group_buy_contribs','surveys','survey_responses','notices','job_posts','job_applications'] loop
+ foreach t in array array['students','incidents','records','assignments','assignmentStates','events','routines','routineStates','subject_rules','timetables','quests','settings','attendance','areas','shop_items','economy_tx','group_buy_contribs','surveys','survey_responses','notices','job_posts','job_applications','book_logs','book_awards'] loop
  -- Credentials never leave the database, not even as a hash, in a teacher snapshot or backup.
  if t='students' then
  execute format('select coalesce(jsonb_agg(data-''password''-''passwordHash''),''[]''::jsonb) from public.%I where class_id=$1 and owner_id=$2','startoday_'||t) into rows using c.id,auth.uid();
@@ -917,7 +917,7 @@ begin
  stamp:=to_char(clock_timestamp() at time zone 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"');
  for op in select * from jsonb_array_elements(p_ops) loop
  t:=op->>'table';
- if not(t=any(array['students','incidents','records','assignments','assignmentStates','events','routines','routineStates','subject_rules','timetables','quests','settings','attendance','areas','shop_items','economy_tx','group_buy_contribs','surveys','survey_responses','notices','job_posts','job_applications'])) or coalesce(op->>'id','')='' then raise exception 'INVALID_TABLE_OR_ID'; end if;
+ if not(t=any(array['students','incidents','records','assignments','assignmentStates','events','routines','routineStates','subject_rules','timetables','quests','settings','attendance','areas','shop_items','economy_tx','group_buy_contribs','surveys','survey_responses','notices','job_posts','job_applications','book_logs','book_awards'])) or coalesce(op->>'id','')='' then raise exception 'INVALID_TABLE_OR_ID'; end if;
  if coalesce((op->>'remove')::boolean,false) then
  execute format('delete from public.%I where class_id=$1 and id::text=$2','startoday_'||t) using c.id,op->>'id';
  else
@@ -1041,7 +1041,7 @@ begin
  if c.id is null then raise exception 'FORBIDDEN'; end if;
  if c.revision<>p_revision then raise exception 'REVISION_CONFLICT'; end if;
  -- 학생 명단은 남기고, 학생을 참조하는 표(주문·예금·투표·칭찬·신고·신청곡·공동구매)와 기록 자료만 지웁니다.
- foreach t in array array['stock_orders','stock_holdings','bank_deposits','meeting_ballots','meeting_topics','meeting_minutes','meeting_officers','praise_requests','student_reports','song_requests','group_buy_contribs','shop_items','economy_tx','assignmentStates','routineStates','records','attendance','assignments','routines','incidents','events','timetables','quests','survey_responses','surveys','notices','job_applications','job_posts'] loop
+ foreach t in array array['book_search_limits','book_awards','book_logs','stock_orders','stock_holdings','bank_deposits','meeting_ballots','meeting_topics','meeting_minutes','meeting_officers','praise_requests','student_reports','song_requests','group_buy_contribs','shop_items','economy_tx','assignmentStates','routineStates','records','attendance','assignments','routines','incidents','events','timetables','quests','survey_responses','surveys','notices','job_applications','job_posts'] loop
   if to_regclass(format('public.%I','startoday_'||t)) is not null then
    execute format('delete from public.%I where class_id=$1','startoday_'||t) using c.id;
   end if;
@@ -1104,6 +1104,155 @@ create or replace function public.startoday_password_is_valid(p_password text) r
  select coalesce(char_length(p_password) between 5 and 200 and p_password ~ '^[가-힣0-9]+$' and p_password ~ '[가-힣]',false)
 $$;
 revoke all on function public.startoday_password_digest(text),public.startoday_password_hash(text),public.startoday_password_matches(text,text),public.startoday_password_is_valid(text) from public,anon,authenticated;
+-- Reading submissions use the same owner-scoped snapshot and revision contract.
+create unique index if not exists startoday_book_unique_active on public.startoday_book_logs(class_id,(data->>'studentId'),(data->>'bookKey')) where data->>'status' in ('pending','approved') and data->>'deletedAt' is null;
+create index if not exists startoday_book_shelf on public.startoday_book_logs(class_id,(data->>'studentId'),(data->>'status'));
+create or replace function public.startoday_book_normalize(v jsonb) returns jsonb language plpgsql immutable set search_path=public,pg_temp as $$
+declare b jsonb:='{}';k text;txt text;isbn text;book_key text;thumb text;
+begin
+ if jsonb_typeof(v) is distinct from 'object' then raise exception 'BOOK_INVALID';end if;
+ foreach k in array array['title','authors','publisher','contents','isbn'] loop
+  if v ? k and jsonb_typeof(v->k) is distinct from 'string' then raise exception 'BOOK_INVALID';end if;
+  b:=b||jsonb_build_object(k,btrim(coalesce(v->>k,'')));
+ end loop;
+ if length(b->>'title') not between 1 and 200 or length(b->>'authors') not between 1 and 300 or length(b->>'publisher')>200 or length(b->>'contents')>4000 or length(b->>'isbn')>100 then raise exception 'BOOK_INVALID';end if;
+ foreach k in array array['summary','reflection'] loop
+  if jsonb_typeof(v->k) is distinct from 'string' then raise exception 'BOOK_TEXT_LENGTH';end if;
+  txt:=replace(replace(v->>k,E'\r\n',E'\n'),E'\r',E'\n');
+  if length(btrim(txt))=0 or (k='summary' and length(txt) not between 80 and 100) or (k='reflection' and length(txt) not between 120 and 140) then raise exception 'BOOK_TEXT_LENGTH';end if;
+  b:=b||jsonb_build_object(k,txt);
+ end loop;
+ select m[1] into isbn from regexp_matches(b->>'isbn','\m([0-9]{13}|[0-9]{9}[0-9Xx])\M','g') m order by length(m[1]) desc limit 1;
+ book_key:=coalesce(upper(isbn),lower(regexp_replace(btrim((b->>'title')||'::'||(b->>'authors')),'\s+',' ','g')));
+ thumb:=case when coalesce(v->>'thumbnail','') ~ '^https://(search[1-4]\.kakaocdn\.net|t1\.daumcdn\.net)/[^[:space:]]*$' then v->>'thumbnail' else '' end;
+ return b||jsonb_build_object('bookKey',book_key,'thumbnail',thumb,'comicWarning',((b->>'title')||' '||(b->>'contents')) ~ '(만화|코믹|웹툰|코믹스)');
+end $$;
+revoke all on function public.startoday_book_normalize(jsonb) from public,anon,authenticated;
+create or replace function public.startoday_book_validate_row() returns trigger language plpgsql set search_path=public,pg_temp as $$
+declare b jsonb;
+begin
+ if not exists(select 1 from public.startoday_students where class_id=new.class_id and id=new.data->>'studentId') then raise exception 'BOOK_INVALID_STUDENT';end if;
+ if tg_table_name='startoday_book_logs' then
+  b:=public.startoday_book_normalize(new.data);
+  if new.data->>'status' is null or new.data->>'status' not in ('pending','approved','rejected') or jsonb_typeof(new.data->'version') is distinct from 'number' or (new.data->>'version')::numeric<>trunc((new.data->>'version')::numeric) or (new.data->>'version')::numeric<1 or jsonb_typeof(new.data->'reviewReason') is distinct from 'string' or length(new.data->>'reviewReason')>300 or new.data->'bookKey' is distinct from b->'bookKey' or new.data->'comicWarning' is distinct from b->'comicWarning' then raise exception 'BOOK_INVALID';end if;
+  new.data:=new.data||b;
+ else
+  if new.data->>'milestone' is null or new.data->>'milestone' not in ('15','30','45') or new.id is distinct from (new.data->>'studentId')||':'||(new.data->>'milestone') or new.data->>'recordId' is distinct from 'book-milestone:'||new.id then raise exception 'BOOK_INVALID_AWARD';end if;
+ end if;
+ return new;
+end $$;
+revoke all on function public.startoday_book_validate_row() from public,anon,authenticated;
+drop trigger if exists startoday_book_validate on public.startoday_book_logs;
+create trigger startoday_book_validate before insert or update on public.startoday_book_logs for each row execute function public.startoday_book_validate_row();
+drop trigger if exists startoday_book_award_validate on public.startoday_book_awards;
+create trigger startoday_book_award_validate before insert or update on public.startoday_book_awards for each row execute function public.startoday_book_validate_row();
+create or replace function public.startoday_book_public(v jsonb) returns jsonb language sql immutable set search_path=public,pg_temp as $$
+ select jsonb_build_object('id',v->'id','title',v->'title','authors',v->'authors','publisher',v->'publisher','thumbnail',v->'thumbnail','contents',v->'contents','isbn',v->'isbn','comicWarning',v->'comicWarning','summary',v->'summary','reflection',v->'reflection','reviewedAt',v->'reviewedAt','status',v->'status')
+$$;
+revoke all on function public.startoday_book_public(jsonb) from public,anon,authenticated;
+create or replace function public.startoday_books_payload(cid uuid,sid text,target_id text default null) returns jsonb language plpgsql stable security definer set search_path=public,pg_temp as $$
+declare target text:=coalesce(target_id,sid);s jsonb;roster jsonb;mine jsonb;shelf jsonb;
+begin
+ if not exists(select 1 from public.startoday_students where class_id=cid and id=sid and data->>'deletedAt' is null) then raise exception 'BOOK_NOT_FOUND';end if;
+ select data into s from public.startoday_students where class_id=cid and id=target and data->>'deletedAt' is null;
+ if s is null then raise exception 'BOOK_NOT_FOUND';end if;
+ select coalesce(jsonb_agg(jsonb_build_object('id',st.id,'no',st.data->'no','name',st.data->>'name','approvedCount',(select count(*) from public.startoday_book_logs b where b.class_id=cid and b.data->>'studentId'=st.id and b.data->>'status'='approved' and b.data->>'deletedAt' is null)) order by (st.data->>'no')::integer),'[]') into roster from public.startoday_students st where st.class_id=cid and st.data->>'deletedAt' is null;
+ select coalesce(jsonb_agg(public.startoday_book_public(data)||jsonb_build_object('createdAt',data->'createdAt','reviewReason',data->'reviewReason') order by created_at desc,id),'[]') into mine from public.startoday_book_logs where class_id=cid and data->>'studentId'=sid and data->>'deletedAt' is null;
+ select coalesce(jsonb_agg(public.startoday_book_public(data) order by data->>'reviewedAt',id),'[]') into shelf from public.startoday_book_logs where class_id=cid and data->>'studentId'=target and data->>'status'='approved' and data->>'deletedAt' is null;
+ return jsonb_build_object('mine',mine,'roster',roster,'shelf',jsonb_build_object('student',jsonb_build_object('id',target,'no',s->'no','name',s->>'name'),'books',shelf));
+end $$;
+revoke all on function public.startoday_books_payload(uuid,text,text) from public,anon,authenticated;
+create or replace function public.startoday_books_mutate(cid uuid,sid text,teacher boolean,action text,p jsonb) returns void language plpgsql security definer set search_path=public,pg_temp as $$
+declare c public.startoday_classes;old jsonb;b jsonb;bid text:=p->>'id';stamp text:=to_char(clock_timestamp() at time zone 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"');day text:=to_char(now() at time zone 'Asia/Seoul','YYYY-MM-DD');target text;cnt integer;n integer;aid text;rid text;area text;reason text;
+begin
+ select * into c from public.startoday_classes where id=cid for update;
+ if c.id is null or teacher and auth.uid() is distinct from c.owner_id then raise exception 'BOOK_FORBIDDEN';end if;
+ if action='list' then return;end if;
+ if jsonb_typeof(p) is distinct from 'object' or bid is null or bid !~ '^[A-Za-z0-9_:-]{1,100}$' then raise exception 'BOOK_INVALID';end if;
+ select data into old from public.startoday_book_logs where class_id=cid and id=bid;
+ if action='submit' then
+  if not exists(select 1 from public.startoday_students where class_id=cid and id=sid and data->>'deletedAt' is null) then raise exception 'BOOK_NOT_FOUND';end if;
+  b:=public.startoday_book_normalize(p);
+  if old is not null then
+   if old->>'studentId'=sid and old @> b then return;end if;
+   raise exception 'BOOK_CONFLICT';
+  end if;
+  if exists(select 1 from public.startoday_book_logs where class_id=cid and data->>'studentId'=sid and data->>'bookKey'=b->>'bookKey' and data->>'status' in ('pending','approved') and data->>'deletedAt' is null) then raise exception 'BOOK_DUPLICATE';end if;
+  b:=b||jsonb_build_object('id',bid,'studentId',sid,'status','pending','reviewReason','','reviewedAt',null,'createdAt',stamp,'updatedAt',stamp,'version',1);
+  insert into public.startoday_book_logs(class_id,owner_id,id,data) values(cid,c.owner_id,bid,b);
+ else
+  if not teacher then raise exception 'BOOK_FORBIDDEN';end if;
+  if old is null or old->>'deletedAt' is not null then raise exception 'BOOK_NOT_FOUND';end if;
+  if action not in ('approve','reject') then raise exception 'BOOK_INVALID';end if;
+  if old->>'status'=(case action when 'approve' then 'approved' else 'rejected' end) then return;end if;
+  if old->>'status'<>'pending' or old->'version' is distinct from p->'version' then raise exception 'BOOK_CONFLICT';end if;
+  target:=old->>'studentId';
+  if not exists(select 1 from public.startoday_students where class_id=cid and id=target and data->>'deletedAt' is null) then raise exception 'BOOK_NOT_FOUND';end if;
+  reason:=case when action='reject' then btrim(coalesce(p->>'reason','')) else '' end;
+  if action='reject' and length(reason) not between 1 and 300 then raise exception 'BOOK_REJECTION_REASON';end if;
+  b:=old||jsonb_build_object('status',case action when 'approve' then 'approved' else 'rejected' end,'reviewReason',reason,'reviewedAt',stamp,'updatedAt',stamp,'version',(old->>'version')::integer+1);
+  update public.startoday_book_logs set data=b,updated_at=now() where class_id=cid and id=bid;
+  if action='approve' then
+   select count(*) into cnt from public.startoday_book_logs where class_id=cid and data->>'studentId'=target and data->>'status'='approved' and data->>'deletedAt' is null;
+   select coalesce((select data->>'name' from public.startoday_areas where class_id=cid and id='area-1'),'학습') into area;
+   foreach n in array array[15,30,45] loop
+    aid:=target||':'||n::text;rid:='book-milestone:'||aid;
+    if cnt>=n and not exists(select 1 from public.startoday_book_awards where class_id=cid and id=aid) then
+     insert into public.startoday_book_awards(class_id,owner_id,id,data) values(cid,c.owner_id,aid,jsonb_build_object('id',aid,'studentId',target,'milestone',n,'recordId',rid,'createdAt',stamp));
+     insert into public.startoday_records(class_id,owner_id,id,data) values(cid,c.owner_id,rid,jsonb_build_object('id',rid,'studentIds',jsonb_build_array(target),'date',day,'period','방과후','kind','칭찬','areas',jsonb_build_array(area),'text','책 읽고 간단한 독서기록문 남기기 '||n::text||'권 달성','guidance','','incidentId',null,'autoRef',null,'printIncluded',true,'bookMilestone',n,'createdAt',stamp,'updatedAt',stamp)) on conflict(class_id,id) do nothing;
+    end if;
+   end loop;
+  end if;
+ end if;
+ update public.startoday_classes set revision=revision+1 where id=cid;
+ insert into public.startoday_audit(owner_id,class_id,revision,table_name,row_id,operation) select c.owner_id,cid,revision,'book_logs',bid,action from public.startoday_classes where id=cid;
+end $$;
+revoke all on function public.startoday_books_mutate(uuid,text,boolean,text,jsonb) from public,anon,authenticated;
+create or replace function public.startoday_teacher_books(p_class_id uuid,p_action text,p_payload jsonb default '{}',p_student_id text default null) returns jsonb language plpgsql security definer set search_path=public,pg_temp as $$
+declare result jsonb;
+begin
+ if auth.uid() is null or not exists(select 1 from public.startoday_classes where id=p_class_id and owner_id=auth.uid()) then raise exception 'BOOK_FORBIDDEN';end if;
+ perform public.startoday_books_mutate(p_class_id,p_student_id,p_student_id is null,p_action,p_payload);
+ result:=public.startoday_snapshot();
+ if p_student_id is not null then result:=result||jsonb_build_object('booksPreview',public.startoday_books_payload(p_class_id,p_student_id,p_payload->>'targetId'));end if;
+ return result;
+end $$;
+revoke all on function public.startoday_teacher_books(uuid,text,jsonb,text) from public,anon;
+grant execute on function public.startoday_teacher_books(uuid,text,jsonb,text) to authenticated;
+create or replace function public.startoday_student_books(p_school text,p_grade text,p_class text,p_no integer,p_password text,p_action text,p_payload jsonb default '{}',p_name text default null) returns jsonb language plpgsql security definer set search_path=public,pg_temp as $$
+declare verified jsonb;cid uuid;sid text;
+begin
+ if nullif(btrim(p_name),'') is null then raise exception 'BOOK_AUTH_REQUIRED';end if;
+ verified:=public.startoday_student_authenticate(p_school,p_grade,p_class,p_no,p_password,p_name);
+ if verified is null or verified->>'mustChangePassword'='true' then return null;end if;
+ cid:=(verified->>'cid')::uuid;sid:=verified->>'sid';
+ if p_action not in ('list','submit') then raise exception 'BOOK_FORBIDDEN';end if;
+ perform public.startoday_books_mutate(cid,sid,false,p_action,p_payload);
+ return jsonb_build_object('classId',cid,'revision',(select revision from public.startoday_classes where id=cid),'books',public.startoday_books_payload(cid,sid,p_payload->>'targetId'),'snapshot',case when p_action='submit' then public.startoday_student_payload(cid,sid) else null end);
+end $$;
+revoke all on function public.startoday_student_books(text,text,text,integer,text,text,jsonb,text) from public;
+grant execute on function public.startoday_student_books(text,text,text,integer,text,text,jsonb,text) to anon,authenticated;
+-- Authenticated proxy access is rate-limited per class and actor, never by a public API key alone.
+create table if not exists public.startoday_book_search_limits(class_id uuid not null references public.startoday_classes(id),actor text not null,window_start timestamptz not null,hits integer not null,primary key(class_id,actor));
+alter table public.startoday_book_search_limits enable row level security;
+revoke all on public.startoday_book_search_limits from public,anon,authenticated;
+create or replace function public.startoday_book_search_access(p_class_id uuid default null,p_school text default null,p_grade text default null,p_class text default null,p_no integer default null,p_password text default null,p_name text default null) returns jsonb language plpgsql security definer set search_path=public,pg_temp as $$
+declare verified jsonb;cid uuid;actor_id text;count_hits integer;win timestamptz:=date_trunc('minute',clock_timestamp());
+begin
+ if auth.uid() is not null and p_class_id is not null and exists(select 1 from public.startoday_classes where id=p_class_id and owner_id=auth.uid()) then cid:=p_class_id;actor_id:='teacher:'||auth.uid()::text;
+ else
+  if nullif(btrim(p_name),'') is null then return jsonb_build_object('allowed',false,'reason','AUTH_REQUIRED');end if;
+  verified:=public.startoday_student_authenticate(p_school,p_grade,p_class,p_no,p_password,p_name);
+  if verified is null or verified->>'mustChangePassword'='true' then return jsonb_build_object('allowed',false,'reason','AUTH_REQUIRED');end if;
+  cid:=(verified->>'cid')::uuid;actor_id:='student:'||(verified->>'sid');
+ end if;
+ insert into public.startoday_book_search_limits(class_id,actor,window_start,hits) values(cid,actor_id,win,1) on conflict(class_id,actor) do update set hits=case when startoday_book_search_limits.window_start=win then startoday_book_search_limits.hits+1 else 1 end,window_start=win returning hits into count_hits;
+ if count_hits>30 then return jsonb_build_object('allowed',false,'reason','RATE_LIMIT');end if;
+ return jsonb_build_object('allowed',true);
+end $$;
+revoke all on function public.startoday_book_search_access(uuid,text,text,text,integer,text,text) from public;
+grant execute on function public.startoday_book_search_access(uuid,text,text,text,integer,text,text) to anon,authenticated;
+
 -- Stored projection of the profile JSON; existing generic commits and RLS stay intact.
 alter table public.startoday_students add column if not exists equipped_title text generated always as (data->>'equippedTitle') stored;
 -- Six XP domains: praise counts are independent of record wording.
@@ -1119,7 +1268,7 @@ create or replace function public.startoday_kingdom_counts(cid uuid,sid text) re
  and not exists(select 1 from public.startoday_attendance atd where atd.class_id=cid and atd.data->>'studentId'=sid and atd.data->>'date'=r.data->>'date' and atd.data->>'excluded'='true')
  and (r.data->>'autoRef' is null or (a.id is not null and coalesce(a.data->>'noStar','false')<>'true' and st.data->>'status'='완료' and (coalesce(a.data->>'isQuest','false')<>'true' or coalesce((st.data->>'stamps')::integer,0)>=coalesce((a.data->>'questGoal')::integer,10))))
  and public.startoday_area_list(coalesce(r.data->'areas',jsonb_build_array(r.data->>'area'))) ? (public.startoday_title_config(cid)->'labels'->>(d.value->>'id'))
- )) from jsonb_array_elements('[{"id":"learning","label":"학습","icon":"📘","areaId":"area-1","titles":["지식의 탐색자","사유의 탐구자","통찰의 현자"]},{"id":"tasks","label":"과제","icon":"📋","areaId":"area-2","titles":["약속의 수행자","완수의 장인","결실의 마스터"]},{"id":"relationships","label":"관계","icon":"🤝","areaId":"area-3","titles":["공감의 동행자","신뢰의 중재자","화합의 대사"]},{"id":"challenge","label":"도전","icon":"🧭","areaId":"area-4","titles":["용기의 모험가","역경의 돌파자","불굴의 개척자"]},{"id":"life","label":"생활","icon":"🌿","areaId":"area-5","titles":["자율의 길잡이","질서의 파수꾼","균형의 수호자"]},{"id":"jobs","label":"알바","icon":"🏰","areaId":"area-6","titles":["길드의 지원자","길드의 기둥","길드의 대들보"]}]'::jsonb) d;
+ )) || jsonb_build_object('reading',(select count(*) from public.startoday_book_logs b where b.class_id=cid and b.data->>'studentId'=sid and b.data->>'status'='approved' and b.data->>'deletedAt' is null)) from jsonb_array_elements('[{"id":"learning","label":"학습","icon":"📘","areaId":"area-1","titles":["지식의 탐색자","사유의 탐구자","통찰의 현자"]},{"id":"tasks","label":"과제","icon":"📋","areaId":"area-2","titles":["약속의 수행자","완수의 장인","결실의 마스터"]},{"id":"relationships","label":"관계","icon":"🤝","areaId":"area-3","titles":["공감의 동행자","신뢰의 중재자","화합의 대사"]},{"id":"challenge","label":"도전","icon":"🧭","areaId":"area-4","titles":["용기의 모험가","역경의 돌파자","불굴의 개척자"]},{"id":"life","label":"생활","icon":"🌿","areaId":"area-5","titles":["자율의 길잡이","질서의 파수꾼","균형의 수호자"]},{"id":"jobs","label":"알바","icon":"🏰","areaId":"area-6","titles":["길드의 지원자","길드의 기둥","길드의 대들보"]}]'::jsonb) d;
 $$;
 revoke all on function public.startoday_kingdom_counts(uuid,text) from public,anon,authenticated;
 
@@ -1282,9 +1431,9 @@ begin
    union all select config->'academicCalendar'->>dates.key,dates.title,'학사일정 · 설정에서 관리','null'::jsonb,null::text,false,true from (values ('term1Start','개학식'),('summerEnd','여름방학식'),('term2Start','개학식'),('winterEnd','겨울방학식'),('winterReturn','개학식'),('springEnd','종업식')) dates(key,title) where config->'academicCalendar'->>dates.key ~ '^\d{4}-\d{2}-\d{2}$' and (dates.key not in ('winterReturn','springEnd') or config->'academicCalendar'->>'springBreak'='true')
    union all select distinct holiday.value,'자율휴업일','학사일정 · 재량휴업일','null'::jsonb,null::text,false,true from jsonb_array_elements_text(case when jsonb_typeof(config->'academicCalendar'->'holidays')='array' then config->'academicCalendar'->'holidays' else '[]'::jsonb end) holiday(value)
  ) e),'[]'::jsonb)) into calendar;
- result:=jsonb_build_object('avatar',jsonb_build_object('catalog',public.startoday_avatar_catalog(),'owned',case when jsonb_typeof(student->'avatarOwned')='array' then student->'avatarOwned' else '[]'::jsonb end,'equipped',case when jsonb_typeof(student->'avatarEquipped')='object' then student->'avatarEquipped' else '{}'::jsonb end),'economy',public.startoday_economy_payload(cid,sid),'student',jsonb_build_object('id',sid,'no',student->'no','name',student->>'name','equippedTitle',student->>'equippedTitle','nickname',student->>'nickname','rewardTitles',coalesce((select jsonb_agg(jsonb_build_object('id',t->>'id','name',t->>'name')) from jsonb_array_elements(coalesce(student->'rewardTitles','[]'::jsonb)) t),'[]'::jsonb)),'titleCounts',public.startoday_kingdom_counts(cid,sid),'titleConfig',public.startoday_title_config(cid),'className',coalesce(config->>'className','우리반'),'classConstitution',config->>'classConstitution','songRequestsEnabled',coalesce((config->>'songRequestsEnabled')::boolean,true),'date',day,'lunchAfterPeriod',case when config->>'lunchAfterPeriod' in ('3','4','5') then (config->>'lunchAfterPeriod')::integer else 4 end,'score',totals,'praise',letters,'tasks',tasks,'routines',routines,'timetable',timetable,'calendar',calendar,'checkingAssignments',coalesce((select jsonb_agg(jsonb_build_object('id',a.id,'title',a.data->>'title')) from public.startoday_assignments a where a.class_id=cid and a.data->>'checkerStudentId'=sid and coalesce(a.data->>'isQuest','false')<>'true' and public.startoday_assignment_occurs(a.data,day)),'[]'::jsonb));
+ result:=jsonb_build_object('avatar',jsonb_build_object('catalog',public.startoday_avatar_catalog(),'owned',case when jsonb_typeof(student->'avatarOwned')='array' then student->'avatarOwned' else '[]'::jsonb end,'equipped',case when jsonb_typeof(student->'avatarEquipped')='object' then student->'avatarEquipped' else '{}'::jsonb end),'economy',public.startoday_economy_payload(cid,sid),'student',jsonb_build_object('id',sid,'no',student->'no','name',student->>'name','equippedTitle',student->>'equippedTitle','nickname',student->>'nickname','rewardTitles',coalesce((select jsonb_agg(jsonb_build_object('id',t->>'id','name',t->>'name')) from jsonb_array_elements(coalesce(student->'rewardTitles','[]'::jsonb)) t),'[]'::jsonb)),'titleCounts',public.startoday_kingdom_counts(cid,sid),'titleConfig',public.startoday_title_config(cid)||jsonb_build_object('customTitles',coalesce(config->'customTitles','{}'::jsonb),'customTitleIcons',coalesce(config->'customTitleIcons','{}'::jsonb)),'className',coalesce(config->>'className','우리반'),'classConstitution',config->>'classConstitution','songRequestsEnabled',coalesce((config->>'songRequestsEnabled')::boolean,true),'date',day,'lunchAfterPeriod',case when config->>'lunchAfterPeriod' in ('3','4','5') then (config->>'lunchAfterPeriod')::integer else 4 end,'score',totals,'praise',letters,'tasks',tasks,'routines',routines,'timetable',timetable,'calendar',calendar,'checkingAssignments',coalesce((select jsonb_agg(jsonb_build_object('id',a.id,'title',a.data->>'title')) from public.startoday_assignments a where a.class_id=cid and a.data->>'checkerStudentId'=sid and coalesce(a.data->>'isQuest','false')<>'true' and public.startoday_assignment_occurs(a.data,day)),'[]'::jsonb));
  result:=result||jsonb_build_object('survey',(select jsonb_build_object('id',s.id,'title',s.title,'status',s.status,'reasonTags',public.startoday_survey_reason_tags(s.data->'reasonTags'),'submitted',exists(select 1 from public.startoday_survey_responses r where r.class_id=cid and r.survey_id=s.id and r.student_id=sid),'peers',coalesce((select jsonb_agg(jsonb_build_object('id',p.id,'name',p.data->>'name') order by (p.data->>'no')::integer) from public.startoday_students p where p.class_id=cid and p.id<>sid and p.data->>'deletedAt' is null),'[]'::jsonb)) from public.startoday_surveys s where s.class_id=cid and s.status='open' order by s.created_at desc limit 1));
- return result||jsonb_build_object('classScore',public.startoday_class_score_payload(config,day::date))||jsonb_build_object('meeting',public.startoday_meeting_payload(cid,sid,false))||jsonb_build_object('square',public.startoday_praise_student_payload(cid,sid))||jsonb_build_object('songs',public.startoday_song_student_payload(cid,sid));
+ return result||jsonb_build_object('books',public.startoday_books_payload(cid,sid))||jsonb_build_object('classScore',public.startoday_class_score_payload(config,day::date))||jsonb_build_object('meeting',public.startoday_meeting_payload(cid,sid,false))||jsonb_build_object('square',public.startoday_praise_student_payload(cid,sid))||jsonb_build_object('songs',public.startoday_song_student_payload(cid,sid));
 end $$;
 revoke all on function public.startoday_student_payload(uuid,text) from public,anon,authenticated;
 -- Remove the code-based public API so it cannot bypass mandatory password changes.
@@ -1495,8 +1644,8 @@ begin
  if title_id is not null then
   if exists(select 1 from public.startoday_students s cross join lateral jsonb_array_elements(coalesce(s.data->'rewardTitles','[]'::jsonb)) t where s.class_id=cid and s.id=sid and t->>'id'=title_id and title_id like 'quest:%') then null;
   else
-   if title_id !~ '^(learning|tasks|relationships|challenge|life|jobs):[1-3]$' then return null;end if;
-   domain:=split_part(title_id,':',1);level:=split_part(title_id,':',2)::integer;goal:=(public.startoday_title_config(cid)->>'goal')::integer;
+   if title_id !~ '^(learning|tasks|relationships|challenge|life|jobs|reading):[1-3]$' then return null;end if;
+   domain:=split_part(title_id,':',1);level:=split_part(title_id,':',2)::integer;goal:=case when domain='reading' then 15 else (public.startoday_title_config(cid)->>'goal')::integer end;
    if coalesce((counts->>domain)::integer,0)<(case level when 1 then goal when 2 then goal * 2 else goal * 3 end) then return null;end if;
   end if;
  end if;
