@@ -8,8 +8,8 @@ const css = readFileSync(path.join(root, 'css/nebula.css'), 'utf8');
 const sky = css.slice(css.indexOf('  .sky-light {'), css.indexOf('Neutral reading surfaces'));
 
 test('배경은 화이트 맑은 하늘로 고정되고 애니메이션이 없다', () => {
-  assert.match(sky, /background-color: #FFFFFF;/);
-  for (const color of ['#FAFBFD', '#FFFFFF']) assert.ok(sky.includes(color), color);
+  assert.match(sky, /background-color: #FBFAF8;/);
+  for (const color of ['#FBFAF8', '#FFFFFF']) assert.ok(sky.includes(color), color);
   // 시안 비교 탭의 호흡·표류·꽃무리와 스크롤 패럴랙스는 실제 배경에 넣지 않는다
   assert.equal(sky.match(/animation:/g), null, 'sky animation');
   assert.equal(css.match(/@keyframes sky-/g), null, 'sky keyframes');
@@ -23,10 +23,13 @@ test('하늘은 화면 전체에 고정되고 색 경계가 보이지 않게 투
   assert.match(css, /\.sky-parallax \{\n    position: fixed;\n    inset: 0;\n    z-index: -1;/);
   // 확대·이동 값 없이 한 장으로 고정한다
   assert.equal(sky.match(/scale:|translate:/g), null);
-  const radial = sky.match(/radial-gradient\([^;]+?\)/g) || [];
-  assert.equal(radial.length, 1, 'one neutral light layer');
-  for (const layer of radial) assert.match(layer, /00 7\d%\)/, layer);
-  assert.match(sky, /linear-gradient\(176deg, #FFFFFF 0%, #FAFBFD 58%, #FFFFFF 100%\)/);
+  const radial = sky.match(/radial-gradient\(/g) || [];
+  // 흰 빛 한 층 + 살구·크림 빛번짐 두 층(각 2~4% 수준)만 둔다
+  assert.equal(radial.length, 3, 'white light + two faint warm washes');
+  assert.match(sky, /#FFFFFF00 76%\)/);
+  assert.match(sky, /rgba\(246, 226, 210, \.20\), transparent 68%\)/);
+  assert.match(sky, /rgba\(250, 240, 226, \.18\), transparent 66%\)/);
+  assert.match(sky, /linear-gradient\(176deg, #FFFFFF 0%, #FBFAF8 58%, #FDFBF8 100%\)/);
 });
 
 test('움직임을 줄이기 설정에서는 하늘 레이어가 이동하지 않는다', () => {
@@ -53,11 +56,11 @@ test('하늘 팔레트는 진한 색 없이 거의 흰 중립색만 쓴다', () 
   for (const hex of colors) {
     const [r, g, b] = rgb(hex);
     // 아주 밝은 톤만 쓴다
-    assert.ok((r + g + b) / 3 >= 250, `${hex} is too dark for the clear sky`);
-    // 흰빛을 뺀 색은 모두 하늘빛(195~240)이고, 분홍·보라(270~350)는 없다
+    assert.ok((r + g + b) / 3 >= 248, `${hex} is too dark for the clear sky`);
+    // 흰빛을 뺀 색은 포슬린 웜톤(15~45도)이고, 하늘빛·분홍·보라(185~350)는 없다
     const h = hue([r, g, b]);
-    if (h !== null && Math.max(r, g, b) - Math.min(r, g, b) > 6) {
-      assert.ok(h >= 195 && h <= 240, `${hex} hue ${Math.round(h)}`);
+    if (h !== null && Math.max(r, g, b) - Math.min(r, g, b) > 4) {
+      assert.ok(h >= 15 && h <= 45, `${hex} hue ${Math.round(h)}`);
     }
   }
 });
@@ -69,15 +72,15 @@ test('필름 그레인은 맑은 하늘을 흐리지 않게 아주 옅게만 남
   assert.match(grain, /feTurbulence/);
 });
 
-test('카드 유리는 뒤 배경이 비치는 맑은 흰빛 리퀴드글래스이고 미완료 카드는 맑은 핑크 틴트다', () => {
-  // 흰 유리 불투명도는 24~48%: 뒤의 파스텔 하늘이 카드 안으로 은은하게 비쳐 보인다
-  assert.match(css, /--nebula-glass: linear-gradient\(135deg, #FFFFFF7A 0%, #FFFFFF3D 55%, #FFFFFF6B 100%\)/);
-  for (const hex of ['7A', '3D', '6B']) {
+test('카드 유리는 뒤 배경이 비치는 포슬린 화이트 유리이고 미완료 카드는 맑은 핑크 틴트다', () => {
+  // A안(2026-12-09 확정): 따뜻한 흰 유리 72~88% + 블러. 뒤 배경이 비쳐 유리 결은 남는다.
+  assert.match(css, /--nebula-glass: linear-gradient\(135deg, #FFFFFFE0 0%, #FFFFFFBA 55%, #FFFFFFCE 100%\)/);
+  for (const hex of ['E0', 'BA', 'CE']) {
     const alpha = parseInt(hex, 16) / 255;
-    assert.ok(alpha >= 0.2 && alpha <= 0.5, `${hex} glass should stay see-through`);
+    assert.ok(alpha >= 0.72 && alpha <= 0.88, `${hex} glass should stay translucent porcelain white`);
   }
   // 표·설정처럼 읽기 전용 패널은 가독성을 위해 조금 더 불투명한 유리를 그대로 쓴다
-  assert.match(css, /--nebula-reading-glass: linear-gradient\(145deg, #FFFFFFF0, #F4F9FFD9\)/);
+  assert.match(css, /--nebula-reading-glass: linear-gradient\(145deg, #FFFFFFF5, #FBF9F6EC\)/);
   const unfinished=css.match(/\.unfinished:not\(\.excluded\) \{\n([\s\S]*?)\n  \}/)[1];
   assert.match(unfinished,/background: var\(--student-pending-glass\) !important/);
   assert.match(unfinished,/border-color: var\(--student-pending-edge\)/);

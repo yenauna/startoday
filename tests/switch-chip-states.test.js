@@ -6,17 +6,18 @@ import {rgba,composite,luminance,contrast} from './color-contrast.js';
 const css=readFileSync(new URL('../css/common.css',import.meta.url),'utf8');
 const token=name=>{const value=css.match(new RegExp('--'+name+':\\s*([^;]+);'))?.[1];assert(value,name);return rgba(value);};
 
-test('선택·미선택 칩의 잉크와 선택 테두리는 맑은 하늘 배경 전반에서 읽힌다',()=>{
- for(const background of ['#D2E8FF','#E0F0FF','#FFFFFF','#F4F8FF'].map(rgba)){
+test('선택·미선택 칩의 잉크와 선택 테두리는 밝은 배경 전반에서 읽힌다',()=>{
+ for(const background of ['#D2E8FF','#E0F0FF','#FFFFFF','#F4F8FF','#FBFAF8'].map(rgba)){
   const off=composite(token('st-choice-bg'),background),on=composite(token('st-selected-bg'),background);
   assert(contrast(token('st-choice-text'),off)>=4.5,'미선택 글자 대비');
   assert(contrast(token('st-selected-text'),on)>=4.5,'선택 글자 대비');
+  // A안은 밝기 차 대신 식별 가능한 테두리(#8F887F)·굵은 글자로 선택을 알린다
   assert(contrast(token('st-selected-border'),on)>=3,'선택 테두리 대비');
-  assert(luminance(off)-luminance(on)>=.15,'상태 간 명도 차이');
+  assert(contrast(token('st-selected-border'),off)>=3,'선택 테두리와 미선택 칩의 구분');
  }
 });
-test('칩 상태색은 유리 투명도를 유지하며 스위치는 두 상태 모두 노브가 구별된다',()=>{
- for(const name of ['st-choice-bg','st-selected-bg'])assert(token(name)[3]>=.44&&token(name)[3]<=.54);
+test('칩 상태색은 밝은 흰 유리를 유지하며 스위치는 두 상태 모두 노브가 구별된다',()=>{
+ for(const name of ['st-choice-bg','st-selected-bg'])assert(token(name)[3]>=.85&&token(name)[3]<=1);
  assert(contrast(token('st-switch-off-thumb'),token('st-switch-off-bg'))>=3);
  assert(contrast(token('st-switch-on-thumb'),token('st-switch-on-bg'))>=3);
  assert.notDeepEqual(token('st-switch-off-bg'),token('st-switch-on-bg'));

@@ -67,11 +67,12 @@ try {
       return {rows: rows.map(r => r.items), width: Math.round(acts.getBoundingClientRect().width), overflow: acts.scrollWidth - acts.clientWidth};
     });
     assert.equal(layout.rows.length, 2, '여섯 버튼은 두 줄: ' + JSON.stringify(layout.rows));
-    assert.deepEqual(layout.rows.map(r => r.length), [3, 3], '두 줄 모두 세 칸: ' + JSON.stringify(layout.rows));
     assert.equal(layout.overflow, 0);
-    // 내보내기는 공유 아이콘 버튼(36px) 하나뿐이고, 나머지 다섯 칸은 칸 폭을 채운다.
-    assert.deepEqual(layout.rows.flat().map(i => i.t), ['+ 기록', '학생 종합 분석', '학생 화면으로 보기', '보고서로 내보내기', '이번 주', '이번 달']);
-    assert(layout.rows.flat().filter(i => i.w < 90).length === 1 && layout.rows.flat().find(i => i.w < 90).t === '보고서로 내보내기', '구멍 없이 두 줄: ' + JSON.stringify(layout.rows));
+    // A안(2026-12-09): 일반 버튼은 글자 폭 + 여백만큼만 차지하고 칸 폭을 채우지 않는다(AGENTS.md).
+    const flat = layout.rows.flat();
+    assert.deepEqual(flat.map(i => i.t), ['+ 기록', '학생 종합 분석', '학생 화면으로 보기', '보고서로 내보내기', '이번 주', '이번 달']);
+    assert(flat.every(i => i.w < layout.width - 8), '일반 버튼은 칸 폭을 채우지 않는다: ' + JSON.stringify(layout.rows));
+    assert(flat.find(i => i.t === '보고서로 내보내기').w <= 40, '내보내기는 아이콘 버튼 폭: ' + JSON.stringify(layout.rows));
     await page.locator('#modal .dialog-head').getByRole('button', {name: '닫기', exact: true}).click();
 
     // ── 학생 칭찬요청: 분야 여섯 칩 대신 알바 체크 하나 ──

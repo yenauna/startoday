@@ -80,7 +80,7 @@ try {
     assert(box.x >= board.x - 1 && box.x + box.width <= board.x + board.width + 1, '설정 메뉴가 보드 밖으로 나가지 않는다');
     assert(box.y > (await bar.boundingBox()).y + (await bar.boundingBox()).height - 2, '설정 메뉴는 막대 아래에 붙는다');
     // 바깥을 누르면 닫힌다.
-    await page.locator('.tools-canvas').click({position:{x:20,y:160}});
+    await page.locator('.tools-canvas').click({position:{x:24,y:250}});
     assert.equal(await menu.isVisible(), false);
     // 위치를 고르면 저장되고 메뉴가 닫힌다.
     await page.locator('.tools-settings-toggle').click();
@@ -130,7 +130,11 @@ try {
     assert.equal(row.kids.length, 6);
     assert(row.kids.every(k=>k.h>=34&&k.w>0),'학생 관리 동작과 조회 기간 버튼이 모두 표시된다');
     if (width >= 480) assert.equal(row.rows, 1, '넓은 화면에서는 한 줄');
-    if (width <= 440) assert(row.rows === 2 && row.perRow.every(n => n === 3), `좁은 화면은 세 개씩 두 줄(${width}px: ${JSON.stringify(row.perRow)})`);
+    // A안(2026-12-09): 일반 버튼은 글자 폭만큼만 차지하므로 좁은 화면에서는 줄마다 개수가 달라도 된다.
+    if (width <= 440) {
+      assert(row.rows <= 3, `좁은 화면은 세 줄 이하(${width}px: ${JSON.stringify(row.perRow)})`);
+      assert(row.perRow.every(n => n >= 2), `한 줄에 최소 둘(${width}px: ${JSON.stringify(row.perRow)})`);
+    }
     const dates = await page.locator('#modal .student-range-dates .date-display').evaluateAll(es => es.map(e => ({font: parseFloat(getComputedStyle(e).fontSize), w: Math.round(e.getBoundingClientRect().width), box: Math.round(e.closest('.date-control').getBoundingClientRect().width)})));
     for (const d of dates) {
       assert(d.font >= (width <= 340 ? 13 : 14), `날짜 글씨가 작다(${width}px: ${d.font}px)`);

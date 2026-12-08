@@ -47,7 +47,7 @@ try {
   // 1. 빠른 기록 분야 칩과 기록 확인 창의 분야 칩은 같은 미선택 유리 톤이다.
   const quickChip = page.locator('.quick-areas .area-chip').filter({hasText: '학습'});
   const quick = await chipStyle(quickChip);
-  assert.equal(quick.bg, 'rgba(243, 247, 252, 0.5)', '미선택 유리 칩 배경');
+  assert.equal(quick.bg, 'rgba(255, 255, 255, 0.86)', '미선택 밝은 흰 유리 칩 배경');
   await page.evaluate(async () => (await import('/js/tabs/records.js')).recordEditor({}));
   await page.waitForTimeout(200);
   const areaChip = page.locator('#modal .choice-chip').filter({hasText: '학습'});
@@ -58,7 +58,7 @@ try {
   assert.equal(areaRows, 1, '데스크톱 기록 창의 분야 칩은 한 줄이어야 합니다.');
   // 선택 상태도 같은 색이다.
   await areaChip.click();
-  assert.equal((await chipStyle(areaChip)).bg, 'rgba(157, 199, 247, 0.52)', '선택된 분야 칩 배경');
+  assert.equal((await chipStyle(areaChip)).bg, 'rgba(255, 255, 255, 0.96)', '선택된 분야 칩 배경');
   await page.locator('#modal .dialog-head').getByRole('button', {name: '닫기', exact: true}).click();
   await page.locator('#modal[open]').waitFor({state: 'hidden'});
   // 3. 모바일 기록 창의 분야 칩도 같은 유리/파스텔 블루 선택색을 쓴다.

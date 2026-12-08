@@ -1,36 +1,35 @@
 @media screen {
   :root {
-    --nebula-page: #FAFBFD;
+    --nebula-page: #FBFAF8;
     /* 학생 카드 상태 색: 단색이 아니라 뒤의 파스텔 하늘이 비치는 맑은 유리 그라데이션이다.
        완료는 무색 흰 유리(24~48%), 미완료는 같은 유리 위에 맑은 핑크 틴트만 얹는다. */
     --student-complete-glass: var(--nebula-glass);
     --student-pending-glass: linear-gradient(150deg, rgba(255, 224, 238, .54) 0%, rgba(255, 196, 218, .40) 58%, rgba(255, 184, 210, .48) 100%);
     --student-pending-edge: rgba(255, 255, 255, .90);
-    --nebula-ink: #1C2B42;
-    --nebula-muted: #53647B;
-    --nebula-edge: rgba(255, 255, 255, .88);
-    --nebula-reading-glass: linear-gradient(145deg, #FFFFFFF0, #F4F9FFD9);
-    --nebula-table-head: #F1F7FE;
-    --nebula-table-line: rgba(167, 183, 205, .32);
-    --nebula-readable: rgba(252, 254, 255, .74);
-    --nebula-mint: #D3DEED;
-    --nebula-mint-ink: #193452;
-    --nebula-gold: #F3E7CB;
+    --nebula-ink: #22201D;
+    --nebula-muted: #6B6660;
+    --nebula-edge: rgba(34, 30, 26, .10);
+    --nebula-reading-glass: linear-gradient(145deg, #FFFFFFF5, #FBF9F6EC);
+    --nebula-table-head: #F4F2EF;
+    --nebula-table-line: rgba(34, 30, 26, .10);
+    --nebula-readable: rgba(255, 255, 255, .82);
+    --nebula-mint: #E7E9E2;
+    --nebula-mint-ink: #3D4A3E;
+    --nebula-gold: #F7EFDB;
     --nebula-gold-ink: #6B5320;
     --nebula-hero: #10274A;
     --nebula-hero-ink: #F5F7FC;
     --nebula-hero-muted: #CDD9EA;
     --nebula-radius: 18px;
     --glass-bevel:
-      inset 0 1.5px 1px rgba(255, 255, 255, .95),
-      inset 1.5px 0 2px rgba(255, 255, 255, .55),
-      inset 0 -2px 6px rgba(38, 61, 96, .04);
-    --nebula-shadow: var(--glass-bevel), 0 16px 40px rgba(38, 61, 96, .11);
-    --nebula-clear-glass: rgba(255, 255, 255, .58);
-    --nebula-clear-edge: rgba(255, 255, 255, .88);
-    /* 맑은 흰빛 리퀴드글래스: 유리 자체는 흰색으로 두되 불투명도를 24~48%로 낮춰
-       뒤의 파스텔 하늘이 카드 안으로 은은하게 비쳐 보이게 한다. */
-    --nebula-glass: linear-gradient(135deg, #FFFFFF7A 0%, #FFFFFF3D 55%, #FFFFFF6B 100%);
+      inset 0 1.5px 1px rgba(255, 255, 255, .98),
+      inset 1.5px 0 2px rgba(255, 255, 255, .60),
+      inset 0 -2px 6px rgba(34, 30, 26, .035);
+    --nebula-shadow: var(--glass-bevel), 0 16px 40px rgba(34, 30, 26, .10);
+    --nebula-clear-glass: rgba(255, 255, 255, .82);
+    --nebula-clear-edge: rgba(34, 30, 26, .10);
+    /* A안(포슬린 화이트) 유리: 따뜻한 흰 유리 72~88% + 블러로 포슬린 종이 결을 남긴다. */
+    --nebula-glass: linear-gradient(135deg, #FFFFFFE0 0%, #FFFFFFBA 55%, #FFFFFFCE 100%);
     --nebula-sheen: linear-gradient(135deg, #FFFFFF70 0%, transparent 28%, #FFFFFF66 47%, transparent 66%);
     --nebula-hero-light: radial-gradient(ellipse at 92% 10%, #466382, transparent 72%);
   }
@@ -57,13 +56,15 @@
     transform: translate3d(0, var(--sky-offset, 0px), 0);
   }
 
-  /* 맑은 하늘의 화이트 바탕은 유리 카드와 과목 틴트가 돋보이게 한다.
-     색 구름 대신 흰빛과 아주 옅은 회백색만 움직임 없이 고정한다. */
+  /* A안(포슬린 화이트): #FBFAF8 웜 화이트 위에 살구·크림 빛번짐을 2~4%만 깔아
+     유리가 굴절할 결만 남긴다. 푸른기·색 구름은 넣지 않는다. */
   .sky-light {
-    background-color: #FFFFFF;
+    background-color: #FBFAF8;
     background-image:
       radial-gradient(ellipse 80% 65% at 20% 0%, #FFFFFF 0%, #FFFFFF00 76%),
-      linear-gradient(176deg, #FFFFFF 0%, #FAFBFD 58%, #FFFFFF 100%);
+      radial-gradient(ellipse 62% 44% at 6% -4%, rgba(246, 226, 210, .20), transparent 68%),
+      radial-gradient(ellipse 56% 48% at 104% 4%, rgba(250, 240, 226, .18), transparent 66%),
+      linear-gradient(176deg, #FFFFFF 0%, #FBFAF8 58%, #FDFBF8 100%);
   }
 
   /* 배경 레이어에만 얇고 고른 필름 그레인을 3%로 아주 옅게 깔아 맑은 하늘에 미세한 질감만 남긴다. */
@@ -235,7 +236,7 @@
     border: 1px solid var(--nebula-edge);
     border-radius: var(--radius-pill, 9999px);
     background: var(--nebula-readable);
-    box-shadow: 0 12px 30px rgba(38, 61, 96, .12), inset 0 1.5px 1px rgba(255, 255, 255, .96);
+    box-shadow: 0 12px 30px rgba(34, 30, 26, .12), inset 0 1.5px 1px rgba(255, 255, 255, .96);
     -webkit-backdrop-filter: blur(22px) saturate(150%);
     backdrop-filter: blur(22px) saturate(150%);
   }
@@ -404,8 +405,8 @@
   .survey-reason-tag-list .survey-reason-tag {
     display:inline-flex; align-items:center; justify-content:center; min-height:40px;
     max-width:100%; padding:8px 12px; border:1px solid #C3D1E3; border-radius:18px;
-    color:#263B55; background:linear-gradient(135deg,#fbfdfff2,#e7eef7d9);
-    box-shadow:inset 0 1px 0 #ffffffeb,0 3px 8px #263d600d;
+    color:#3A3633; background:linear-gradient(135deg,#fbfdfff2,#e7eef7d9);
+    box-shadow:inset 0 1px 0 #ffffffeb,0 3px 8px #221E1A0D;
     -webkit-backdrop-filter:blur(8px); backdrop-filter:blur(8px);
     font-size:13px; line-height:1.45; font-weight:550; white-space:normal;
     overflow-wrap:anywhere; text-align:left; user-select:none;
@@ -413,19 +414,19 @@
   .survey-reason-tag-group[data-reason-group=uncomfortable] .survey-reason-tag {
     color:#5E3B4B; border-color:#D8C3CE; background:linear-gradient(135deg,#fffefbf2,#f5e4edd9);
   }
-  .survey-reason-tag-list .survey-reason-tag:hover:not(:disabled) { transform:none; border-color:#6D8DB4; }
+  .survey-reason-tag-list .survey-reason-tag:hover:not(:disabled) { transform:none; border-color:#9C968E; }
   .survey-reason-tag-list .survey-reason-tag.is-selected {
-    color:#193452; border-color:#6D8DB4; background:linear-gradient(135deg,#DCE7F4,#D3DEED);
-    box-shadow:inset 0 0 0 1px #6D8DB4,0 3px 8px #263d6012; font-weight:550;
+    color:#22201D; border-color:#8F887F; background:rgba(255,255,255,.96);
+    box-shadow:inset 0 0 0 1px #9C968E,0 3px 8px #221E1A12; font-weight:550;
   }
   .survey-reason-tag-group[data-reason-group=uncomfortable] .survey-reason-tag.is-selected {
     color:#4A2D3E; border-color:#8E6478; background:linear-gradient(135deg,#F3E2EA,#E7E1EC);
-    box-shadow:inset 0 0 0 1px #8E6478,0 3px 8px #263d6012;
+    box-shadow:inset 0 0 0 1px #8E6478,0 3px 8px #221E1A12;
   }
-  .survey-reason-tag:focus-visible { outline:3px solid #6D8DB4; outline-offset:3px; }
+  .survey-reason-tag:focus-visible { outline:3px solid #9C968E; outline-offset:3px; }
   .survey-reason-tag:active:not(:disabled) { transform:none; }
   .survey-response-tags { display:flex; flex-wrap:wrap; gap:5px; margin-top:5px; }
-  .survey-response-tag { display:inline-block; max-width:100%; padding:4px 8px; border-radius:12px; border:1px solid #C9D6E6; background:#E8EEF7; color:#263B55; font-size:12px; line-height:1.5; overflow-wrap:anywhere; }
+  .survey-response-tag { display:inline-block; max-width:100%; padding:4px 8px; border-radius:12px; border:1px solid #D5D0C9; background:#E8EEF7; color:#3A3633; font-size:12px; line-height:1.5; overflow-wrap:anywhere; }
   .survey-tag-editor { margin-top:14px; }
   .survey-tag-editor summary { cursor:pointer; font-weight:600; }
   .survey-tag-editor textarea { display:block; width:100%; min-height:150px; line-height:1.5; margin-top:6px; }
@@ -447,8 +448,8 @@
  #app .brand-home small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:26ch}
  #app .top .navigation-toggle{flex:none;color:var(--text)}
  #app .sticky-navigation .navigation-toggle{padding:5px;width:30px;height:30px;min-width:30px;min-height:30px}
- #app .navigation-drawer{position:fixed;inset:10px auto 10px 10px;margin:0;width:min(320px,86vw);max-width:86vw;height:auto;max-height:calc(100dvh - 20px);padding:18px 14px;border:1px solid var(--nebula-edge,#E7EEF7);border-radius:26px;background:var(--nebula-readable,#faf8ff);color:var(--text);box-shadow:0 24px 60px #172a4447,inset 0 1.5px 1px #FFFFFFF2;overflow-y:auto;transform:translateX(0);opacity:1;transition:transform .28s cubic-bezier(.32,.72,.24,1),opacity .22s ease-out;-webkit-backdrop-filter:blur(28px) saturate(160%);backdrop-filter:blur(28px) saturate(160%);overscroll-behavior:contain}
- #app .navigation-drawer::backdrop{background:#28203945;backdrop-filter:blur(4px)}
+ #app .navigation-drawer{position:fixed;inset:10px auto 10px 10px;margin:0;width:min(320px,86vw);max-width:86vw;height:auto;max-height:calc(100dvh - 20px);padding:18px 14px;border:1px solid var(--nebula-edge,#E7EEF7);border-radius:20px;background:var(--nebula-readable,#faf8ff);color:var(--text);box-shadow:0 24px 60px rgba(34,30,26,.16),inset 0 1.5px 1px #FFFFFFF2;overflow-y:auto;transform:translateX(0);opacity:1;transition:transform .28s cubic-bezier(.32,.72,.24,1),opacity .22s ease-out;-webkit-backdrop-filter:blur(28px) saturate(160%);backdrop-filter:blur(28px) saturate(160%);overscroll-behavior:contain}
+ #app .navigation-drawer::backdrop{background:#221E1A0F;backdrop-filter:blur(3px)}
  #app .drawer-heading{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px}
  #app .drawer-heading h2{margin:0}
  #app .drawer-tabs{position:relative;display:flex;flex-direction:column;gap:4px}
@@ -465,7 +466,7 @@
  #app .sort-control{display:inline-flex;gap:8px;align-items:center}
  #app .sort-control select{min-height:40px;padding:8px 30px 8px 10px;max-width:220px}
  /* 날짜 달력: 앱의 맑은 파스텔 유리 위에 뜨는 공통 달력(한 날짜·기간 조회 공용). */
- .date-popover{position:fixed;inset:auto;margin:0;z-index:140;width:340px;max-width:calc(100vw - 16px);padding:14px 14px 12px;border:1px solid var(--nebula-edge);border-radius:18px;background:var(--nebula-glass);background-color:rgba(247,251,255,.62);color:var(--nebula-ink);box-shadow:var(--glass-bevel),0 18px 48px rgba(20,38,62,.22);-webkit-backdrop-filter:blur(26px) saturate(150%);backdrop-filter:blur(26px) saturate(150%)}
+ .date-popover{position:fixed;inset:auto;margin:0;z-index:140;width:340px;max-width:calc(100vw - 16px);padding:14px 14px 12px;border:1px solid var(--nebula-edge);border-radius:18px;background:var(--nebula-glass);background-color:rgba(255,253,250,.94);color:var(--nebula-ink);box-shadow:inset 0 1px 0 rgba(255,255,255,.98),0 18px 48px rgba(34,30,26,.13);-webkit-backdrop-filter:blur(26px) saturate(150%);backdrop-filter:blur(26px) saturate(150%)}
  .date-popover::backdrop{background:transparent}
  @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.date-popover{background:var(--nebula-reading-glass)}}
  .date-pop-head{display:flex;align-items:center;justify-content:space-between;gap:6px}
@@ -482,16 +483,16 @@
  .date-day{min-height:36px;padding:0;border-radius:10px;border-color:transparent;background:transparent;box-shadow:none;color:var(--nebula-ink);font-variant-numeric:tabular-nums;font-size:14px}
  .date-day:hover:not(:disabled){background:rgba(255,255,255,.62);border-color:var(--nebula-edge)}
  .date-day.is-outside{opacity:.4}
- .date-day.is-today:not(.is-selected){box-shadow:inset 0 0 0 1.5px rgba(109,141,180,.55);color:#274866;font-weight:700}
- .date-day.is-range{background:rgba(211,222,237,.5);border-radius:8px}
- .date-day.is-selected,.date-day.is-start,.date-day.is-end{background:linear-gradient(150deg,#DCE7F5,#C7D8EC);border-color:#B5CBE3;color:#193452;font-weight:700;box-shadow:inset 0 1px 0 rgba(255,255,255,.8)}
+ .date-day.is-today:not(.is-selected){box-shadow:inset 0 0 0 1.5px rgba(34,30,26,.42);color:#22201D;font-weight:700}
+ .date-day.is-range{background:rgba(232,226,216,.55);border-radius:8px}
+ .date-day.is-selected,.date-day.is-start,.date-day.is-end{background:linear-gradient(150deg,#FFFFFF,#F4F0EA);border-color:#8F887F;color:#22201D;font-weight:700;box-shadow:inset 0 1px 0 rgba(255,255,255,.9)}
  .date-day:disabled,.date-day.is-disabled{opacity:.26;cursor:not-allowed}
  .date-pop-jump{padding:6px 0 2px}
  .date-pop-years{display:flex;align-items:center;justify-content:center;gap:10px;margin:2px 0 8px;font-size:14px;color:var(--nebula-ink)}
  .date-pop-months{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
  .date-month{min-height:36px;padding:4px 0;font-size:13px;background:rgba(255,255,255,.34);border-color:var(--nebula-edge);box-shadow:none;color:var(--nebula-ink)}
  .date-month:hover{background:rgba(255,255,255,.58)}
- .date-month.is-current{background:linear-gradient(150deg,#DCE7F5,#C7D8EC);border-color:#B5CBE3;color:#193452;font-weight:700}
+ .date-month.is-current{background:linear-gradient(150deg,#FFFFFF,#F4F0EA);border-color:#8F887F;color:#22201D;font-weight:700}
  .date-pop-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:10px;padding-top:10px;border-top:1px solid rgba(255,255,255,.72)}
  .date-pop-foot button{flex:0 0 auto}
  .range-hint{font-size:12px;line-height:1.45;margin:8px 0 0;color:var(--nebula-muted)}
@@ -547,7 +548,7 @@
  .kingdom-badge[data-title-domain=challenge]{--title-tint:#DCD0F9;--title-glow:#9574C433}
  .kingdom-badge[data-title-domain=life]{--title-tint:#C9EED7;--title-glow:#5DAD7A33}
  .kingdom-badge[data-title-domain=jobs]{--title-tint:#F7DCC1;--title-glow:#BD906133}
- #app :is(.kingdom-badge,.student-home-village .student-profile-controls .kingdom-badge)[data-title-stage]{position:relative;isolation:isolate;overflow:hidden;gap:6px;border:1px solid #FFFFFFDE;background:linear-gradient(125deg,#FFFFFFB8,color-mix(in srgb,var(--title-tint,#E4F3DC) 55%,#FFFFFF99));box-shadow:inset 0 1px 0 #FFFFFFC7,0 3px 10px #59436c18;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+ #app :is(.kingdom-badge,.student-home-village .student-profile-controls .kingdom-badge)[data-title-stage]{position:relative;isolation:isolate;overflow:hidden;gap:6px;border:1px solid #FFFFFFDE;background:linear-gradient(125deg,#FFFFFFB8,color-mix(in srgb,var(--title-tint,#E4F3DC) 55%,#FFFFFF99));box-shadow:inset 0 1px 0 #FFFFFFC7,0 3px 10px #221e1a18;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
  #app :is(.kingdom-badge,.student-home-village .student-profile-controls .kingdom-badge)[data-title-stage="2"]{background:radial-gradient(ellipse at top right,var(--title-tint,#E4D4FA),transparent 75%),var(--nebula-glass);box-shadow:inset 0 1px 0 #FFFFFFE0,0 4px 14px var(--title-glow,#8772B333)}
  #app :is(.kingdom-badge,.student-home-village .student-profile-controls .kingdom-badge)[data-title-stage="3"]{border:1px solid transparent;background:linear-gradient(120deg,#FFF1BBA8,#F5CDE5A3,#DDCFF5B0,#C5F2E7A6,#D0E9F8AD) padding-box;box-shadow:inset 0 1px 0 #FFFFFFEB,0 3px 14px #EABB584D,0 5px 24px #BFA1E74D}
  .kingdom-badge[data-title-stage="3"]::before{content:'';position:absolute;inset:0;padding:1px;border-radius:inherit;background:linear-gradient(120deg,#F2CD75,#C4A1E8,#91DAD1,#B5D9FC,#F2CD75);-webkit-mask:linear-gradient(#FFF 0 0) content-box,linear-gradient(#FFF 0 0);mask:linear-gradient(#FFF 0 0) content-box,linear-gradient(#FFF 0 0);-webkit-mask-composite:xor;mask-composite:exclude;pointer-events:none}
@@ -623,7 +624,7 @@
  #app :is(.kingdom-badge,.student-home-village .student-profile-controls .kingdom-badge)[data-title-stage="1"]{background:color-mix(in srgb,var(--title-tint,#D9EAF5) 35%,#FFFFFF99);box-shadow:inset 0 1px 0 #FFFFFFDB,0 2px 7px #5B486B0D}
  #app :is(.kingdom-badge,.student-home-village .student-profile-controls .kingdom-badge)[data-title-stage="2"]{border-color:color-mix(in srgb,var(--title-tint,#D9EAF5) 75%,#76608C);background:linear-gradient(125deg,color-mix(in srgb,var(--title-tint,#D9EAF5) 80%,#FFFFFF99),#D9D3F5BD);box-shadow:inset 0 1px 0 #FFFFFFE0,0 4px 14px var(--title-glow,#8772B34D)}
  .survey-visualizations{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:20px;margin:20px 0}.survey-visualizations>div{min-width:0}.survey-visualizations svg{display:block;width:100%;height:auto;max-height:450px;background:#FFFFFF70;border-radius:14px}
- .survey-network line{stroke:#A8BCD6;stroke-width:2}.survey-network .one-way{stroke:#8FA8C6;stroke-dasharray:5 5;stroke-width:1.5}.survey-network rect{fill:#F8FAFE;stroke:#A8BCD6}.survey-network g{cursor:pointer}.survey-network g:focus rect{stroke:#6D8DB4;stroke-width:3}.survey-visualizations text{font-size:12px;fill:#1C2B42}.distance-ring{fill:none;stroke:#B7C6DA;stroke-dasharray:3 4}.distance-center{fill:#DCE6F3;stroke:#8FA8C6}.survey-distance .comfortable rect{fill:#DBEEDB;stroke:#7BA486}.survey-distance .uncomfortable rect{fill:#F5DDE5;stroke:#B7788F}
+ .survey-network line{stroke:#A8BCD6;stroke-width:2}.survey-network .one-way{stroke:#8FA8C6;stroke-dasharray:5 5;stroke-width:1.5}.survey-network rect{fill:#F8FAFE;stroke:#A8BCD6}.survey-network g{cursor:pointer}.survey-network g:focus rect{stroke:#9C968E;stroke-width:3}.survey-visualizations text{font-size:12px;fill:#22201D}.distance-ring{fill:none;stroke:#C6C2BC;stroke-dasharray:3 4}.distance-center{fill:#DCE6F3;stroke:#8FA8C6}.survey-distance .comfortable rect{fill:#DBEEDB;stroke:#7BA486}.survey-distance .uncomfortable rect{fill:#F5DDE5;stroke:#B7788F}
  @media(max-width:1100px){.survey-visualizations{grid-template-columns:minmax(0,1fr)}#app .quick-composer-card .quick-entry-fields{grid-template-columns:minmax(0,1fr)}}
  @media(max-width:760px){#app .constellation-hero{padding:18px;grid-template-columns:minmax(0,1fr) 125px;gap:8px}#app .constellation-hero h2{font-size:20px}.constellation-progress{font-size:27px}#app [data-settings-category="기본 정보"] .formgrid{grid-template-columns:minmax(0,1fr)}}
  @media(max-width:375px){#app .constellation-hero{grid-template-columns:minmax(0,1fr)}.constellation-hero svg{max-height:100px;justify-self:center}.student-header{min-width:0}}
@@ -715,7 +716,7 @@
 @media screen {
  #app .student-home-village>.student-card>.student-card-title{display:flex;align-items:center;gap:8px;border-bottom:1px solid #D4C8DF;border-radius:0;background:none;box-shadow:none;margin:0 0 14px;padding:0 0 10px;font-size:18px;line-height:1.5;color:var(--nebula-ink);width:100%;min-width:0}
  #app .student-card-title::before,#app .student-card-title::after{content:none!important}
- #app .student-card-title .ui-icon{width:22px;height:22px;flex:none;color:#31577F}
+ #app .student-card-title .ui-icon{width:22px;height:22px;flex:none;color:#5A534A}
  #app .student-profile-card .student-profile-edit{flex:0 0 26px;width:26px;min-width:26px;height:26px;min-height:26px;padding:2px 3px;margin:0;font-size:17px;box-shadow:none}
  #app .student-profile-nickname{gap:3px;padding-right:3px}
  #app .student-home-village>.student-long-assignments,#app .student-home-village>.student-praise-card{grid-column:auto}
@@ -826,7 +827,7 @@
  #quick-students .quick-student-chip{min-height:32px}
  #quick-students .selection-pill{min-height:30px;padding:3px 6px;gap:5px;font-size:12px}
  .mobile-record-bar[hidden]{display:none!important}
- .mobile-record-bar{position:fixed;inset:auto 12px max(12px,env(safe-area-inset-bottom));z-index:40;align-items:center;gap:8px;padding:9px;border:1px solid #FFFFFFE0;border-radius:16px;background:#F1F5FBF5;box-shadow:0 6px 24px #33415538;backdrop-filter:blur(18px)}
+ .mobile-record-bar{position:fixed;inset:auto 12px max(12px,env(safe-area-inset-bottom));z-index:40;align-items:center;gap:8px;padding:9px;border:1px solid #FFFFFFE0;border-radius:16px;background:#F7F4F0F5;box-shadow:0 6px 24px #2A272438;backdrop-filter:blur(18px)}
  .mobile-record-bar .mobile-record-open{flex:1;min-width:0;min-height:44px;background:var(--st-blue-text);color:var(--st-surface);font-weight:700}
  .mobile-record-bar .mobile-record-clear{flex:none;min-height:44px;padding:6px 10px}
  .mobile-quick-students{display:flex;flex-wrap:wrap;gap:5px;margin:0 0 12px}
@@ -855,7 +856,7 @@
  .survey-visualizations{grid-template-columns:minmax(0,1fr);gap:28px}
  .survey-network-section,.survey-personal-section{min-width:0}
  .survey-personal-section{scroll-margin-top:90px}
- .survey-personal-section>h3:focus-visible{outline:2px solid #8A74A5;outline-offset:4px;border-radius:4px}
+ .survey-personal-section>h3:focus-visible{outline:2px solid #5A544D;outline-offset:4px;border-radius:4px}
  .survey-network-group rect{fill:#E4EBF57A;stroke:#BCCBDD;stroke-width:1}
  .survey-network-group.group-tone-1 rect{fill:#E8E1F478;stroke:#CBBBDD}
  .survey-network-group.group-tone-2 rect{fill:#F4E9D17A;stroke:#DAC99F}
@@ -950,40 +951,40 @@
  /* The shared card glass supplies the tint; a translucent reading layer keeps
     dark pages from showing through the text while preserving the glass depth. */
  #modal {
-  --st-text-muted: #243249;
+  --st-text-muted: #6B6660;
   --muted: var(--st-text-muted);
   background: var(--nebula-glass);
-  background-color: rgba(242, 247, 253, .44);
+  background-color: rgba(255, 255, 255, .86);
   border: 1px solid var(--nebula-edge);
   border-radius: var(--nebula-radius);
-  box-shadow: var(--glass-bevel), 0 22px 64px rgba(20, 38, 62, .24);
-  -webkit-backdrop-filter: blur(24px) saturate(160%);
-  backdrop-filter: blur(24px) saturate(160%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .98), 0 18px 44px rgba(34, 30, 26, .13);
+  -webkit-backdrop-filter: blur(26px) saturate(150%);
+  backdrop-filter: blur(26px) saturate(150%);
   color: var(--nebula-ink);
  }
  #modal .dialog-body { background: transparent; }
  #modal :is(.dialog-head, .dialog-foot) {
-  background: rgba(255, 255, 255, .12);
-  border-color: rgba(255, 255, 255, .64);
+  background: rgba(255, 255, 255, .78);
+  border-color: rgba(34, 30, 26, .09);
  }
  #modal :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not([type=hidden]), select, textarea) {
-  background: rgba(255, 255, 255, .42);
-  border: 1px solid rgba(255, 255, 255, .78);
+  background: rgba(255, 255, 255, .92);
+  border: 1px solid #C6C2BC;
   border-radius: var(--st-radius-input);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .75);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .85);
   color: var(--nebula-ink);
  }
- #modal :is(input, textarea)::placeholder { color: #33435b; opacity: 1; }
+ #modal :is(input, textarea)::placeholder { color: #7A746D; opacity: 1; }
  #modal :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not([type=hidden]), select, textarea):focus {
-  background: rgba(255, 255, 255, .58);
-  border-color: var(--st-blue-text);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .85), 0 0 0 3px rgba(109, 141, 180, .2);
+  background: #FFFFFF;
+  border-color: #9C968E;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .85), 0 0 0 3px rgba(34, 30, 26, .10);
  }
- #modal select option { background: var(--st-surface); color: var(--nebula-ink); }
+ #modal select option { background: #FFFFFF; color: var(--nebula-ink); }
  #modal button:where(:not([class]), [class=""], .icon-button):not(.primary):not(.danger):not(.active):not([aria-pressed=true]) {
-  background: rgba(255, 255, 255, .32);
-  border: 1px solid var(--nebula-edge);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .72);
+  background: rgba(255, 255, 255, .88);
+  border: 1px solid #C6C2BC;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .92);
  }
  #modal :is(.panel:not(.praise):not(.advice), .card, .economy-managed-item, .finance-quote, .shop-item-detail, .assignment-progress-item) {
   background: var(--nebula-glass);
@@ -994,38 +995,38 @@
  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   #modal { background: var(--nebula-reading-glass); }
  }
- /* 빠른 기록 팝업: 교사 상단 '기록' 버튼으로 여는 창. 모달(#modal)과 같은 유리 재질로 화면 위쪽에 뜬다. */
+ /* 빠른 기록 팝업: 교사 상단 '기록' 버튼으로 여는 창. 모달(#modal)과 같은 유리 재질·같은 머리(52px)·제목(18px)을 쓴다. */
  #quick-modal {
-  --st-text-muted: #243249;
+  --st-text-muted: #6B6660;
   --muted: var(--st-text-muted);
   width: min(620px, calc(100vw - 20px));
   max-width: calc(100vw - 20px);
   max-height: min(88dvh, 760px);
-  margin-block: clamp(10px, 7dvh, 64px) auto;
+  margin: auto;
   background: var(--nebula-glass);
-  background-color: rgba(242, 247, 253, .44);
+  background-color: rgba(255, 255, 255, .86);
   border: 1px solid var(--nebula-edge);
   border-radius: var(--nebula-radius);
-  box-shadow: var(--glass-bevel), 0 22px 64px rgba(20, 38, 62, .24);
-  -webkit-backdrop-filter: blur(24px) saturate(160%);
-  backdrop-filter: blur(24px) saturate(160%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .98), 0 18px 44px rgba(34, 30, 26, .13);
+  -webkit-backdrop-filter: blur(26px) saturate(150%);
+  backdrop-filter: blur(26px) saturate(150%);
   color: var(--nebula-ink);
  }
  #quick-modal .dialog-body { background: transparent; }
- #quick-modal :is(.dialog-head, .dialog-foot) { background: rgba(255, 255, 255, .12); border-color: rgba(255, 255, 255, .64); }
- /* 제목 줄은 글자 높이에 맞춰 슬림하게: 위아래 여백을 줄이고 닫기 버튼 주변을 조인다. */
- #quick-modal > .dialog-head { padding: 6px 12px 6px 16px; gap: 10px; }
- #quick-modal > .dialog-head > h2 { margin: 0; font-size: 19px; line-height: 1.35; }
- #quick-modal > .dialog-head > button { margin: 0; }
+ #quick-modal :is(.dialog-head, .dialog-foot) { background: rgba(255, 255, 255, .78); border-color: rgba(34, 30, 26, .09); }
+ /* 머리·제목·하단 버튼 규격을 #modal과 같게 맞춘다. */
+ #quick-modal > .dialog-head { min-height: 52px; padding: 6px 14px 6px 18px; gap: 12px; }
+ #quick-modal > .dialog-head > h2 { margin: 0; font-size: 18px; font-weight: 700; line-height: 1.3; }
+ #quick-modal > .dialog-head > button { margin: 0; align-self: flex-start; flex-shrink: 0; }
  #quick-modal :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not([type=hidden]), select, textarea) {
-  background: rgba(255, 255, 255, .72);
-  border: 1px solid rgba(148, 163, 184, .42);
+  background: rgba(255, 255, 255, .92);
+  border: 1px solid #C6C2BC;
   border-radius: var(--st-radius-input);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .75);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .85);
   color: var(--nebula-ink);
  }
- #quick-modal :is(input, textarea)::placeholder { color: #33435b; opacity: 1; }
- #quick-modal select option { background: var(--st-surface); color: var(--nebula-ink); }
+ #quick-modal :is(input, textarea)::placeholder { color: #7A746D; opacity: 1; }
+ #quick-modal select option { background: #FFFFFF; color: var(--nebula-ink); }
  #quick-modal button:not(.icon-button):not(.record-action) { min-height: 40px; border-radius: 11px; }
  #quick-modal .quick-dialog-form { min-height: 0; align-items: stretch; }
  #quick-modal .quick-dialog-form > .dialog-body, #quick-modal .quick-dialog-form > .dialog-foot { width: auto; }
@@ -1035,14 +1036,15 @@
  #quick-modal #quick-student-query { flex: 1 1 90px; width: auto; }
  #quick-modal .quick-controls { margin: 0; width: 100%; flex: 0 0 auto; flex-wrap: wrap; padding-top: 10px; border-top: 1px solid var(--nebula-edge); }
  #quick-modal .quick-dialog-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-left: auto; }
+ #quick-modal .quick .record-action { min-height: 40px; }
  @media(max-width:560px) {
-  #quick-modal { width: calc(100vw - 14px); max-width: calc(100vw - 14px); max-height: 92dvh; margin-block-start: clamp(6px, 2dvh, 18px); }
-  #quick-modal > .dialog-head { padding: 5px 8px 5px 14px; }
-  #quick-modal > .dialog-head > h2 { font-size: 18px; }
+  #quick-modal { width: calc(100vw - 14px); max-width: calc(100vw - 14px); max-height: 92dvh; margin-block-start: clamp(6px, 2dvh, 18px); margin-block-end: auto; }
+  #quick-modal > .dialog-head { min-height: 50px; padding: 5px 10px 5px 14px; }
+  #quick-modal > .dialog-head > h2 { font-size: 17px; }
   #quick-modal .dialog-body { padding: 12px 14px 4px; }
   #quick-modal .dialog-foot { padding: 10px 12px; }
   #quick-modal .quick-dialog-actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; width: 100%; margin: 0; }
-  #quick-modal .quick-dialog-actions .record-action { min-width: 0; min-height: 42px; padding: 6px 3px; font-size: 14px; white-space: nowrap; }
+  #quick-modal .quick-dialog-actions .record-action { min-width: 0; min-height: 40px; padding: 6px 3px; font-size: 14px; white-space: nowrap; }
  }
  #app :is(.toolbar,.statistics-filters,.settings-content,.economy-assets) button:not(.icon-button):not(.economy-icon-button):not(.record-action){min-height:var(--control-height);border-radius:11px}
  #modal button:not(.icon-button):not(.economy-icon-button):not(.record-action){min-height:40px;border-radius:11px}
@@ -1052,8 +1054,8 @@
  .quick-extra-options input[type=text],#quick-counsel-text{flex:1;min-width:120px;width:auto;min-height:36px}
  .mobile-quick-options{margin:8px 0}.mobile-quick-options summary{cursor:pointer;font-size:13px;padding:8px}
  .survey-student-picker,.seat-student-cards{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
- .survey-student-choice,.seat-student-card{min-height:36px;border-radius:9px;padding:6px 10px;background:#F6F9FDA6;color:#263B55;border:1px solid #C9D6E6}
- .survey-student-choice[aria-pressed=true]{background:#D3DEED;border-color:#6D8DB4;color:#193452;box-shadow:inset 0 1px 0 #FFF}
+ .survey-student-choice,.seat-student-card{min-height:36px;border-radius:9px;padding:6px 10px;background:#FFFFFFD9;color:#3A3633;border:1px solid #D5D0C9}
+ .survey-student-choice[aria-pressed=true]{background:rgba(255,255,255,.96);border-color:#8F887F;color:#22201D;box-shadow:inset 0 1px 0 #FFF}
  .incident-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:14px}
  .incident-record-picker{display:grid;gap:8px}
  .incident-record-picker>label{display:flex;align-items:start;gap:8px;padding:9px;border-radius:10px;background:#FFFFFF80}
@@ -1062,14 +1064,14 @@
  .seating-workspace .seat-canvas{min-width:0;overflow:auto;border-radius:16px;background:#FFFFFF4D;padding:12px}
  #app #seat-grid .seat-cell{height:46px;min-height:46px;aspect-ratio:auto;padding:5px 8px;font-size:13px;border-radius:9px;display:flex;align-items:center;justify-content:center;gap:6px}
  #app #seat-grid .seat-cell small{font-size:10px;color:#53647B}
- #app #seat-grid .seat-aisle{background:transparent;border:1px dashed #BCCBDD66;box-shadow:none;color:#7C899B}
+ #app #seat-grid .seat-aisle{background:transparent;border:1px dashed #BCCBDD66;box-shadow:none;color:#7A746D}
  #app .seat-paint-tools{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:12px}
  .seat-unplaced{position:sticky;top:85px}.seat-unplaced h3{margin:0}
  .seat-student-card{touch-action:none;cursor:grab}
- .seat-lock[aria-pressed=true]{background:#D3DEED}
- .seat-snapshot{display:grid;gap:6px;min-width:550px}.seat-snapshot span{padding:8px;border:1px solid #C9D6E6;border-radius:7px;background:#F6F9FD80}
+ .seat-lock[aria-pressed=true]{background:rgba(255,255,255,.96);box-shadow:inset 0 0 0 1px #8F887F}
+ .seat-snapshot{display:grid;gap:6px;min-width:550px}.seat-snapshot span{padding:8px;border:1px solid #D5D0C9;border-radius:7px;background:#FFFFFFB3}
  .seat-history article{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:12px 0}
- #app .settings-content :is(input:not([type=checkbox]):not([type=color]),select,textarea){background:#F3F6FB;border:1px solid #B7C6DA;border-radius:10px;min-width:0;box-shadow:inset 0 1px 0 #FFF}
+ #app .settings-content :is(input:not([type=checkbox]):not([type=color]),select,textarea){background:#F6F4F1;border:1px solid #C6C2BC;border-radius:10px;min-width:0;box-shadow:inset 0 1px 0 #FFF}
  #app .settings-content .formgrid{gap:10px 14px}#app .settings-content label{gap:5px}
  @media(max-width:800px){.seating-workspace{grid-template-columns:minmax(0,1fr)}.seat-unplaced{position:static}.seat-unplaced .seat-student-cards{max-height:210px;overflow:auto}}
  @media(max-width:480px){#app .settings-content .row{flex-wrap:wrap}.settings-content .formgrid{grid-template-columns:minmax(0,1fr)}.quick-extra-options{gap:6px}.survey-student-choice{flex:0 1 auto}}
@@ -1078,7 +1080,7 @@
  #app .statistics-filters button{height:38px}
  #app .demo-banner>span{flex:1 1 250px}
 }
-.seat-picker{position:fixed;inset:auto;margin:0;width:284px;max-width:calc(100vw - 16px);max-height:230px;overflow:auto;padding:14px;background:#F6F9FDF5;border:1px solid #C5D2E4;border-radius:14px;box-shadow:0 12px 32px #263D6022;color:#263B55;backdrop-filter:blur(18px)}
+.seat-picker{position:fixed;inset:auto;margin:0;width:284px;max-width:calc(100vw - 16px);max-height:230px;overflow:auto;padding:14px;background:var(--nebula-glass);background-color:rgba(255,255,255,.92);border:1px solid var(--nebula-edge);border-radius:16px;box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 12px 32px rgba(34,30,26,.12);color:var(--nebula-ink);backdrop-filter:blur(18px)}
 
 /* ── 6안(그레이니 히어로): 시안의 밤하늘·그레이니 그라디언트·별자리를 본 앱 히어로에 옮겼다.
    히어로 안에서만 움직이고, 나머지 화면 배경·카드는 그대로 둔다. ── */
@@ -1095,7 +1097,7 @@
    linear-gradient(104deg, #09152D 0%, #0C1B36 44%, #1B3A5E 76%, #25466E 100%);
   color:var(--hero-ink);
   border:0;
-  box-shadow:inset 0 0 0 1px #FFFFFF26,inset 0 1px 0 #FFFFFF1F,0 14px 32px #263D6033;
+  box-shadow:inset 0 0 0 1px #FFFFFF26,inset 0 1px 0 #FFFFFF1F,0 14px 32px #221E1A33;
  }
  #app .constellation-hero>.hero-grain{position:absolute;inset:0;z-index:0;overflow:hidden;border-radius:inherit;pointer-events:none}
  /* 은하수 띠: 넓게 흐르는 빛. 15초에 한 바퀴 돌아 눈으로 흐름이 보인다. */
@@ -1184,14 +1186,14 @@
    기능 색(과목·상태·분야)은 건드리지 않는다. ── */
 @media screen {
   body {
-    --mist-icon-bg: #D5E2F3;
-    --mist-icon-ink: #31577F;
+    --mist-icon-bg: #EFEAE3;
+    --mist-icon-ink: #5A534A;
   }
-  #app :is(.panel, .card, .student-card, .record, .metric, .quick-wrap) :is(h2, h3) { color: #172943; }
-  #app :is(button:disabled, [aria-disabled="true"]) { color: #7C899B; }
+  #app :is(.panel, .card, .student-card, .record, .metric, .quick-wrap) :is(h2, h3) { color: #22201D; }
+  #app :is(button:disabled, [aria-disabled="true"]) { color: #7A746D; }
   #app .icon-button { color: var(--mist-icon-ink); }
   #app .icon-button:hover { background: var(--mist-icon-bg); }
-  #app .icon-button.is-active { background: var(--mist-icon-bg); color: #193452; }
+  #app .icon-button.is-active { background: var(--mist-icon-bg); color: #22201D; }
   /* 히어로 안의 아이콘·보조 정보는 밝은 유리 위에서도 읽히게 유지한다. */
   #app .constellation-hero :is(.ui-icon, .icon-button) { color: var(--hero-ink, #F5F7FC); }
   #app .constellation-hero .icon-button:hover { background: #FFFFFF1F; }
@@ -1201,11 +1203,11 @@
   #app .navigation-drawer {
     background: var(--nebula-readable);
     border: 1px solid var(--nebula-edge);
-    box-shadow: 0 24px 60px rgba(23, 42, 68, .28), inset 0 1.5px 1px rgba(255, 255, 255, .96);
+    box-shadow: 0 24px 60px rgba(34, 30, 26, .16), inset 0 1.5px 1px rgba(255, 255, 255, .96);
   }
-  #app .navigation-drawer::backdrop { background: #1B2A3F4D; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
-  #app .drawer-tabs button { color: #263B55; }
-  #app .drawer-tabs button.active { background: transparent; color: #193452; }
+  #app .navigation-drawer::backdrop { background: #221E1A0F; -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
+  #app .drawer-tabs button { color: #3A3633; }
+  #app .drawer-tabs button.active { background: transparent; color: #22201D; }
 }
 
 /* 수업도구 창의 상단 바는 '잡아 옮기는 곳'으로 보이게 창 본문과 다른 유리 띠를 준다.
@@ -1306,11 +1308,11 @@ body > .tools-board .tools-window-grip { color: #8FA3BD; }
    별 뒤 후광·반짝이(A)만 더해 상태를 알린다. */
 @media screen {
  /* 1) 교사 대시보드 히어로: 날짜·학생 수·기록 수만 남긴 얇은 맑은 유리 바 */
- #app .dashboard-top-grid>.constellation-hero.dashboard-hero-bar{display:block;grid-area:hero;align-self:stretch;margin:0;padding:10px 16px;border-radius:16px;border:1px solid var(--nebula-edge);background:var(--nebula-glass);background-color:rgba(247,251,255,.34);box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 6px 18px rgba(38,61,96,.06);color:var(--nebula-ink);overflow:visible;-webkit-backdrop-filter:blur(20px) saturate(150%);backdrop-filter:blur(20px) saturate(150%)}
+ #app .dashboard-top-grid>.constellation-hero.dashboard-hero-bar{display:block;grid-area:hero;align-self:stretch;margin:0;padding:10px 16px;border-radius:16px;border:1px solid var(--nebula-edge);background:var(--nebula-glass);background-color:rgba(247,251,255,.34);box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 6px 18px rgba(34,30,26,.06);color:var(--nebula-ink);overflow:visible;-webkit-backdrop-filter:blur(20px) saturate(150%);backdrop-filter:blur(20px) saturate(150%)}
  #app .dashboard-hero-bar .constellation-summary{display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px;font-size:13.5px;line-height:1.5;color:var(--nebula-ink)}
  #app .dashboard-hero-bar .constellation-summary>span{white-space:nowrap}
  #app .dashboard-hero-bar .constellation-summary>span+span{position:relative;padding-left:15px}
- #app .dashboard-hero-bar .constellation-summary>span+span::before{content:"";position:absolute;left:0;top:50%;width:1px;height:12px;margin-top:-6px;background:rgba(38,61,96,.16)}
+ #app .dashboard-hero-bar .constellation-summary>span+span::before{content:"";position:absolute;left:0;top:50%;width:1px;height:12px;margin-top:-6px;background:rgba(34,30,26,.16)}
  #app .dashboard-hero-bar .constellation-date-controls .date-control{background:rgba(255,255,255,.62);border:1px solid var(--nebula-edge);color:var(--nebula-ink);box-shadow:inset 0 1px 0 rgba(255,255,255,.85)}
  #app .dashboard-hero-bar .constellation-date-controls .date-display{background:transparent;color:var(--nebula-ink)}
  @media(min-width:1101px){
@@ -1330,7 +1332,7 @@ body > .tools-board .tools-window-grip { color: #8FA3BD; }
  /* 2) 완료 학생 카드 A+B: 크리스털 같은 골드 테두리 글로우(B) + 별 뒤 선명한 별빛 후광과
    4각 반짝이(A). 바탕은 맑은 흰 유리를 그대로 두고 테두리·후광만 더한다. */
  #app .shell .student[data-student-id]:not(.unfinished):not(.excluded),
- #app .lockscreen .classroom-student:not(.unfinished):not(.excluded){border-color:rgba(246,195,68,.5);box-shadow:inset 0 1px 0 #FFFFFF,0 0 16px rgba(245,158,11,.22),0 4px 18px rgba(38,61,96,.05)}
+ #app .lockscreen .classroom-student:not(.unfinished):not(.excluded){border-color:rgba(246,195,68,.5);box-shadow:inset 0 1px 0 #FFFFFF,0 0 16px rgba(245,158,11,.22),0 4px 18px rgba(34,30,26,.05)}
  #app .shell .student[data-student-id]:not(.unfinished):not(.excluded) .score,
  #app .lockscreen .classroom-student:not(.unfinished):not(.excluded) .score{position:relative}
  #app .shell .student[data-student-id]:not(.unfinished):not(.excluded) .score-star,
@@ -1455,11 +1457,11 @@ body > .tools-board .tools-window-grip { color: #8FA3BD; }
 .coupon-webgl{display:block;width:100%;height:100%;touch-action:none}
 .coupon-tear-surface{position:absolute;z-index:1;touch-action:none;cursor:grab;border-radius:var(--radius-action)}
 .coupon-tear-surface:active{cursor:grabbing}
-.coupon-tear-surface:focus-visible{outline:2px solid #3d6085;outline-offset:4px}
+.coupon-tear-surface:focus-visible{outline:2px solid #5A544D;outline-offset:4px}
 .coupon-tear-cursor{position:absolute;left:var(--cursor-x,50%);top:var(--cursor-y,50%);width:16px;height:16px;transform:translate(-50%,-50%);border:2px solid #315271;border-radius:50%;background:#fff6;opacity:0;pointer-events:none}
 .coupon-tear-surface:focus-visible .coupon-tear-cursor{opacity:1}
 #modal .coupon-ribbon-knot{position:absolute;left:50%;top:50%;z-index:2;transform:translate(-50%,-50%);padding:0;margin:0;border:0;background:transparent;box-shadow:none;touch-action:none;cursor:grab}
-#modal .coupon-ribbon-knot:focus-visible{outline:2px solid #244765;outline-offset:4px;background:#ffffff24}
+#modal .coupon-ribbon-knot:focus-visible{outline:2px solid #5A544D;outline-offset:4px;background:#ffffff24}
 .coupon-reveal[data-unwrapping=loading] .coupon-presentation{visibility:hidden}
 .coupon-reveal.is-webgl-fallback .coupon-presentation{display:none}
 .coupon-prize[hidden]{display:none}
@@ -1529,7 +1531,7 @@ body > .tools-board .tools-window-grip { color: #8FA3BD; }
 .capsule-webgl{display:block;width:100%;height:100%}
 #modal .capsule-stage :is(.capsule-dial,.capsule-open){position:absolute;z-index:1;left:50%;top:50%;translate:-50% -50%;width:var(--capsule-hit-size,var(--control-icon-size));height:var(--capsule-hit-size,var(--control-icon-size));min-width:var(--control-icon-size);min-height:var(--control-icon-size);padding:0;margin:0;border:0;border-radius:50%;background:transparent;box-shadow:none;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
 #modal .capsule-stage .capsule-open{cursor:pointer}
-#modal .capsule-stage button:focus-visible{outline:2px solid #244765;outline-offset:var(--space-1);background:#ffffff18}
+#modal .capsule-stage button:focus-visible{outline:2px solid #5A544D;outline-offset:var(--space-1);background:#ffffff18}
 #modal .capsule-stage button:active{cursor:grabbing}
 .capsule-help{font-size:var(--type-label);line-height:1.6;color:var(--st-text-muted);margin:var(--space-1) 0 0;word-break:keep-all}
 .capsule-live{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden;white-space:nowrap}
@@ -1553,13 +1555,13 @@ body > .tools-board .tools-window-grip { color: #8FA3BD; }
 .date-pill{position:absolute;left:0;top:0;z-index:0;border:1px solid #B5CBE3;border-radius:10px;background:linear-gradient(150deg,#DCE7F5,#C7D8EC);box-shadow:inset 0 1px 0 rgba(255,255,255,.85),0 6px 14px rgba(58,93,133,.14);pointer-events:none;will-change:transform}
 .date-pill[hidden]{display:none}
 .date-pill.is-moving{box-shadow:inset 0 1px 0 rgba(255,255,255,.85),0 10px 20px rgba(58,93,133,.2)}
-.date-picker .date-day.is-selected{position:relative;z-index:1;background:none;border-color:transparent;box-shadow:none;color:#193452;font-weight:700}
+.date-picker .date-day.is-selected{position:relative;z-index:1;background:none;border-color:transparent;box-shadow:none;color:#22201D;font-weight:700}
 .date-pop-title{will-change:transform,opacity}
 .date-popover{transform:scale(var(--pop-scale,1));will-change:transform,opacity}
 @media(max-width:640px){.date-popover.date-sheet{transform:translateX(-50%) scale(var(--pop-scale,1))}}
 .date-popover.is-closing{pointer-events:none}
 .date-day.is-preview{background:rgba(211,222,237,.56);border-radius:8px}
-.date-day.is-preview-edge{background:linear-gradient(150deg,#DCE7F5,#C7D8EC);border-color:#B5CBE3;color:#193452;font-weight:700}
+.date-day.is-preview-edge{background:linear-gradient(150deg,#FFFFFF,#F4F0EA);border-color:#8F887F;color:#22201D;font-weight:700}
 
 /* 2) 학생 완료 별빛 파티클 — 화면 위를 덮는 캔버스 한 장. 누르는 것을 가로막지 않는다. */
 .burst-canvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:180}
@@ -1582,7 +1584,7 @@ body > .tools-board .tools-window-grip { color: #8FA3BD; }
 .slide-action .slide-action-track::before{content:none}
 .slide-action .slide-action-fill,#modal .slide-action .slide-action-fill{position:absolute;left:0;top:0;bottom:0;width:var(--slide-fill,40px);border-radius:10px;background:linear-gradient(100deg,rgba(147,197,253,.62),rgba(186,230,253,.46));pointer-events:none}
 .slide-action .slide-action-hint,.slide-action.is-dragging .slide-action-hint{opacity:calc(1 - var(--slide-hint-fade,0));transform:translateX(calc(var(--slide-hint-fade,0) * 8px));color:#2C4E72;transition:color .2s ease}
-.slide-action .slide-action-thumb{position:absolute;left:0;top:0;width:var(--slide-thumb);height:var(--slide-thumb);border-radius:50%;background:#fff;color:#2F5D8C;box-shadow:0 2px 6px rgba(38,61,96,.22),inset 0 1px 0 rgba(255,255,255,.9);transform:translateX(var(--slide-x,0px));transition:background-color .2s ease,color .2s ease,box-shadow .2s ease}
+.slide-action .slide-action-thumb{position:absolute;left:0;top:0;width:var(--slide-thumb);height:var(--slide-thumb);border-radius:50%;background:#fff;color:#2F5D8C;box-shadow:0 2px 6px rgba(34,30,26,.22),inset 0 1px 0 rgba(255,255,255,.9);transform:translateX(var(--slide-x,0px));transition:background-color .2s ease,color .2s ease,box-shadow .2s ease}
 .slide-action .slide-action-thumb .ui-icon{width:18px;height:18px}
 .slide-action .slide-action-check{display:none;place-items:center}
 .slide-action.is-ready .slide-action-thumb{background:#E7F6EF;color:#2C6B56;box-shadow:0 3px 10px rgba(44,107,86,.24),inset 0 1px 0 rgba(255,255,255,.9)}
@@ -1590,7 +1592,7 @@ body > .tools-board .tools-window-grip { color: #8FA3BD; }
 .slide-action.is-ready .slide-action-check{display:grid}
 .slide-action.is-done .slide-action-thumb{background:linear-gradient(150deg,#C9EDDC,#A7D8F7);color:#1D4E3C}
 .slide-action.is-done .slide-action-fill{background:linear-gradient(100deg,rgba(167,216,247,.6),rgba(201,237,220,.66))}
-.slide-action.is-dragging .slide-action-thumb{box-shadow:0 4px 14px rgba(38,61,96,.28),inset 0 1px 0 rgba(255,255,255,.9)}
+.slide-action.is-dragging .slide-action-thumb{box-shadow:0 4px 14px rgba(34,30,26,.28),inset 0 1px 0 rgba(255,255,255,.9)}
 @media(max-width:640px){
   .slide-action,#modal button.slide-action:not(.icon-button):not(.economy-icon-button):not(.record-action){height:48px;min-height:48px}
   .slide-action .slide-action-hint{padding:0 52px;font-size:13px}
