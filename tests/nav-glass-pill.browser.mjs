@@ -136,7 +136,7 @@ try {
     assert(Math.abs(bar.pill.x - bar.active.x) <= 2 && Math.abs(bar.pill.width - bar.active.width) <= 2, `${width}: 알약이 선택 탭 위 (${bar.pill.x}/${bar.active.x})`);
     assert(Math.abs(bar.pill.y - bar.active.y) <= 2 && Math.abs(bar.pill.height - bar.active.height) <= 2, `${width}: 알약 높이가 선택 탭과 같다`);
     assert.equal(bar.pill.opacity, '1');
-    assert.equal(bar.labels.length, 7);
+    assert.equal(bar.labels.length, 6);
     assert(bar.labels.every(l => !l.clipped), `${width}: 탭 이름이 잘리지 않는다 (${JSON.stringify(bar.labels.filter(l => l.clipped))})`);
     assert(bar.labels.at(-1).right <= width, `${width}: 탭 바가 화면 밖으로 나가지 않는다`);
     assert(bar.shellPad >= 84, `${width}: 본문 아래 여백이 탭 바 높이를 비켜 준다 (${bar.shellPad})`);

@@ -38,8 +38,9 @@ try{
  const heroAfter=await heroBox();
  assert.equal(heroAfter.y,heroBefore.y,'팝업을 열어도 히어로가 밀리지 않는다');
  const dialogBox=await page.locator('#quick-modal').evaluate(e=>{const r=e.getBoundingClientRect();return{x:r.x,y:r.y,w:r.width,h:r.height};});
- assert(dialogBox.y<heroAfter.y,'팝업은 히어로보다 위(화면 위쪽)에 뜬다');
- assert(dialogBox.y<160,`팝업은 화면 위쪽에 붙는다(${dialogBox.y})`);
+ // A안(2026-12-09): 빠른 기록도 데스크톱에서는 #modal과 같이 화면 가운데에 뜬다(560px 이하만 위쪽 고정).
+ assert(Math.abs((dialogBox.y+dialogBox.h/2)-450)<70,`팝업은 화면 가운데에 뜬다(${dialogBox.y}, ${dialogBox.h})`);
+ assert(dialogBox.y>=0&&dialogBox.y+dialogBox.h<=901,'팝업이 화면 안에 들어온다');
  assert(dialogBox.x>=0&&dialogBox.x+dialogBox.w<=1280+1,'팝업이 화면 밖으로 나가지 않는다');
  assert.equal(await page.evaluate(()=>document.activeElement?.id),'quick-text','열면 내용 칸에 커서가 간다');
 
