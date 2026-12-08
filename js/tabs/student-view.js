@@ -1,3 +1,4 @@
+import {studentBooksView,booksMessage,resetStudentBooks} from '../components/books-view.js';
 import {studentConstitutionView} from '../components/constitution-view.js';
 import {jobsMessage} from '../components/jobs-view.js';
 import {meetingView,meetingMessage} from '../components/meeting-view.js';
@@ -52,6 +53,7 @@ export function studentSnapshot(source, student, date = C.today()) {
       rewardTitles: C.studentRewardTitles(student),
       equippedTitle: student.equippedTitle || null
     },
+    books: C.bookProjection(source,student.id),
     survey: C.surveySnapshot(source,student.id),
     meeting: C.meetingSnapshot(source,student.id),
     square: C.praiseStudentBoard(source, student.id, date),
@@ -314,6 +316,7 @@ export function previewStudent(id) {
   render();
 }
 export function leaveStudentView() {
+  resetStudentBooks();
   checkerCredentials = null;
   studentSection = 'home';
   studentEconomyScope = '';
@@ -371,7 +374,7 @@ export function renderStudentShell() {
     const done = ['완료', '늦게완료', '면제'].includes(task.status);
     return `${routine ? `<button type="button" class="student-task student-routine-toggle ${done ? 'is-complete' : 'is-pending'}" data-routine-id="${esc(task.id || '')}" ${task.status === '면제' || !task.id ? 'disabled' : ''} aria-pressed="${done}">` : `<div class="student-task ${task.overdue ? 'is-overdue ' : ''}${done ? 'is-complete' : 'is-pending'}">`}<div><strong class="${routine ? 'student-routine-title' : ''}">${esc(task.title)}</strong>${task.isQuest && task.startDate ? `<small>${esc(C.formatDate(task.startDate))} ~ ${task.endDate ? esc(C.formatDate(task.endDate)) : '무기한'}</small>` : task.date ? `<small>${esc(C.formatDate(task.date))}</small>` : ''}${!routine && task.memo ? `<p class="assignment-public-memo">${esc(task.memo)}</p>` : ''}${!routine && checkerLabel(task.checkerName) ? `<small class="assignment-checker">🔍 확인 : ${checkerLabel(task.checkerName)}</small>` : ''}</div><span>${task.isQuest ? `${task.status === '면제' ? '면제 · ' : ''}🏅 ${task.stamps}/${task.goal}` : (done ? '✓ ' : '') + esc(task.status)}</span>${task.isQuest ? questStampBoard(task.stamps, task.goal) + studentQuestSubtasks(task) : ''}${routine ? '</button>' : '</div>'}`;
   }).join('') || '<p class="muted">오늘 할 일이 없습니다.</p>';
-  return `<div class="student-shell">${state.impersonatingStudentId ? `<aside class="student-preview-banner">👁️ 선생님 대리 접속 모드${btn('교사 화면으로 돌아가기', leaveStudentView)}</aside>` : ''}<div class="student-home-topbar"><header class="student-header"><strong class="student-site-name"><img class="student-brand-logo" src="assets/logo-icon.jpg" alt="" width="30" height="30">오늘의 별</strong><small class="student-header-class">${esc(data.schoolName || recentStudentSchool().name || '')} ${esc(data.className)}</small><div class="student-header-actions">${studentNotificationBell(data)}${state.impersonatingStudentId ? '' : btn('로그아웃', leaveStudentView, 'student-logout')}</div></header>${economyNavigation}</div>${studentSection === 'square' ? studentSquareView(data,student) : studentSection === 'economy' ? `<main class="student-economy">${economyContent()}</main>` : `<main class="student-dashboard student-home-village">${profileCard}<section class="student-card student-timetable-card"><h2 class="student-card-title">${icon('calendar')}<span>오늘의 일정</span></h2><div class="student-today-events">${studentTodayEvents(data)}</div>${studentDaySchedule(data)}</section><section class="student-card student-tasks-card"><h2 class="student-card-title">${icon('assignments')}<span>오늘의 과제 &amp; 루틴</span></h2><h3 class="student-section-heading">오늘의 과제</h3>${taskList(data.tasks.filter(task => !task.isQuest))}<h3 class="student-section-heading">매일 루틴</h3>${taskList(data.routines, true)}${studentUpcomingAssignments(data)}${(data.checkingAssignments || []).map(a => btn('🔍 내가 확인할 친구 과제: ' + esc(a.title), () => openCheckerChecklist(a.id), 'peer-checker-card')).join('')}</section><section class="student-card student-calendar-card"><h2 class="student-card-title">${icon('calendar')}<span>과제·일정 달력</span></h2>${studentCalendarView(data, student.id)}</section><section class="student-card student-long-assignments"><h2 class="student-card-title">${icon('book')}<span>장기과제</span></h2>${studentLongAssignments(data.tasks.filter(task => task.isQuest))}</section><section class="student-card student-praise-card"><h2 class="student-card-title">${icon('medal')}<span>선생님의 칭찬 편지함</span></h2>${(data.praise || []).filter(r => r.kind === '칭찬').map(r => `<article class="student-praise"><small>${esc(C.formatDate(r.date))}${r.period ? ' ' + esc(r.period) : ''}</small><div class="record-content-line">${C.recordAreas(r).map(area => `<span class="badge">${esc(area)}</span>`).join('')}<span class="body">${esc(r.text)}</span></div></article>`).join('') || '<p class="student-empty">선생님의 따뜻한 칭찬이 여기에 차곡차곡 쌓여요! 오늘도 힘내요 ⭐</p>'}</section></main>`}</div>`;
+  return `<div class="student-shell">${state.impersonatingStudentId ? `<aside class="student-preview-banner">👁️ 선생님 대리 접속 모드${btn('교사 화면으로 돌아가기', leaveStudentView)}</aside>` : ''}<div class="student-home-topbar"><header class="student-header"><strong class="student-site-name"><img class="student-brand-logo" src="assets/logo-icon.jpg" alt="" width="30" height="30">오늘의 별</strong><small class="student-header-class">${esc(data.schoolName || recentStudentSchool().name || '')} ${esc(data.className)}</small><div class="student-header-actions">${studentNotificationBell(data)}${state.impersonatingStudentId ? '' : btn('로그아웃', leaveStudentView, 'student-logout')}</div></header>${economyNavigation}</div>${studentSection === 'square' ? studentSquareView(data,student) : studentSection === 'economy' ? `<main class="student-economy">${economyContent()}</main>` : `<main class="student-dashboard student-home-village">${profileCard}<section class="student-card student-timetable-card"><h2 class="student-card-title">${icon('calendar')}<span>오늘의 일정</span></h2><div class="student-today-events">${studentTodayEvents(data)}</div>${studentDaySchedule(data)}</section><section class="student-card student-tasks-card"><h2 class="student-card-title">${icon('assignments')}<span>오늘의 과제 &amp; 루틴</span></h2><h3 class="student-section-heading">오늘의 과제</h3>${taskList(data.tasks.filter(task => !task.isQuest))}<h3 class="student-section-heading">매일 루틴</h3>${taskList(data.routines, true)}${studentUpcomingAssignments(data)}${(data.checkingAssignments || []).map(a => btn('🔍 내가 확인할 친구 과제: ' + esc(a.title), () => openCheckerChecklist(a.id), 'peer-checker-card')).join('')}</section>${studentBooksView(data.books,studentBooksAct,searchStudentBooks,store.mode+':'+store.classId+':'+student.id,render)}<section class="student-card student-calendar-card"><h2 class="student-card-title">${icon('calendar')}<span>과제·일정 달력</span></h2>${studentCalendarView(data, student.id)}</section><section class="student-card student-long-assignments"><h2 class="student-card-title">${icon('book')}<span>장기과제</span></h2>${studentLongAssignments(data.tasks.filter(task => task.isQuest))}</section><section class="student-card student-praise-card"><h2 class="student-card-title">${icon('medal')}<span>선생님의 칭찬 편지함</span></h2>${(data.praise || []).filter(r => r.kind === '칭찬').map(r => `<article class="student-praise"><small>${esc(C.formatDate(r.date))}${r.period ? ' ' + esc(r.period) : ''}</small><div class="record-content-line">${C.recordAreas(r).map(area => `<span class="badge">${esc(area)}</span>`).join('')}<span class="body">${esc(r.text)}</span></div></article>`).join('') || '<p class="student-empty">선생님의 따뜻한 칭찬이 여기에 차곡차곡 쌓여요! 오늘도 힘내요 ⭐</p>'}</section></main>`}</div>`;
 }
 function studentSquareView(data, student) {
   // 설정을 끈 학급은 '노래 신청' 구역을 숨기고, 그 구역에 남아 있던 경우 첫 구역으로 돌려보낸다.
@@ -652,7 +655,7 @@ export function openKingdomCodex() {
   const snapshot = state.impersonatingStudentId && student ? studentSnapshot(store.db, student) : state.studentSnapshot;
   if (!student || !snapshot) throw Error('학생 로그인을 확인하세요.');
   const equipped = C.kingdomEquipped(student, snapshot.titleCounts, snapshot.titleConfig);
-  modal('칭호도감', `<p>같은 분야에서 칭찬 ${C.titleThresholds(snapshot.titleConfig).join('회 · ')}회마다 칭호를 얻어요.</p><div class="kingdom-current">${C.kingdomBadge(student, snapshot.titleCounts, snapshot.titleConfig)}${equipped.id ? btn('칭호 해제', () => equipStudentTitle(null)) : ''}</div>${kingdomCards(snapshot.titleCounts, equipped.id, equipStudentTitle, snapshot.titleConfig, student)}`);
+  modal('칭호도감', `<p>같은 분야의 칭찬 ${C.titleThresholds(snapshot.titleConfig).join('회 · ')}회, 승인된 독서 15·30·45권마다 칭호를 얻어요.</p><div class="kingdom-current">${C.kingdomBadge(student, snapshot.titleCounts, snapshot.titleConfig)}${equipped.id ? btn('칭호 해제', () => equipStudentTitle(null)) : ''}</div>${kingdomCards(snapshot.titleCounts, equipped.id, equipStudentTitle, snapshot.titleConfig, student)}`);
 }
 export async function equipStudentTitle(titleId) {
   if (studentTitleSaving) return;
@@ -774,6 +777,33 @@ function questStampBoard(stamps, goal) {
   return `<div class="quest-stamp-board" aria-label="스탬프 ${stamps}/${goal}">${Array.from({
     length: Math.min(goal, 30)
   }, (_, i) => `<span class="${i < stamps ? 'is-stamped' : ''}" aria-hidden="true">${i < stamps ? '★' : '☆'}</span>`).join('')}${goal > 30 ? `<small>${stamps}/${goal}</small>` : ''}</div>`;
+}
+let studentBooksSaving=false;
+async function studentBooksAct(action,payload={}){
+ if(studentBooksSaving)throw Error('처리 중입니다. 잠시 후 다시 시도하세요.');
+ const id=state.impersonatingStudentId||state.studentUser?.id,credentials=checkerCredentials,preview=!!state.impersonatingStudentId;studentBooksSaving=true;
+ try{
+  let books;
+  if(preview||['demo','local'].includes(store.mode)){
+   if(!preview){const raw=localStorage.getItem('startoday-demo-v1');if(raw)store.db=C.normalizeDB(JSON.parse(raw));const student=credentials&&localStudentMatch(credentials.identity),info=student&&studentPasswordInfo(student,store.db.settings[0]);if(student?.id!==id||!info||info.mustChangePassword||info.password!==credentials.password)throw Error('다시 로그인해 주세요.');}
+   await store.booksAction(action,payload,id);
+   books=store.mode==='cloud'?store.booksPreview:C.bookProjection(store.db,id,payload.targetId||id);
+   if(!preview&&credentials===checkerCredentials&&id===state.studentUser?.id)state.studentSnapshot=studentSnapshot(store.db,store.db.students.find(s=>s.id===id));
+  }else{
+   if(!credentials||!store.client)throw Error('다시 로그인해 주세요.');
+   const {data,error}=await store.client.rpc('startoday_student_books',{...studentRpcIdentity(credentials.identity),p_password:credentials.password,p_name:String(credentials.identity.name||''),p_action:action,p_payload:payload});
+   if(error)throw error;if(credentials!==checkerCredentials||id!==state.studentUser?.id)throw Error('화면이 변경되었습니다.');if(!data?.books)throw Error('다시 로그인해 주세요.');
+   books=data.books;if(data.snapshot?.student)state.studentSnapshot=data.snapshot;store.signalChange('cloud',data.classId,data.revision);
+  }
+  if(action!=='list')render();return books;
+ }catch(error){throw Error(booksMessage(error));}finally{studentBooksSaving=false;}
+}
+async function searchStudentBooks(query,page=1){
+ const credentials=checkerCredentials,id=state.impersonatingStudentId||state.studentUser?.id,preview=!!state.impersonatingStudentId;
+ if(!store.client||!preview&&!credentials)throw Error('SEARCH_NOT_CONFIGURED');
+ const {data,error}=await store.client.functions.invoke('kakao-book-search',{body:{query,page,...(preview?{classId:store.classId}:{identity:{...studentRpcIdentity(credentials.identity),p_password:credentials.password,p_name:String(credentials.identity.name||'')}})}});
+ if(error)throw error;if(id!==(state.impersonatingStudentId||state.studentUser?.id)||!preview&&credentials!==checkerCredentials)throw Error('화면이 변경되었습니다.');
+ return data;
 }
 let studentJobsSaving=false;
 async function studentJobsAct(action,payload={},background=false){

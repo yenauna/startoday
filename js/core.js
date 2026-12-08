@@ -1,3 +1,5 @@
+import {approvedBookCount,validateBooksState} from './books.js';
+export * from './books.js';
 import {validateClassConstitution} from './constitution.js';
 export * from './constitution.js';
 import {validateClassScore} from './class-score.js';
@@ -18,7 +20,7 @@ import {icon as uiIcon} from './components/icons.js';
 export const DEFAULT_AREAS = ['학습', '과제', '관계', '도전', '생활', '알바'];
 export const KINDS = ['칭찬', '지도', '관찰', '추가기록'];
 export const STATUSES = ['진행중', '완료', '늦게완료', '안함', '면제'];
-export const TABLES = ['students', 'incidents', 'records', 'assignments', 'assignmentStates', 'events', 'routines', 'routineStates', 'subject_rules', 'timetables', 'quests', 'settings', 'attendance', 'areas', 'shop_items', 'economy_tx', 'group_buy_contribs', 'surveys', 'survey_responses', 'notices', 'job_posts', 'job_applications'];
+export const TABLES = ['students', 'incidents', 'records', 'assignments', 'assignmentStates', 'events', 'routines', 'routineStates', 'subject_rules', 'timetables', 'quests', 'settings', 'attendance', 'areas', 'shop_items', 'economy_tx', 'group_buy_contribs', 'surveys', 'survey_responses', 'notices', 'job_posts', 'job_applications', 'book_logs', 'book_awards'];
 // '자료 모두 지우기'에서 남기는 표: 학생 명단과 학급 설정(분야·과목·칭호 기준)만 남긴다.
 export const RESET_KEEP_TABLES = ['students', 'settings', 'areas', 'subject_rules'];
 // 자료로 보는 표 전체(설정 표 포함). 지우기는 RESET_KEEP_TABLES만 남기고 전부 지운다.
@@ -675,7 +677,7 @@ export function validateBackup(x) {
   x.data.shop_items ??= [];
   x.data.economy_tx ??= [];
   x.data.group_buy_contribs ??= [];
-  x.data.surveys ??= [];x.data.survey_responses ??= [];x.data.notices ??= [];x.data.job_posts??=[];x.data.job_applications??=[];
+  x.data.surveys ??= [];x.data.survey_responses ??= [];x.data.notices ??= [];x.data.job_posts??=[];x.data.job_applications??=[];x.data.book_logs??=[];x.data.book_awards??=[];
   for(const notice of x.data.notices)validateNotice(notice);
   delete x.data.tags;
   for (const row of x.data.records || []) delete row.tagIds;
@@ -718,6 +720,7 @@ export function validateBackup(x) {
   }
   financeConfig(x.data.settings[0]);
   validateFinanceState(x.data);
+  validateBooksState(x.data);
   normalizeDB(x.data);
   const d = x.data,
     studentIds = new Set(d.students.map(s => s.id)),
@@ -764,7 +767,7 @@ export function areaNames(db, includeDeleted = false) {
   return areaRows(db, includeDeleted).map(a => a.name);
 }
 export function normalizeDB(db) {
-  db.notices ??= [];db.job_posts??=[];db.job_applications??=[];
+  db.notices ??= [];db.job_posts??=[];db.job_applications??=[];db.book_logs??=[];db.book_awards??=[];
   for(const table of MEETING_TABLES)db[table]??=[];
   for(const table of PRAISE_TABLES)db[table]??=[];
   for(const table of SONG_TABLES)db[table]??=[];
@@ -1386,12 +1389,14 @@ export function titleThresholds(config = {}) {
   if (!Number.isInteger(goal) || goal < 3 || goal > 9999) throw Error('칭호 목표는 3~9999의 정수로 입력하세요.');
   return [goal, goal * 2, goal * 3];
 }
-export function titleDefinitions(){return [...KINGDOM_DOMAINS.flatMap(d=>d.titles.map((name,i)=>({id:d.id+':'+(i+1),name,domain:d.id,stage:i+1})))];}
+export const READING_DOMAIN={id:'reading',label:'독서',icon:uiIcon('book'),titles:['독서 새싹','독서 나무','독서 박사']};
+export const titleDomains=()=>[...KINGDOM_DOMAINS,READING_DOMAIN];
+export function titleDefinitions(){return [...titleDomains().flatMap(d=>d.titles.map((name,i)=>({id:d.id+':'+(i+1),name,domain:d.id,stage:i+1})))];}
 export function normalizeCustomTitles(value){
  const result={};for(const t of titleDefinitions()){const name=value?.[t.id];if(typeof name==='string'&&name.trim()&&Array.from(name.trim()).length<=40)result[t.id]=name.trim();}return result;
 }
 export const TITLE_ICONS=[['book','책'],['check','체크'],['heart','하트'],['compass','나침반'],['sprout','새싹'],['crown','왕관'],['gold-star','로고별'],['trophy','트로피'],['flag','깃발'],['sparkles','반짝임'],['sun','해'],['medal','메달']];
-export function defaultTitleIcon(id){return ({learning:'book',tasks:'check',relationships:'heart',challenge:'compass',life:'sprout',jobs:'crown'})[id.split(':')[0]]||'sprout';}
+export function defaultTitleIcon(id){return ({learning:'book',tasks:'check',relationships:'heart',challenge:'compass',life:'sprout',jobs:'crown',reading:'book'})[id.split(':')[0]]||'sprout';}
 export function normalizeCustomTitleIcons(value){
  const result={},allowed=new Set(TITLE_ICONS.map(([id])=>id));for(const t of titleDefinitions())if(allowed.has(value?.[t.id]))result[t.id]=value[t.id];return result;
 }
@@ -1408,7 +1413,7 @@ export function kingdomConfig(database) {
     goal: Number(database.settings?.[0]?.titleGoal ?? 15),
     customTitles: normalizeCustomTitles(database.settings?.[0]?.customTitles),
     customTitleIcons: normalizeCustomTitleIcons(database.settings?.[0]?.customTitleIcons),
-    labels: Object.fromEntries(KINGDOM_DOMAINS.map(d => [d.id, areaRows(database, true).find(a => a.id === d.areaId)?.name || d.label]))
+    labels: Object.fromEntries(titleDomains().map(d => [d.id, areaRows(database, true).find(a => a.id === d.areaId)?.name || d.label]))
   };
 }
 export function kingdomCounts(database, studentId, to = today()) {
@@ -1424,11 +1429,13 @@ export function kingdomCounts(database, studentId, to = today()) {
     const areas = recordAreas(r);
     for (const d of KINGDOM_DOMAINS) if (areas.includes(config.labels[d.id])) counts[d.id]++;
   }
+  counts.reading=approvedBookCount(database,studentId);
   return counts;
 }
 export function kingdomCatalog(counts = {}, config = {}) {
-  const thresholds = titleThresholds(config), customTitles=normalizeCustomTitles(config.customTitles);
-  return KINGDOM_DOMAINS.map(d => {
+  const standardThresholds = titleThresholds(config), customTitles=normalizeCustomTitles(config.customTitles);
+  return titleDomains().map(d => {
+    const thresholds=d.id==='reading'?[15,30,45]:standardThresholds;
     const count = Math.max(0, Number(counts?.[d.id]) || 0),
       stage = thresholds.filter(n => count >= n).length,
       next = thresholds[stage] || null;
@@ -1487,7 +1494,7 @@ export function kingdomBadge(student, counts, config = {}) {
   return `<span class="kingdom-badge" data-equipped-title="${esc(t.id)}" data-title-stage="${t.stage||0}" data-title-domain="${esc(t.domain)}">${t.icon}<span class="kingdom-badge-name">${esc(t.name)}</span></span>`;
 }
 export function kingdomSummary(counts, config = {}, student = null) {
-  return `<div class="kingdom-teacher-summary">${kingdomCatalog(counts, config).map(d => `<div><strong>${d.icon} ${esc(d.label)} · 칭찬 ${d.count}회</strong><span>${d.unlocked.map(t => esc(t.name)).join(' / ') || '아직 획득한 칭호가 없어요'}</span></div>`).join('')}${studentRewardTitles(student).map(t => `<div>🏅 ${esc(t.name)} · 장기과제 보상</div>`).join('')}</div>`;
+  return `<div class="kingdom-teacher-summary">${kingdomCatalog(counts, config).map(d => `<div><strong>${d.icon} ${esc(d.label)} · ${d.id==='reading'?'승인된 책':'칭찬'} ${d.count}${d.id==='reading'?'권':'회'}</strong><span>${d.unlocked.map(t => esc(t.name)).join(' / ') || '아직 획득한 칭호가 없어요'}</span></div>`).join('')}${studentRewardTitles(student).map(t => `<div>🏅 ${esc(t.name)} · 장기과제 보상</div>`).join('')}</div>`;
 }
 export function validateStudentNickname(value) {
   if (typeof value !== 'string' || !/^[가-힣]{1,8}$/.test(value)) throw Error('별명은 공백 없이 완성된 한글 1~8자로 입력하세요. 영문·숫자·특수문자는 사용할 수 없습니다.');

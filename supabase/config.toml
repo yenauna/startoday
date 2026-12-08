@@ -1,0 +1,3 @@
+[functions.kakao-book-search]
+# Custom student authentication is checked by startoday_book_search_access before searching.
+verify_jwt = false

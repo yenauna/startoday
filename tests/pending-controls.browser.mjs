@@ -44,13 +44,13 @@ try{
  for(const [name,count]of[['기록','2'],['광장','3']])assert.equal(await page.locator('.drawer-tabs').getByRole('button',{name,exact:true}).locator('.teacher-pending-count').innerText(),count);
  await page.keyboard.press('Escape');await page.setViewportSize({width:1280,height:900});await page.locator('.dashboard-pending').getByRole('button',{name:'칭찬요청 1',exact:true}).click();
  await page.locator('.teacher-square[data-square-section=praise]').waitFor();await page.locator('.praise-request').getByRole('button',{name:'승인',exact:true}).click();
- await page.waitForFunction(()=>{const el=document.querySelector('.mobile-tabbar [data-mobile-tab="기록"] .teacher-pending-count')||document.querySelector('#navigation-toggle .teacher-pending-count');return el?.textContent==='2';});
+ await page.waitForFunction(()=>{const el=document.querySelector('#header-menu [data-header-tab="광장"] .teacher-pending-count');return el?.textContent==='2';});
  await page.locator('.praise-review-tabs').getByRole('button',{name:/신고/}).click();await page.locator('.report-review').getByRole('button',{name:'확인 완료',exact:true}).click();
- await page.waitForFunction(()=>{const el=document.querySelector('.mobile-tabbar [data-mobile-tab="기록"] .teacher-pending-count')||document.querySelector('#navigation-toggle .teacher-pending-count');return el?.textContent==='1';});
+ await page.waitForFunction(()=>{const el=document.querySelector('#header-menu [data-header-tab="광장"] .teacher-pending-count');return el?.textContent==='1';});
  await page.evaluate(async()=>{await(await import('/js/app.js')).navigate('대시보드');});
  await page.locator('.dashboard-pending').getByRole('button',{name:'노래 신청 1',exact:true}).click();await page.locator('.teacher-square[data-square-section=songs]').waitFor();
  await page.evaluate(async()=>{const{store}=await import('/js/shared/state.js');await store.songAction('played',{id:store.db.song_requests[0].id});(await import('/js/app.js')).render();});
- await page.waitForFunction(()=>{const el=document.querySelector('.mobile-tabbar [data-mobile-tab="기록"] .teacher-pending-count')||document.querySelector('#navigation-toggle .teacher-pending-count');return !el;});
+ await page.waitForFunction(()=>{const el=document.querySelector('#header-menu [data-header-tab="광장"] .teacher-pending-count');return !el;});
  await page.evaluate(async()=>{await(await import('/js/app.js')).navigate('디자인');});assert.equal(await page.locator('.dashboard-pending').count(),0);assert.equal(decodeURIComponent(new URL(page.url()).hash),'#대시보드');
  // 원형 기호 버튼(햄버거)은 중간 너비에서 정사각·50%, 좁은 화면은 하단 탭 바, 넓은 PC는 상단 메뉴 탭이어야 한다.
  for(const width of[320,375,414,768,1024,1280,1440,1920]){await page.setViewportSize({width,height:900});assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false);const sel=width<=760?'.mobile-tabbar [data-mobile-tab="기록"]':width<1100?'#navigation-toggle':'#header-menu [data-header-tab="기록"]';const shape=await page.locator(sel).evaluate(e=>{const r=e.getBoundingClientRect();return{w:r.width,h:r.height,r:getComputedStyle(e).borderRadius};});if(width<=760){assert(shape.w>20&&shape.h>=44);}else if(width<1100){assert(Math.abs(shape.w-shape.h)<1);assert.equal(shape.r,'50%');}else{assert(shape.w>20&&shape.h>=34);assert.equal(shape.r,'10px');}}
