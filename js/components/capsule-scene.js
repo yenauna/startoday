@@ -99,7 +99,7 @@ export function createCapsuleScene(host,transaction,{reduced=false,onStage=()=>{
  const visibility=()=>{if(document.hidden){cancelAnimationFrame(frame);frame=0;}else{last=0;request();}};document.addEventListener('visibilitychange',visibility);resize();
  return {canvas,
   previewTurn(angle){if(phase!=='idle')return;settle=null;model.dial.rotation.z=-angle;request();},
-  settleDial(){if(phase!=='idle')return false;if(!settle)settle={angle:model.dial.rotation.z,velocity:0,since:0};request();return true;},
+  settleDial(){if(phase!=='idle')return false;if(reduced){settle=null;model.dial.rotation.z=0;request();return true;}if(!settle)settle={angle:model.dial.rotation.z,velocity:0,since:0};request();return true;},
   resetDial(){if(phase!=='idle')return false;settle=null;model.dial.rotation.z=0;request();return true;},
   turn(){if(phase!=='idle')return false;settle=null;dialStart=model.dial.rotation.z;setPhase('turning');request();return true;},
   open(){if(phase!=='capsule')return false;setPhase('opening');request();return true;},
