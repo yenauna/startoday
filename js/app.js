@@ -1,3 +1,4 @@
+import {syncScheduleExpansionTab} from './components/schedule-slots.js';
 import {installTeacherRefresh} from './shared/teacher-refresh.js';
 import {refreshClassScoreWeek} from './shared/class-score-sync.js';
 import {bindTimetableDrag} from './components/schedule-slots.js';
@@ -28,6 +29,7 @@ if (window.top !== window.self) {
 function applyTeacherRoute(value){
   const route=teacherRoute(value,{songRequestsEnabled:db()?.settings?.[0]?.songRequestsEnabled!==false});
   Object.assign(state,{tab:route.tab,recordsSection:route.recordsSection,scheduleSection:route.scheduleSection,toolsSection:route.toolsSection,scheduleManage:route.scheduleManage});
+  if(route.settingsSection)state.settingsCategory=route.settingsSection;
   if(route.squareSection)state.squareSection=route.squareSection;
   return route;
 }
@@ -84,6 +86,7 @@ function settleClassScoreWeek(){
  }).catch(error=>toast(error.message)).finally(()=>{classScoreRefresh=null;});
 }
 export function render() {
+  syncScheduleExpansionTab(state.tab);
   settleClassScoreWeek();
   settleLocalFinance();
   stopMobileRecordBar();

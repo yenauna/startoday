@@ -8,13 +8,13 @@ import {openCapsuleCoupon} from './capsule-coupon.js';
 export function randomCouponCard(data, act) {
   const config = C.randomCouponConfig({randomCoupon: data.randomCoupon}), candidates = C.randomCouponCandidates(data.items);
   if (!config.enabled || !candidates.length) return '';
-  return `<article class="economy-item village-product random-coupon-card">${icon('gift')}<h3>${esc(config.title)}</h3><p>선생님이 고른 ${candidates.length}가지 선물 중 하나가 들어 있어요.</p><strong>${config.price}포인트</strong>${btn(data.balance < config.price ? '잔액 부족' : '랜덤 쿠폰 구매하기', () => {
+  return `<article class="economy-item village-product random-coupon-card">${icon('gift')}<h3>${esc(config.title)}</h3><p>선생님이 고른 ${candidates.length}가지 선물 중 하나가 들어 있어요.</p><strong>${esc(C.formatPoints(config.price,data))}</strong>${btn(data.balance < config.price ? '잔액 부족' : '랜덤 쿠폰 구매하기', () => {
     const requestId = C.uid();
-    modal(config.title, `<p>${config.price}포인트로 선물 하나를 구매해요.</p><p class="muted">현재 잔액 ${esc(data.balance)}포인트 · 구매한 선물은 내 보관함에 바로 들어가요.</p>`, async () => {
+    modal(config.title, `<p>${esc(C.formatPoints(config.price,data))}로 선물 하나를 구매해요.</p><p class="muted">현재 잔액 ${esc(C.formatPoints(esc(data.balance),data))} · 구매한 선물은 내 보관함에 바로 들어가요.</p>`, async () => {
       const won = await act('random', requestId, config.title, config.price);
       if (!won) throw Error('구매 결과를 확인하지 못했습니다. 다시 시도하세요.');
       openRandomCouponReveal(won,config.openingMode);
-    }, '구매', '', {slide: {label: `${config.price}포인트로 구매하기`}});
+    }, '구매', '', {slide: {label: `${esc(C.formatPoints(config.price,data))}로 구매하기`}});
   }, 'village-buy', data.balance < config.price ? 'disabled' : '')}</article>`;
 }
 export function openRandomCouponReveal(transaction,openingMode='box') {

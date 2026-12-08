@@ -23,3 +23,7 @@ export const up = (table, data) => ({
   id: data.id,
   data
 });
+
+export function pointSettings(){return state.viewMode==='student'?(state.impersonatingStudentId?db()?.settings?.[0]:state.studentSnapshot?.economy):db()?.settings?.[0];}
+export const pointUnit=()=>C.pointUnit(pointSettings());
+export const points=value=>C.esc(C.formatPoints(value,pointSettings()));

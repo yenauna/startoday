@@ -38,7 +38,7 @@ try{
    return m;
   };
   for(const tab of teacherTabs){await page.evaluate(async t=>(await import('/js/app.js')).navigate(t),tab);await state(`teacher:${tab}`);}
-  await page.evaluate(async()=>{document.querySelector('[data-settings-tab="칭호 관리"]')?.click();});
+  await page.evaluate(async()=>{document.querySelector('[data-settings-tab="기록·점수·칭호"]')?.click();});
   await state('teacher:칭호 관리');
 
   // Keep the narrow routine table readable without pushing the page sideways.

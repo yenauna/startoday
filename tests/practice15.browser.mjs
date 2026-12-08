@@ -115,7 +115,7 @@ try {
     name: '칭호도감 열기',
     exact: true
   }).click();
-  assert.equal(await page.locator('#modal .kingdom-domain').count(), 6);
+  assert.equal(await page.locator('#modal .kingdom-domain').count(), 7);
   assert((await page.locator('#modal').textContent()).includes('통찰의 현자'));
   assert((await page.locator('#modal').textContent()).includes('길드의 대들보'));
   assert(!(await page.locator('#modal').textContent()).includes('책탑의 사서'));
@@ -146,7 +146,7 @@ try {
     } = await import('/js/app.js');
     navigate('설정');
   });
-  await page.locator('[data-settings-tab="분야 종류"]').click();
+  await page.locator('[data-settings-tab="기록·점수·칭호"]').click();
   await page.locator('#title-goal').fill('30');
   await page.getByRole('button', {
     name: '칭호 목표 저장',

@@ -2,7 +2,7 @@ import * as C from '../core.js';
 import { render } from '../app.js';
 import { store } from '../shared/state.js';
 import { btn, esc, toast } from '../shared/ui.js';
-import { db, students } from '../shared/data.js';
+import { db, students, points, pointUnit } from '../shared/data.js';
 import { closeModal, modal } from './modal.js';
 import { slideAction } from '../shared/slide-action.js';
 
@@ -42,7 +42,7 @@ export function avatarStudioView() {
   return `<section class="panel avatar-studio" data-settings-category="아바타" hidden><h3>아바타</h3><p class="muted">학생 화면에서는 캐릭터를 보여 주지 않고 번호와 이름만 씁니다. 캐릭터와 옷장은 여기서만 확인·꾸밉니다. 학생이 이미 산 물건과 장착 상태는 그대로 남아 있습니다.</p><div class="avatar-studio-picker" role="group" aria-label="아바타를 볼 학생">${list.map(row => btn(esc(row.no) + '번 ' + esc(row.name), () => {
     studioStudentId = row.id;
     render();
-  }, row.id === student.id ? 'active' : '', `aria-pressed="${row.id === student.id}"`)).join('')}</div><div class="student-avatar-manager student-home-village avatar-studio-stage"><div class="student-avatar-stage">${avatarScene(avatar)}</div></div><div class="avatar-studio-summary"><strong class="avatar-studio-balance">★ ${esc(balance)}포인트</strong><span class="muted">보유 ${avatar.owned.length}개 · 장착 ${Object.keys(avatar.equipped).length}개</span></div><nav class="economy-subtabs">${[['closet', '내 옷장'], ['shop', '옷 가게']].map(([tab, label]) => btn(label, () => {
+  }, row.id === student.id ? 'active' : '', `aria-pressed="${row.id === student.id}"`)).join('')}</div><div class="student-avatar-manager student-home-village avatar-studio-stage"><div class="student-avatar-stage">${avatarScene(avatar)}</div></div><div class="avatar-studio-summary"><strong class="avatar-studio-balance">${points(balance)}</strong><span class="muted">보유 ${avatar.owned.length}개 · 장착 ${Object.keys(avatar.equipped).length}개</span></div><nav class="economy-subtabs">${[['closet', '내 옷장'], ['shop', '옷 가게']].map(([tab, label]) => btn(label, () => {
     studioTab = tab;
     render();
   }, studioTab === tab ? 'active' : '', `aria-pressed="${studioTab === tab}"`)).join('')}</nav>${studioTab === 'shop' ? `<nav class="economy-subtabs">${['머리', '옷', '효과', '배경'].map(category => btn(category, () => {
@@ -50,7 +50,7 @@ export function avatarStudioView() {
     render();
   }, studioCategory === category ? 'active' : '', `aria-pressed="${studioCategory === category}"`)).join('')}</nav>` : ''}<div class="avatar-catalog">${items.map(item => {
     const owned = avatar.owned.includes(item.id), equipped = avatar.equipped[item.category] === item.id, action = studioTab === 'closet' ? 'equip' : 'buy';
-    return `<article class="avatar-item" data-avatar-id="${esc(item.id)}" data-avatar-category="${esc(item.category)}"><div class="avatar-item-thumb"><img src="${esc(item.image)}" alt="${esc(item.name)}" draggable="false"></div><h3>${esc(item.name)}</h3><small>${esc(item.category)} · ${esc(item.price)}포인트</small><p>${esc(item.description || '')}</p>${btn(studioTab === 'closet' ? (equipped ? '장착 해제' : '장착') : (owned ? '보유 중' : '구매'), () => studioTab === 'closet' ? avatarStudioAct('equip', item.id) : studioBuy(item), '', studioSaving || studioTab === 'shop' && (owned || balance < item.price) ? 'disabled' : '')}</article>`;
+    return `<article class="avatar-item" data-avatar-id="${esc(item.id)}" data-avatar-category="${esc(item.category)}"><div class="avatar-item-thumb"><img src="${esc(item.image)}" alt="${esc(item.name)}" draggable="false"></div><h3>${esc(item.name)}</h3><small>${esc(item.category)} · ${points(item.price)}</small><p>${esc(item.description || '')}</p>${btn(studioTab === 'closet' ? (equipped ? '장착 해제' : '장착') : (owned ? '보유 중' : '구매'), () => studioTab === 'closet' ? avatarStudioAct('equip', item.id) : studioBuy(item), '', studioSaving || studioTab === 'shop' && (owned || balance < item.price) ? 'disabled' : '')}</article>`;
   }).join('') || `<p class="muted">${studioTab === 'closet' ? '옷 가게에서 나만의 물건을 골라 보세요.' : '이 카테고리는 아직 준비 중이에요.'}</p>`}</div></section>`;
 }
 
@@ -59,8 +59,8 @@ function studioBuy(item) {
   if (!student) return;
   const balance = C.studentBalance(db(), student.id),
     disabled = balance < item.price;
-  modal(item.name, `<div class="shop-item-detail"><p>${esc(item.description || '등록된 설명이 없습니다.')}</p><dl><dt>가격</dt><dd>${esc(item.price)}포인트</dd><dt>${esc(student.no)}번 ${esc(student.name)} 포인트</dt><dd>${esc(balance)}포인트</dd></dl></div>`, null, '', '', {
-    footer: btn('취소', closeModal) + slideAction(disabled ? '잔액 부족' : `${item.price}포인트로 구매하기`, async () => {
+  modal(item.name, `<div class="shop-item-detail"><p>${esc(item.description || '등록된 설명이 없습니다.')}</p><dl><dt>가격</dt><dd>${points(item.price)}</dd><dt>${esc(student.no)}번 ${esc(student.name)} ${pointUnit()}</dt><dd>${points(balance)}</dd></dl></div>`, null, '', '', {
+    footer: btn('취소', closeModal) + slideAction(disabled ? '잔액 부족' : `${points(item.price)}로 구매하기`, async () => {
       await avatarStudioAct('buy', item.id);
       closeModal();
     }, {done: '구매 중…', cls: 'slide-action-buy', attrs: disabled ? 'disabled' : ''})

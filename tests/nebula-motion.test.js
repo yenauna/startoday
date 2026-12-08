@@ -7,9 +7,9 @@ const root = path.resolve(fileURLToPath(new URL('..', import.meta.url)));
 const css = readFileSync(path.join(root, 'css/nebula.css'), 'utf8');
 const sky = css.slice(css.indexOf('  .sky-light {'), css.indexOf('Neutral reading surfaces'));
 
-test('배경 하늘은 시안 1(맑은 하늘·블루 화이트)로 고정되고 애니메이션이 없다', () => {
-  assert.match(sky, /background-color: #F4F8FF;/);
-  for (const color of ['#D2E8FF', '#E0F0FF', '#FFFFFF']) assert.ok(sky.includes(color), color);
+test('배경은 화이트 맑은 하늘로 고정되고 애니메이션이 없다', () => {
+  assert.match(sky, /background-color: #FFFFFF;/);
+  for (const color of ['#FAFBFD', '#FFFFFF']) assert.ok(sky.includes(color), color);
   // 시안 비교 탭의 호흡·표류·꽃무리와 스크롤 패럴랙스는 실제 배경에 넣지 않는다
   assert.equal(sky.match(/animation:/g), null, 'sky animation');
   assert.equal(css.match(/@keyframes sky-/g), null, 'sky keyframes');
@@ -24,9 +24,9 @@ test('하늘은 화면 전체에 고정되고 색 경계가 보이지 않게 투
   // 확대·이동 값 없이 한 장으로 고정한다
   assert.equal(sky.match(/scale:|translate:/g), null);
   const radial = sky.match(/radial-gradient\([^;]+?\)/g) || [];
-  assert.equal(radial.length, 5, 'five radial layers');
+  assert.equal(radial.length, 1, 'one neutral light layer');
   for (const layer of radial) assert.match(layer, /00 7\d%\)/, layer);
-  assert.match(sky, /linear-gradient\(176deg, #EAF3FF 0%, #F7FAFF 52%, #F1F7FF 100%\)/);
+  assert.match(sky, /linear-gradient\(176deg, #FFFFFF 0%, #FAFBFD 58%, #FFFFFF 100%\)/);
 });
 
 test('움직임을 줄이기 설정에서는 하늘 레이어가 이동하지 않는다', () => {
@@ -34,9 +34,9 @@ test('움직임을 줄이기 설정에서는 하늘 레이어가 이동하지 �
   assert.match(reduce, /\.sky-layer \{ transform: none; \}/);
 });
 
-test('하늘 팔레트는 분홍·보라 없이 하늘빛과 흰빛만 쓴다', () => {
+test('하늘 팔레트는 진한 색 없이 거의 흰 중립색만 쓴다', () => {
   const colors = sky.match(/#[0-9A-F]{6}/gi) || [];
-  assert.ok(colors.length >= 8, String(colors.length));
+  assert.ok(colors.length >= 4, String(colors.length));
   // 옛 라벤더·로즈·피치 덩어리는 남기지 않는다
   for (const color of ['#D8CBF3', '#F8D7E3', '#D6D6F5', '#FBDCD4', '#D2CBF2', '#FBDCCF', '#D3C5F0',
     '#CEBFEC', '#DACFF5', '#E2D9F7', '#F8CAD9', '#F5C9C4', '#F9DCE8', '#D8D4F4', '#FFF4EC']) {
@@ -53,7 +53,7 @@ test('하늘 팔레트는 분홍·보라 없이 하늘빛과 흰빛만 쓴다', 
   for (const hex of colors) {
     const [r, g, b] = rgb(hex);
     // 아주 밝은 톤만 쓴다
-    assert.ok((r + g + b) / 3 >= 205, `${hex} is too dark for the clear sky`);
+    assert.ok((r + g + b) / 3 >= 250, `${hex} is too dark for the clear sky`);
     // 흰빛을 뺀 색은 모두 하늘빛(195~240)이고, 분홍·보라(270~350)는 없다
     const h = hue([r, g, b]);
     if (h !== null && Math.max(r, g, b) - Math.min(r, g, b) > 6) {

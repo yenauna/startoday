@@ -57,17 +57,17 @@ try{
   await page.getByRole('button',{name:'책상 정리 관리',exact:true}).click();await page.getByRole('button',{name:'수정',exact:true}).click();await page.getByRole('heading',{name:'루틴 수정',exact:true}).waitFor();await close();await shot('routine-actions');
   // Sticky saves stay in view beside each active category, including a long title panel.
   await nav('설정');
-  for(const category of ['기본 정보','학사일정','칭호 관리']){
-   await page.locator(`[data-settings-tab="${category}"]`).click();
+  for(const [tab,category] of [['학급 기본','기본 정보'],['학사·과목','학사일정'],['기록·점수·칭호','칭호 관리']]){
+   await page.locator(`[data-settings-tab="${tab}"]`).click();
    await page.locator(`[data-settings-category="${category}"]`).first().scrollIntoViewIfNeeded();
    const save=page.getByRole('button',{name:category==='칭호 관리'?'칭호 설정 저장':'설정 저장',exact:true});
    const r=await save.boundingBox();assert(r&&r.y>0&&r.y+r.height<900,`${width} ${category} save not nearby: ${JSON.stringify(r)}`);
    assert(r.width<200,`${width} save stretched`);await shot('settings-'+category);
   }
   await page.locator('[data-title-id]').first().fill('함께 배우는 별');await page.getByRole('button',{name:'칭호 설정 저장',exact:true}).click();await page.waitForFunction(async()=>Object.values((await import('/js/shared/state.js')).store.db.settings[0].customTitles||{}).includes('함께 배우는 별'));
-  await page.locator('[data-settings-tab="기본 정보"]').click();await page.locator('[name=className]').fill('즐거운 교실');await page.getByRole('button',{name:'설정 저장',exact:true}).click();await page.waitForFunction(async()=>(await import('/js/shared/state.js')).store.db.settings[0].className==='즐거운 교실');
-  // Square tabs form two deliberate rows on small screens.
-  await nav('광장');await shot('square');if(width===390){const rows=await page.locator('.square-subtabs>button').evaluateAll(es=>{const rows={};for(const e of es){const y=Math.round(e.getBoundingClientRect().y);rows[y]=(rows[y]||0)+1;}return Object.values(rows);});assert.deepEqual(rows,[3,3]);}
+  await page.locator('[data-settings-tab="학급 기본"]').click();await page.locator('[name=className]').fill('즐거운 교실');await page.getByRole('button',{name:'설정 저장',exact:true}).click();await page.waitForFunction(async()=>(await import('/js/shared/state.js')).store.db.settings[0].className==='즐거운 교실');
+  // 광장은 책방 관리까지 포함해 작은 화면에서 세 열씩 정렬한다.
+  await nav('광장');await shot('square');if(width===390){const rows=await page.locator('.square-subtabs>button').evaluateAll(es=>{const rows={};for(const e of es){const y=Math.round(e.getBoundingClientRect().y);rows[y]=(rows[y]||0)+1;}return Object.values(rows);});assert.deepEqual(rows,[3,3,1]);}
   // Filters update without replacing the search field, including IME completion.
   await nav('기록');assert.equal(await page.locator('#record-filter button[type=submit]').count(),0);
   const search=page.locator('#record-filter [name=q]');await search.fill('책');assert.equal(await page.locator('#record-results .record').count(),1);assert.equal(await search.evaluate(e=>e===document.activeElement),true);

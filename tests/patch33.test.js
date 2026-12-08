@@ -20,7 +20,7 @@ test('물품 사용은 원래 구입 시각을 유지하고 별도 현재시각 
  assert.equal(old.createdAt,gift.createdAt);assert.equal(old.status,'사용완료');assert.equal(use.type,'사용');assert.equal(use.amount,0);assert.equal(use.originalTxId,gift.id);assert.equal(use.itemName,'쿠폰');assert.equal(use.itemCategory,'혜택');assert(Date.parse(use.createdAt)>Date.parse(old.createdAt));assert.equal(C.studentBalance(d,'s'),balance);assert.throws(()=>C.shopUseOps(d,'s',gift.id));assert.doesNotThrow(()=>C.validateBackup({app:'startoday',version:1,data:d}));
 });
 test('교사 거래내역은 4열이며 아이템명만 표시하고 지급·차감은 사유와 부호 금액 표시',()=>{
- const ctx={registerReloadGuard(){},C,esc:C.esc,name:()=> '가온',document:{addEventListener(){}}};vm.createContext(ctx);vm.runInContext(readFileSync(new URL('../js/tabs/economy.js',import.meta.url),'utf8').replace(/^import .*;\n/gm,'').replace(/^export /gm,''),ctx);
+ const ctx={registerReloadGuard(){},C,esc:C.esc,points:value=>C.esc(C.formatPoints(value,{pointUnit:'콩'})),name:()=> '가온',document:{addEventListener(){}}};vm.createContext(ctx);vm.runInContext(readFileSync(new URL('../js/tabs/economy.js',import.meta.url),'utf8').replace(/^import .*;\n/gm,'').replace(/^export /gm,''),ctx);
  const html=ctx.economyHistory([{type:'구매',itemName:'스티커',amount:-987},{type:'사용',itemName:'쿠폰',amount:0},{type:'지급',memo:'도움',amount:5},{type:'차감',memo:'',amount:-3}],true);
- assert.equal((html.match(/<th>/g)||[]).length,4);assert(html.includes('도움 (+5)'));assert(html.includes('>-3<'));assert(!html.includes('987'));assert(!html.includes('<th>상태</th>'));
+ assert.equal((html.match(/<th>/g)||[]).length,4);assert(html.includes('도움 (+5콩)'));assert(html.includes('>-3콩<'));assert(!html.includes('987'));assert(!html.includes('<th>상태</th>'));
 });

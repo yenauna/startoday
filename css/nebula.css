@@ -1,6 +1,6 @@
 @media screen {
   :root {
-    --nebula-page: #F4F8FF;
+    --nebula-page: #FAFBFD;
     /* 학생 카드 상태 색: 단색이 아니라 뒤의 파스텔 하늘이 비치는 맑은 유리 그라데이션이다.
        완료는 무색 흰 유리(24~48%), 미완료는 같은 유리 위에 맑은 핑크 틴트만 얹는다. */
     --student-complete-glass: var(--nebula-glass);
@@ -57,18 +57,13 @@
     transform: translate3d(0, var(--sky-offset, 0px), 0);
   }
 
-  /* 2026-12-03 확정 배경: 시안 1 '맑은 하늘 · 블루 화이트'.
-     #F4F8FF 바탕 위에 하늘빛(#D2E8FF)·옅은 하늘빛(#E0F0FF)·흰빛(#FFFFFF) 방사형만 얹어
-     분홍·보라 기운을 걷어낸 하늘이다. 움직임 없이 화면 전체에 고정한다. */
+  /* 맑은 하늘의 화이트 바탕은 유리 카드와 과목 틴트가 돋보이게 한다.
+     색 구름 대신 흰빛과 아주 옅은 회백색만 움직임 없이 고정한다. */
   .sky-light {
-    background-color: #F4F8FF;
+    background-color: #FFFFFF;
     background-image:
-      radial-gradient(ellipse 68% 58% at 6% 0%, #D2E8FFD9 0%, #D2E8FF00 72%),
-      radial-gradient(ellipse 64% 56% at 96% 8%, #E0F0FFE6 0%, #E0F0FF00 72%),
-      radial-gradient(ellipse 80% 65% at 50% 48%, #FFFFFFD9 0%, #FFFFFF00 76%),
-      radial-gradient(ellipse 62% 54% at 12% 100%, #D8EBFEC7 0%, #D8EBFE00 72%),
-      radial-gradient(ellipse 60% 52% at 92% 96%, #E4F2FFD1 0%, #E4F2FF00 72%),
-      linear-gradient(176deg, #EAF3FF 0%, #F7FAFF 52%, #F1F7FF 100%);
+      radial-gradient(ellipse 80% 65% at 20% 0%, #FFFFFF 0%, #FFFFFF00 76%),
+      linear-gradient(176deg, #FFFFFF 0%, #FAFBFD 58%, #FFFFFF 100%);
   }
 
   /* 배경 레이어에만 얇고 고른 필름 그레인을 3%로 아주 옅게 깔아 맑은 하늘에 미세한 질감만 남긴다. */

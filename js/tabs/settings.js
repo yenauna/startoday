@@ -1,3 +1,4 @@
+import {SETTINGS_CATEGORIES,settingsCategoryFor} from '../shared/settings-navigation.js';
 import {screenAction} from '../shared/lazy-screens.js';
 import {classScoreSettingsPanel} from '../components/class-score.js';
 import {avatarStudioView} from '../components/avatar-studio.js';
@@ -14,17 +15,20 @@ import { schoolPickerFields, bindSchoolPicker } from '../components/school-picke
 import { pcPreviewActive, togglePcPreview } from '../components/viewport-preview.js';
 import { koreanPasswordField, bindKoreanPasswordFields } from '../components/korean-password.js';
 import { validateKoreanPassword } from '../shared/student-auth.js';
-const settingsCategories = ['기본 정보', '교실화면', '학급 점수', '학사일정', '과목·전담', '분야 종류', '칭호 관리', '아바타', '학생 명단', '데이터 백업'];
-let settingsCategory = '기본 정보';
+const settingsCategories = SETTINGS_CATEGORIES;
+let settingsCategory = '학급 기본';
 export function settingsView() {
   startRosterSync();
+  settingsCategory=settingsCategoryFor(state.settingsCategory||settingsCategory);
   const st = settings(),
     bytes = new Blob([JSON.stringify(db())]).size;
   const calendar = st.academicCalendar || {};
   return `<div class="toolbar"><div><h2>설정</h2><small>학급과 기록 방식을 선생님께 맞추세요 · 체크·고르기 항목은 바꾸는 즉시 저장되고, 입력 칸은 [설정 저장]으로 저장합니다.</small></div></div>${appAccountBar()}<div id="settings-layout" class="settings-layout"><nav class="settings-sidebar" aria-label="설정 카테고리">${settingsCategories.map(category => btn(esc(category), () => {
     settingsCategory = category;
+    state.settingsCategory=category;
+    history.replaceState(null,'','#'+encodeURIComponent('설정/'+category));
     applySettingsCategory();
-  }, settingsCategory === category ? 'active' : '', `data-settings-tab="${esc(category)}" aria-pressed="${settingsCategory === category}"`)).join('')}</nav><div class="settings-content"><form id="settings-form" novalidate><section class="panel" data-settings-category="기본 정보"><h3>기본 정보</h3><div class="formgrid">${input('학급 이름', 'className', st.className, 'text', 'required')}${input('학년도', 'academicYear', st.academicYear, 'number', 'min="2020" max="2100" required')}${schoolPickerFields(st.schoolName || '', st.schoolCode || '')}${input('학년', 'grade', st.grade || '', 'number', 'min="1" max="6" required')}${input('반', 'classGroup', st.classGroup || '', 'text', 'required maxlength="40"')}</div></section><section class="panel" data-settings-category="교실화면" hidden><h3>교실화면</h3><div class="formgrid">${select('교실화면에 보이는 이름 형식', 'nameDisplayMode', [['real', '번호와 이름'], ['number', '번호만'], ['masked', '이름 가림'], ['alias', '별명']], st.nameDisplayMode)}${checkbox('학생 별 개수 표시', 'classroomShowScores', !!st.classroomShowScores)}${input('화면 해제 비밀번호 · 변경할 때만 입력', 'classroomPin', '', 'password', 'minlength="4" autocomplete="new-password"')}</div></section><section class="panel" data-settings-category="기본 정보"><h3>학생 화면</h3><div class="formgrid">${select('칭찬 편지함 노출 기간', 'studentPraisePeriod', [['all', '전체 다 보이기'], ['30d', '최근 한 달치만'], ['7d', '최근 일주일만'], ['month', '이번 달만'], ['recent3', '최근 3개만']], st.studentPraisePeriod || 'all')}${checkbox('광장 노래 신청 사용', 'songRequestsEnabled', C.isSongRequestsEnabled(st), 'settings-inline-check')}</div><p class="muted settings-hint">끄면 학생·교사의 광장에서 '노래 신청' 구역이 숨겨집니다. 이미 신청한 노래 기록은 지우지 않아 다시 켜면 그대로 보입니다.</p></section><section class="panel" data-settings-category="기본 정보"><h3>보고서</h3><div class="formgrid">${input('보고서 제목', 'reportHeader', st.reportHeader)}${select('기본 출력 방식', 'reportPrintMode', [['color', '컬러'], ['mono', '흑백']], st.reportPrintMode || 'color')}</div></section><section class="panel" data-settings-category="학사일정" hidden><h3>학사일정</h3><div class="formgrid">${select('점심시간 위치', 'lunchAfterPeriod', [[3, '3교시 후'], [4, '4교시 후'], [5, '5교시 후']], C.lunchPosition(st))}${Array.from({
+  }, settingsCategory === category ? 'active' : '', `data-settings-tab="${esc(category)}" aria-pressed="${settingsCategory === category}"`)).join('')}</nav><div class="settings-content"><form id="settings-form" novalidate><section class="panel" data-settings-category="기본 정보"><h3>학급 기본</h3><div class="formgrid">${input('학급 이름', 'className', st.className, 'text', 'required')}${input('학년도', 'academicYear', st.academicYear, 'number', 'min="2020" max="2100" required')}${schoolPickerFields(st.schoolName || '', st.schoolCode || '')}${input('학년', 'grade', st.grade || '', 'number', 'min="1" max="6" required')}${input('반', 'classGroup', st.classGroup || '', 'text', 'required maxlength="40"')}</div></section><section class="panel" data-settings-category="교실화면" hidden><h3>교실화면</h3><div class="formgrid">${select('교실화면에 보이는 이름 형식', 'nameDisplayMode', [['real', '번호와 이름'], ['number', '번호만'], ['masked', '이름 가림'], ['alias', '별명']], st.nameDisplayMode)}${checkbox('학생 별 개수 표시', 'classroomShowScores', !!st.classroomShowScores)}${input('화면 해제 비밀번호 · 변경할 때만 입력', 'classroomPin', '', 'password', 'minlength="4" autocomplete="new-password"')}</div></section><section class="panel" data-settings-category="학생 화면" hidden><h3>학생 화면</h3><div class="formgrid">${select('칭찬 편지함 노출 기간', 'studentPraisePeriod', [['all', '전체 다 보이기'], ['30d', '최근 한 달치만'], ['7d', '최근 일주일만'], ['month', '이번 달만'], ['recent3', '최근 3개만']], st.studentPraisePeriod || 'all')}${checkbox('광장 노래 신청 사용', 'songRequestsEnabled', C.isSongRequestsEnabled(st), 'settings-inline-check')}</div><p class="muted settings-hint">끄면 학생·교사의 광장에서 '노래 신청' 구역이 숨겨집니다. 이미 신청한 노래 기록은 지우지 않아 다시 켜면 그대로 보입니다.</p></section><section class="panel" data-settings-category="포인트 단위" hidden><h3>화폐 단위</h3>${input('화폐 단위', 'pointUnit', C.pointUnit(st), 'text', 'required maxlength="12" aria-describedby="point-unit-hint"')}<small id="point-unit-hint" class="muted">기본값은 포인트입니다. 금액 계산은 그대로 두고 교사·학생 화면의 단위만 바꿉니다.</small><small id="point-unit-error" class="field-error" role="alert" hidden></small></section><section class="panel" data-settings-category="보고서"><h3>보고서</h3><div class="formgrid">${input('보고서 제목', 'reportHeader', st.reportHeader)}${select('기본 출력 방식', 'reportPrintMode', [['color', '컬러'], ['mono', '흑백']], st.reportPrintMode || 'color')}</div></section><section class="panel" data-settings-category="학사일정" hidden><h3>학사일정</h3><div class="formgrid">${select('점심시간 위치', 'lunchAfterPeriod', [[3, '3교시 후'], [4, '4교시 후'], [5, '5교시 후']], C.lunchPosition(st))}${Array.from({
     length: 6
   }, (_, i) => input(`${i + 1}교시 시간`, 'period-' + i, st.periodTimes?.[i] || C.DEFAULT_PERIOD_TIMES[i])).join('')}${checkbox('시간표에 선생님 표시', 'showTeacher', st.timetableDisplay.showTeacher)}${checkbox('시간표에 장소 표시', 'showLocation', st.timetableDisplay.showLocation)}${[['term1Start', '1학기 개학일'], ['summerEnd', '여름방학식'], ['term2Start', '2학기 개학일'], ['winterEnd', '겨울방학식']].map(([key, label]) => input(label, key, calendar[key] || '', 'date')).join('')}<div class="span2">${checkbox('봄방학 사용', 'springBreak', !!calendar.springBreak)}</div><fieldset id="spring-dates" class="span2 formgrid" ${calendar.springBreak ? '' : 'disabled'}>${input('겨울방학 후 개학일', 'winterReturn', calendar.winterReturn || '', 'date')}${input('봄방학식 · 종업식/졸업식', 'springEnd', calendar.springEnd || '', 'date')}</fieldset><div class="span2"><label>자율휴업일 · 여러 날짜 선택 후 추가</label><div class="row"><span class="date-control"><span class="date-display" aria-hidden="true">${esc(C.formatDate('')) || '날짜 선택'}</span><input id="holiday-date" type="date" aria-label="자율휴업일 추가 날짜"></span>${btn('날짜 추가', () => {
     const field = $('#holiday-date'),
@@ -49,7 +53,7 @@ export function settingsView() {
     if (e.target.name === 'springBreak') $('#spring-dates').disabled = !e.target.checked;
     // 체크·고르기 항목은 과목 '사용' 체크와 같은 규칙으로 바꾸는 즉시 저장한다.
     if (e.target.matches('input[type=checkbox],select[name]')) queueSettingsAutoSave();
-  })}${classScoreSettingsPanel()}${areasSettings()}${titleSettings()}${avatarStudioView()}${bindLater('backup-input', 'change', e => importBackup(e.target.files[0]))}</div></div>${bindSettingsCategory()}${bindSchoolSettings()}`;
+  })}${areasSettings()}${classScoreSettingsPanel()}${titleSettings()}${avatarStudioView()}${bindLater('backup-input', 'change', e => importBackup(e.target.files[0]))}</div></div>${bindSettingsCategory()}${bindSchoolSettings()}${bindLater('settings-form','input',e=>{if(e.target.name==='pointUnit'){e.target.setCustomValidity('');e.target.removeAttribute('aria-invalid');e.target.setAttribute('aria-describedby','point-unit-hint');const error=document.querySelector('#point-unit-error');if(error)error.hidden=true;}})}`;
 }
 // 화면·계정 동작(PC 화면 점검, 로그아웃)은 설정 탭 맨 위 한 줄에 모아 둔다.
 // 모바일은 하단 탭 바, 넓은 화면은 설정 탭 어느 쪽에서도 같은 자리에서 찾을 수 있다.
@@ -419,7 +423,8 @@ document.addEventListener('dragend', () => draggedArea = null);
 async function saveSettingsForm(form) {
   const invalid = form.querySelector(':invalid');
   if (invalid) {
-    settingsCategory = invalid.closest('[data-settings-category]')?.dataset.settingsCategory || settingsCategory;
+    settingsCategory = settingsCategoryFor(invalid.closest('[data-settings-category]')?.dataset.settingsCategory || settingsCategory);
+    state.settingsCategory=settingsCategory;
     applySettingsCategory();
     form.reportValidity();
     return false;
@@ -470,7 +475,10 @@ async function saveSettingsForm(form) {
     }
   };
   if (pin) next.classroomPinHash = await hashPin(pin);
-  await commit([up('settings', next)]);
+  const unitField=form.elements.pointUnit;
+  let saved;try{saved=C.withPointUnit(next,f.get('pointUnit')??C.pointUnit(st));}
+  catch(error){settingsCategory='화면·경제 단위';state.settingsCategory=settingsCategory;applySettingsCategory();unitField?.setCustomValidity(error.message);unitField?.setAttribute('aria-invalid','true');unitField?.setAttribute('aria-describedby','point-unit-hint point-unit-error');const unitError=form.querySelector('#point-unit-error');if(unitError){unitError.textContent=error.message;unitError.hidden=false;}unitField?.reportValidity();unitField?.focus();return false;}
+  await commit([up('settings', saved)]);
   return true;
 }
 let settingsAutoSaveTimer;
@@ -489,14 +497,15 @@ function bindSettingsCategory() {
 function applySettingsCategory() {
   const layout = $('#settings-layout');
   if (!layout) return;
-  layout.querySelectorAll('[data-settings-category]').forEach(panel => panel.hidden = panel.dataset.settingsCategory !== settingsCategory);
+  settingsCategory=settingsCategoryFor(settingsCategory);state.settingsCategory=settingsCategory;
+  layout.querySelectorAll('[data-settings-category]').forEach(panel => panel.hidden = settingsCategoryFor(panel.dataset.settingsCategory) !== settingsCategory);
   layout.querySelectorAll('[data-settings-tab]').forEach(button => {
     const active = button.dataset.settingsTab === settingsCategory;
     button.classList.toggle('active', active);
     button.setAttribute('aria-pressed', String(active));
   });
   const form = $('#settings-form');
-  if (form) form.hidden = !['기본 정보', '교실화면', '학사일정'].includes(settingsCategory);
+  if (form) form.hidden = ![...form.querySelectorAll('[data-settings-category]')].some(panel=>!panel.hidden);
 }
 function bindSchoolSettings() {
   setTimeout(() => {
