@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import * as C from '../js/core.js';
 import {createCapsuleWorld,stepCapsules,CAPSULE_RADIUS,SHOWCASE_CENTER_RADIUS,capsuleDropPose,capsuleShellPose} from '../js/components/capsule-physics.js';
 import {createCapsuleModel} from '../js/components/capsule-model.js';
-import {SRGBColorSpace,LinearFilter} from '../vendor/coupon-three-0.180.0.js';
+import {SRGBColorSpace,LinearFilter,LinearMipmapLinearFilter} from '../vendor/coupon-three-0.180.0.js';
 import {TICKET_WIDTH,TICKET_HEIGHT} from '../js/components/coupon-card.js';
 
 const config={enabled:true,title:'오늘의 선물',price:7};
@@ -42,6 +42,17 @@ test('머신은 투명 물리 유리·불투명 무늬 캡슐·입체 다이얼�
 test('실제 캡슐 인스턴스 행렬·회전·셸과 별 입자가 단계에 따라 변한다',()=>{
  const m=createCapsuleModel(),w=createCapsuleWorld();try{m.updateCapsules(w);const before=Array.from(m.batches[0][0].instanceMatrix.array);for(let i=0;i<30;i++)stepCapsules(w,.02,1);m.updateCapsules(w);assert.notDeepEqual(Array.from(m.batches[0][0].instanceMatrix.array),before);m.drop(1);assert(m.capsule.visible);assert.equal(m.capsule.position.y,-2.1);m.open(.5);assert(m.star.visible);assert(m.dust.visible);assert(m.top.position.y>m.bottom.position.y);m.open(1);assert.equal(m.star.visible,false);assert.equal(m.dust.visible,false);}finally{m.dispose();}
 });
+test('히트스톱은 캡슐을 웅크리게 하고 껍질과 카드는 늘었다 착 돌아온다',()=>{
+ const m=createCapsuleModel();try{
+  m.drop(1);m.brace(0);assert.equal(m.capsule.scale.y,1);
+  m.brace(1);assert(m.capsule.scale.y<.92,`crouch ${m.capsule.scale.y}`);assert(m.capsule.scale.x>1);assert(Math.abs(m.capsule.position.x)>0);assert.equal(m.capsule.position.z,1.05);assert.equal(m.star.visible,false);
+  m.brace(.4);assert(m.capsule.scale.y<1&&m.capsule.scale.y>m.capsule.scale.y+.0-.001);
+  m.open(0);assert.equal(m.top.scale.y,1);assert.equal(m.top.scale.x,1);assert.equal(m.capsule.scale.y,1);assert.equal(m.capsule.position.x,0);assert.equal(m.capsule.position.z,1.05);
+  m.open(.2);assert(m.top.scale.y>1.2&&m.bottom.scale.y>1.2,'늘어난 껍질');assert(m.top.scale.x<.9,'가는 껍질');
+  m.open(.5);assert(m.dust.visible);
+  m.open(1);assert.equal(m.top.scale.y,1);assert.equal(m.top.scale.x,1);assert.equal(m.bottom.scale.y,1);assert.equal(m.star.visible,false);
+ }finally{m.dispose();}
+});
 test('카드 인쇄면은 선명한 공통 텍스처·조명 보정을 쓰고 자원을 해제한다',()=>{
- const source={width:TICKET_WIDTH,height:TICKET_HEIGHT},m=createCapsuleModel({ticket:source,grain:source},16);let disposed=0;const material=m.globe.material;material.addEventListener('dispose',()=>disposed++);const print=m.card.getObjectByName('printed-gift-name');assert.equal(print.material.map.colorSpace,SRGBColorSpace);assert.equal(print.material.map.anisotropy,16);assert.equal(print.material.map.minFilter,LinearFilter);assert.equal(print.material.map.magFilter,LinearFilter);assert.equal(print.material.map.generateMipmaps,false);assert.equal(print.material.bumpMap,null);assert(m.card.getObjectByName('cotton-gift-stock').material.bumpMap);assert.equal(print.material.toneMapped,false);assert.equal(print.receiveShadow,false);assert(print.material.emissiveIntensity>=.3);m.dispose();assert.equal(disposed,1);assert.equal(m.machine.children.length,0);
+ const source={width:TICKET_WIDTH,height:TICKET_HEIGHT},m=createCapsuleModel({ticket:source,grain:source},16);let disposed=0;const material=m.globe.material;material.addEventListener('dispose',()=>disposed++);const print=m.card.getObjectByName('printed-gift-name');assert.equal(print.material.map.colorSpace,SRGBColorSpace);assert.equal(print.material.map.anisotropy,16);assert.equal(print.material.map.minFilter,LinearMipmapLinearFilter);assert.equal(print.material.map.magFilter,LinearFilter);assert.equal(print.material.map.generateMipmaps,true);assert.equal(print.material.bumpMap,null);assert(m.card.getObjectByName('cotton-gift-stock').material.bumpMap);assert.equal(print.material.toneMapped,false);assert.equal(print.receiveShadow,false);assert(print.material.emissiveIntensity>=.3);m.dispose();assert.equal(disposed,1);assert.equal(m.machine.children.length,0);
 });

@@ -34,12 +34,12 @@ export function ticketTextLines(ctx,text,width,max=6) {
 }
 export function ticketTextLayout(ctx,transaction,font){
  let size=TICKET_NAME_SIZE,lines;
- do{ctx.font='900 '+size+'px '+font;lines=ticketTextLines(ctx,transaction.itemName,2160,4);
-  if((lines.length-1)*size*1.18+size<=1360||size<=288)break;size-=8;
+ do{ctx.font='900 '+size+'px '+font;lines=ticketTextLines(ctx,transaction.itemName,2160,3);
+  if((lines.length-1)*size*1.18+size<=1240||size<=288)break;size-=8;
  }while(true);
- const name={lines,size,lineHeight:size*1.18,firstY:1800-(lines.length-1)*size*1.18/2};
+ const name={lines,size,lineHeight:size*1.18,firstY:1700-(lines.length-1)*size*1.18/2};
  ctx.font='800 '+TICKET_CATEGORY_SIZE+'px '+font;lines=ticketTextLines(ctx,transaction.itemCategory||'기타',2080,2);
- return {name,category:{lines,size:TICKET_CATEGORY_SIZE,lineHeight:230,firstY:2740-(lines.length-1)*115}};
+ return {name,category:{lines,size:TICKET_CATEGORY_SIZE,lineHeight:300,firstY:2600-(lines.length-1)*150}};
 }
 export function createCouponTextures(transaction) {
  const wrapping=makeCanvas(600,720),ink=wrapping.getContext('2d');if(!ink)return null;

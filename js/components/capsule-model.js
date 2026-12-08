@@ -1,5 +1,5 @@
 import * as T from '../../vendor/coupon-three-0.180.0.js';
-import {CAPSULE_RADIUS as R,capsuleDropPose,capsuleShellPose} from './capsule-physics.js';
+import {CAPSULE_RADIUS as R,CAPSULE_POCKET_POSITION,capsuleDropPose,capsuleShellPose} from './capsule-physics.js';
 import {CARD_WIDTH,CARD_HEIGHT,createTicketTexture} from './coupon-card.js';
 
 export function createCapsuleModel(sources={},maxAnisotropy=8){
@@ -51,7 +51,7 @@ export function createCapsuleModel(sources={},maxAnisotropy=8){
  function starGeometry(size=.3){const shape=new T.Shape();for(let i=0;i<10;i++){const a=Math.PI/2+i*Math.PI/5,r=i%2?size*.47:size,x=Math.cos(a)*r,y=Math.sin(a)*r;i?shape.lineTo(x,y):shape.moveTo(x,y);}shape.closePath();return geometry(new T.ExtrudeGeometry(shape,{depth:size*.12,bevelEnabled:true,bevelThickness:size*.07,bevelSize:size*.06,bevelSegments:2,steps:1}));}
  const starMat=mat(T.MeshStandardMaterial,{color:'#f6cc65',metalness:.5,roughness:.27,emissive:'#e8b749',emissiveIntensity:.5});
  const star=mesh(starGeometry(.45),starMat,machine,'rising-gold-star');star.visible=false;
- const dust=new T.InstancedMesh(starGeometry(.06),starMat,32);dust.name='gold-starlight-particles';dust.visible=false;machine.add(dust);
+ const dust=new T.InstancedMesh(starGeometry(.085),starMat,32);dust.name='gold-starlight-particles';dust.visible=false;machine.add(dust);
  const card=new T.Group();card.name='capsule-gift-card';card.visible=false;machine.add(card);
  const grain=tex(sources.grain,false),ticketMap=createTicketTexture(sources.ticket,maxAnisotropy),cotton=mat(T.MeshStandardMaterial,{color:'#fcf9f2',roughness:.9,bumpMap:grain,bumpScale:.004});if(ticketMap)textures.add(ticketMap);
  box(CARD_WIDTH,CARD_HEIGHT,.065,0,0,0,cotton,card,'cotton-gift-stock');
@@ -61,12 +61,31 @@ export function createCapsuleModel(sources={},maxAnisotropy=8){
  const border=mesh(new T.ShapeGeometry(frame),gold,card,'gift-foil-border');border.position.z=.044;border.receiveShadow=false;
  const medallion=mesh(new T.TorusGeometry(.24,.012,8,40),gold,card,'gift-medallion');medallion.position.set(0,.85,.05);
  const foilStar=mesh(starGeometry(.16),gold,card,'gift-foil-star');foilStar.position.set(0,.85,.055);
- function open(p){
-  capsule.rotation.set(0,0,0);const pose=capsuleShellPose(p);for(const [node,key] of [[top,'top'],[bottom,'bottom']]){const q=pose[key];node.position.set(q.x,q.y,q.z);node.rotation.z=q.rotation;}
-  star.visible=p<.85;star.position.set(0,-1.64+pose.star*2.25,1.6);star.rotation.y=p*Math.PI*2;star.scale.setScalar(Math.max(.001,Math.sin(Math.min(1,p/.85)*Math.PI)));
-  dust.visible=p>.06&&p<1;for(let i=0;i<32;i++){const a=i*2.39996,t=Math.max(0,p-.06),r=t*(1.5+(i%4)*.16);temp.position.set(Math.cos(a)*r,-1.7+t*3.8+Math.sin(a)*r*.5,1.4+Math.sin(a*1.7)*r*.45);temp.rotation.set(a,t*4,a+t);temp.scale.setScalar(Math.max(.001,(1-p)*(i%3*.25+.6)));temp.updateMatrix();dust.setMatrixAt(i,temp.matrix);}dust.instanceMatrix.needsUpdate=true;dust.computeBoundingSphere();
+ // 히트스톱: 열리기 직전 캡슐이 살짝 웅크리며 미세하게 떨린다.
+ function brace(k){
+  const t=Math.max(0,Math.min(1,Number.isFinite(k)?k:0)),crouch=Math.sin(t*Math.PI*.5);
+  capsule.visible=true;capsule.scale.set(1+crouch*.06,1-crouch*.11,1+crouch*.06);
+  capsule.position.set(Math.sin(t*40)*.014*crouch,CAPSULE_POCKET_POSITION.y-crouch*.02,CAPSULE_POCKET_POSITION.z);
+  capsule.rotation.set(0,0,Math.sin(t*33)*.02*crouch);
+  for(const node of [top,bottom]){node.position.set(0,0,0);node.rotation.set(0,0,0);node.scale.set(1,1,1);}
+  star.visible=false;dust.visible=false;
  }
- return {machine,dial,globe,batches,capsule,top,bottom,card,star,dust,updateCapsules,drop,open,
+ function open(p){
+  capsule.rotation.set(0,0,0);capsule.scale.set(1,1,1);capsule.position.set(CAPSULE_POCKET_POSITION.x,CAPSULE_POCKET_POSITION.y,CAPSULE_POCKET_POSITION.z);
+  const pose=capsuleShellPose(p),stretch=Math.sin(Math.min(1,p/.5)*Math.PI);
+  for(const [node,key] of [[top,'top'],[bottom,'bottom']]){const q=pose[key];node.position.set(q.x,q.y,q.z);node.rotation.z=q.rotation;node.scale.set(1-.16*stretch,1+.3*stretch,1-.16*stretch);}
+  star.visible=p<.85;star.position.set(0,-1.64+pose.star*2.25,1.6);star.rotation.y=p*Math.PI*2;star.scale.setScalar(Math.max(.001,Math.sin(Math.min(1,p/.85)*Math.PI)));
+  dust.visible=p>.06&&p<1;
+  // 별가루는 빠른 초기 속도로 사방에 펑 터졌다가 중력으로 떨어진다.
+  const t=Math.max(0,(p-.06)/.94),speed=Math.sqrt(t);
+  for(let i=0;i<32;i++){
+   const a=i*2.39996,r=speed*(.55+(i%5)*.2)*2.2;
+   temp.position.set(Math.cos(a)*r,-1.62+(1.5+(i%4)*.42)*speed*1.05-2.9*t*t,1.4+Math.sin(a)*r*.5);
+   temp.rotation.set(a,t*4,a+t);temp.scale.setScalar(Math.max(.001,(1-t)*(i%3*.3+.85)));temp.updateMatrix();dust.setMatrixAt(i,temp.matrix);
+  }
+  dust.instanceMatrix.needsUpdate=true;dust.computeBoundingSphere();
+ }
+ return {machine,dial,globe,batches,capsule,top,bottom,card,star,dust,updateCapsules,drop,brace,open,
   dispose(){geometries.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());textures.forEach(t=>t.dispose());batches.flat().forEach(n=>n.dispose());dust.dispose();machine.clear();}
  };
 }

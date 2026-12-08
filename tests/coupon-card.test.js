@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {PerspectiveCamera,Group,Vector3,SRGBColorSpace,LinearFilter} from '../vendor/coupon-three-0.180.0.js';
+import {PerspectiveCamera,Group,Vector3,SRGBColorSpace,LinearFilter,LinearMipmapLinearFilter} from '../vendor/coupon-three-0.180.0.js';
 import {revealedCardPose,CARD_WIDTH,CARD_HEIGHT,TICKET_WIDTH,TICKET_HEIGHT,TICKET_NAME_SIZE,TICKET_CATEGORY_SIZE,TICKET_INK,createTicketTexture} from '../js/components/coupon-card.js';
 import {createCouponModel} from '../js/components/coupon-model.js';
 import {ticketTextLines,ticketTextLayout} from '../js/components/coupon-paper.js';
@@ -16,8 +16,8 @@ test('공개된 카드는 화면 정면을 향해 커지고 모든 폭에서 장
  }
 });
 test('인쇄 해상도는 가로·세로 두 배이며 상품명과 분류 모두 진하고 큰 활자를 사용한다',()=>{assert(TICKET_WIDTH>=2560&&TICKET_HEIGHT>=3200);assert.equal(TICKET_INK,'#1a120b');assert(TICKET_NAME_SIZE/TICKET_WIDTH>=.13);assert(TICKET_CATEGORY_SIZE/TICKET_WIDTH>=.075);});
-test('인쇄 텍스처는 밉맵 없이 선형 필터와 기기가 지원하는 최대 이방성 필터를 사용한다',()=>{
- for(const max of [1,4,8,16,32]){const map=createTicketTexture({width:TICKET_WIDTH,height:TICKET_HEIGHT},max);try{assert.equal(map.colorSpace,SRGBColorSpace);assert.equal(map.minFilter,LinearFilter);assert.equal(map.magFilter,LinearFilter);assert.equal(map.generateMipmaps,false);assert.equal(map.anisotropy,max);}finally{map.dispose();}}
+test('인쇄 텍스처는 밉맵과 삼선형 축소 필터, 기기가 지원하는 최대 이방성 필터로 글씨를 지킨다',()=>{
+ for(const max of [1,4,8,16,32]){const map=createTicketTexture({width:TICKET_WIDTH,height:TICKET_HEIGHT},max);try{assert.equal(map.colorSpace,SRGBColorSpace);assert.equal(map.minFilter,LinearMipmapLinearFilter);assert.equal(map.magFilter,LinearFilter);assert.equal(map.generateMipmaps,true);assert.equal(map.anisotropy,max);}finally{map.dispose();}}
  assert.equal(createTicketTexture(null),null);
 });
 test('큰 선물명은 단어를 우선해 나누고 긴 단어도 카드 폭과 줄 수를 지킨다',()=>{
@@ -34,5 +34,5 @@ test('짧거나 긴 상품명·두 줄 분류가 메달과 서로 겹치지 않�
  }
 });
 test('인쇄면은 sRGB·이방성 필터·자체 확산 보정으로 상자 그림자에 묻히지 않는다',()=>{
- const source={width:TICKET_WIDTH,height:TICKET_HEIGHT},model=createCouponModel({ticket:source,grain:source},{maxAnisotropy:16});try{const face=model.card.getObjectByName('printed-gift-name'),m=face.material;assert.equal(m.map.colorSpace,SRGBColorSpace);assert.equal(m.map.anisotropy,16);assert.equal(m.map.minFilter,LinearFilter);assert.equal(m.map.magFilter,LinearFilter);assert.equal(m.map.generateMipmaps,false);assert.equal(m.bumpMap,null);assert(model.card.getObjectByName('thick-cotton-stock').material.bumpMap);assert.equal(m.emissiveMap,m.map);assert(m.emissiveIntensity>=.3);assert.equal(m.toneMapped,false);assert.equal(face.receiveShadow,false);}finally{model.dispose();}
+ const source={width:TICKET_WIDTH,height:TICKET_HEIGHT},model=createCouponModel({ticket:source,grain:source},{maxAnisotropy:16});try{const face=model.card.getObjectByName('printed-gift-name'),m=face.material;assert.equal(m.map.colorSpace,SRGBColorSpace);assert.equal(m.map.anisotropy,16);assert.equal(m.map.minFilter,LinearMipmapLinearFilter);assert.equal(m.map.magFilter,LinearFilter);assert.equal(m.map.generateMipmaps,true);assert.equal(m.bumpMap,null);assert(model.card.getObjectByName('thick-cotton-stock').material.bumpMap);assert.equal(m.emissiveMap,m.map);assert(m.emissiveIntensity>=.3);assert.equal(m.toneMapped,false);assert.equal(face.receiveShadow,false);}finally{model.dispose();}
 });
