@@ -6,7 +6,7 @@ import {teacherSurveys} from './surveys.js';
 import {meetingsView} from './meetings.js';
 import {teacherPraisePane} from '../components/praise-view.js';
 import {teacherSongPane} from '../components/song-view.js';
-import {squareTabs, firstSquareTab, isSquareTab} from '../shared/student-tabs.js';
+import {squareTabs, firstSquareTab, isSquareTab,revealSelectedSquareTab} from '../shared/student-tabs.js';
 import {settings} from '../shared/data.js';
 import * as C from '../core.js';
 import {render} from '../app.js';
@@ -17,10 +17,7 @@ import {btn, esc} from '../shared/ui.js';
 // 투표·회의록은 학급회의 화면을 구역만 바꿔 그리고, 칭찬·신고는 기록 탭 처리 창과 같은 내용을 그대로 쓴다.
 let teacherSquareTab = 'votes';
 function keepSquareTabVisible(){
-  const nav=document.querySelector('.teacher-square>.square-subtabs'),active=nav?.querySelector('[aria-pressed="true"]');
-  if(!active||nav.scrollWidth<=nav.clientWidth)return;
-  const a=active.getBoundingClientRect(),n=nav.getBoundingClientRect();
-  nav.scrollLeft+=a.left<n.left?a.left-n.left:a.right>n.right?a.right-n.right:0;
+  revealSelectedSquareTab(document.querySelector('.teacher-square>.square-subtabs'));
 }
 window.addEventListener('resize',keepSquareTabVisible,{passive:true});
 function songRequestsOn() {

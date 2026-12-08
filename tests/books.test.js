@@ -63,7 +63,7 @@ test('만화 경고는 제목·소개에서 계산하며 외부 이미지 주소
  assert.equal(C.bookThumbnail('https://search1.kakaocdn.net/a'),'https://search1.kakaocdn.net/a');
 });
 test('백업·복구·자료 초기화는 책·달성 원장을 함께 다루며 교사 전용 구역과 대기 알림이 연결된다',()=>{
- let d=submit(fixture());const restored=C.validateBackup({app:'startoday',version:1,data:structuredClone(d)});assert.equal(restored.book_logs.length,1);assert.equal(teacherPending(d).books,1);assert.equal(teacherRoute('광장/책방 관리').squareSection,'books');assert(squareTabs(true,true).some(t=>t.key==='books'));assert(!squareTabs(true).some(t=>t.key==='books'));
+ let d=submit(fixture());const restored=C.validateBackup({app:'startoday',version:1,data:structuredClone(d)});assert.equal(restored.book_logs.length,1);assert.equal(teacherPending(d).books,1);assert.equal(teacherRoute('광장/책방 관리').squareSection,'books');assert(squareTabs(true,true).some(t=>t.key==='books'));assert(squareTabs(true).some(t=>t.key==='books'));
  const cleared=C.applyOps(d,C.resetClassOps(d));assert.equal(cleared.book_logs.length,0);assert.equal(cleared.book_awards.length,0);
 });
 

@@ -1609,7 +1609,14 @@ body > .tools-board .tools-window-grip { color: #8FA3BD; }
 .class-score-settings input[aria-invalid=true] { border-color:var(--red); }
 
 /* A shared glass reading shelf, with colour reserved for the book spines. */
-.student-dashboard .student-books-card { grid-column:1 / -1; min-width:0; }
+.student-books-card { min-width:0; }
+.student-dashboard .student-books-shortcut { grid-column:1 / -1; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:var(--space-1); padding:var(--space-1); }
+.book-shortcut-summary { display:flex; align-items:center; gap:var(--space-1); min-width:0; white-space:nowrap; font-size:var(--type-label); }
+.book-shortcut-summary>.ui-icon { flex:none; }
+.book-shortcut-summary>span { color:var(--st-text-muted); }
+.book-shortcut-summary strong { font-variant-numeric:tabular-nums; }
+.book-shortcut-actions { display:flex; flex-wrap:wrap; gap:var(--space-1); }
+.book-shortcut-actions>button { flex:0 0 auto; font-size:var(--type-label); }
 .book-section-head { display:flex; align-items:center; flex-wrap:wrap; gap:var(--space-1); border-bottom:1px solid var(--nebula-edge); margin-bottom:var(--space-2); }
 .book-section-head .student-card-title { display:flex; align-items:center; gap:var(--space-1); flex:1; margin:0; border:0; }
 .book-section-head>button { margin-bottom:var(--space-1); }
