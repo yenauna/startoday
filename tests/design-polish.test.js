@@ -181,5 +181,5 @@ test('색감 시안은 기본 맑은 하늘 하나로 확정하고 임시 디자
   assert.equal(existsSync(new URL('../js/shared/design-theme.js', import.meta.url)), false);
   const nebula = read('../css/nebula.css');
   assert.equal(nebula.includes('data-design'), false);
-  assert.match(nebula, /--nebula-page: #F4F8FF/);
+  assert.match(nebula, /--nebula-page: #FAFBFD/);
 });

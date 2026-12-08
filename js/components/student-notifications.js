@@ -12,7 +12,7 @@ export function snapshotNotifications(snapshot){
  for(const title of titles)notices.push({id:`title:${title.id}`,kind:'새 칭호',text:title.name,date:''});
  for(const tx of snapshot.economy?.transactions||[]){
   if(!tx.id||!(tx.type==='선물'||tx.type==='지급'&&Number(tx.amount)>0))continue;
-  notices.push({id:`economy:${tx.id}`,kind:tx.type==='선물'?'물건 선물':'포인트 지급',text:tx.type==='선물'?tx.itemName||'물건':`${tx.amount}포인트`,date:tx.createdAt||''});
+  notices.push({id:`economy:${tx.id}`,kind:tx.type==='선물'?'물건 선물':C.pointUnit(snapshot.economy)+' 지급',text:tx.type==='선물'?tx.itemName||'물건':C.formatPoints(tx.amount,snapshot.economy),date:tx.createdAt||''});
  }
  return [...new Map(notices.map(notice=>[notice.id,notice])).values()];
 }

@@ -431,3 +431,5 @@ await import('./teacher-only-shop.sql.mjs');
 await import('./class-score.sql.mjs');
 
 await import('./books.sql.mjs');
+
+await import('./ui-settings.sql.mjs');

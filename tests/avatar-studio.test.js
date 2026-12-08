@@ -27,6 +27,8 @@ function fixture() {
     render() {},
     store,
     db: () => store.db,
+    points:value=>C.formatPoints(value,store.db.settings[0]),
+    pointUnit:()=>C.pointUnit(store.db.settings[0]),
     students: () => C.activeStudents(store.db),
     esc: C.esc,
     toast: message => toasts.push(message),
@@ -62,7 +64,7 @@ test('설정 아바타는 교사 화면에서 캐릭터·옷장을 그리고 학
   f.buttons.find(button => button.label === '2번 다온').callback();
   const other = f.context.avatarStudioView();
   assert(other.includes('data-avatar-item="hair_1"'));
-  assert(other.includes('★ 0포인트'));
+  assert(other.includes('0포인트'));assert(!other.includes('★'));
 });
 
 test('아바타 응답의 null·누락 소유 필드와 빈 카테고리는 안전하게 표시', () => {

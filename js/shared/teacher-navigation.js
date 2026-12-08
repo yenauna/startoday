@@ -1,3 +1,4 @@
+import {isSettingsCategory,settingsCategoryFor} from './settings-navigation.js';
 // 주소 호환과 메뉴 구성을 한곳에서 관리한다.
 export const TEACHER_MENU = ['대시보드','기록','일정','경제','광장','설정'];
 export function teacherRoute(value='대시보드', options={}) {
@@ -14,8 +15,9 @@ export function teacherRoute(value='대시보드', options={}) {
   // 광장의 첫 구역으로 떨어진다.
   const songOff=options.songRequestsEnabled===false;
   const squareSection=tab==='광장'&&Object.hasOwn(squareSections,section)&&!(songOff&&squareSections[section]==='songs')?squareSections[section]:'';
-  const suffix=tab==='기록'&&recordsSection!=='전체 기록'?recordsSection:tab==='일정'?(scheduleManage|| (scheduleSection==='알림장'?'알림장':'')):tab==='수업도구'&&toolsSection==='자리'?'자리':squareSection?section:'';
-  return {tab,recordsSection,scheduleSection,toolsSection,scheduleManage,squareSection,hash:tab+(suffix?'/'+suffix:'')};
+  const settingsSection=tab==='설정'&&isSettingsCategory(section)?settingsCategoryFor(section):'';
+  const suffix=settingsSection|| (tab==='기록'&&recordsSection!=='전체 기록'?recordsSection:tab==='일정'?(scheduleManage|| (scheduleSection==='알림장'?'알림장':'')):tab==='수업도구'&&toolsSection==='자리'?'자리':squareSection?section:'');
+  return {...(settingsSection?{settingsSection}:{}),tab,recordsSection,scheduleSection,toolsSection,scheduleManage,squareSection,hash:tab+(suffix?'/'+suffix:'')};
 }
 export function quickComposerVisible(state) {
   return state.tab==='기록'&&(state.recordsSection||'전체 기록')==='전체 기록'||!!state.quickComposerOpen||!!state.selected?.length;

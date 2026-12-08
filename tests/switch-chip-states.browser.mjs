@@ -50,7 +50,7 @@ try{
    assert.equal(on.text,off.text,name+' label stable');assert.equal(on.w,off.w,name+' width stable');assert.equal(on.h,off.h,name+' height stable');assert.notEqual(on.bg,off.bg,name+' fill');assert.notEqual(on.ink,off.ink,name+' ink');assert.equal(on.borderWidth,'2px');assert.notEqual(on.border,off.border,name+' edge');
    const fill=composite(rgba(on.bg));assert(contrast(rgba(on.ink),fill)>=4.5,name+' text contrast');assert(contrast(rgba(on.border),fill)>=3,name+' boundary contrast');
   }
-  await page.locator('[data-settings-tab="학급 점수"]').click();const score=page.getByRole('switch',{name:'학급 점수 사용',exact:true});
+  await page.locator('[data-settings-tab="기록·점수·칭호"]').click();const score=page.getByRole('switch',{name:'학급 점수 사용',exact:true});
   await switchPair(score,'class-score-switch');assert.equal(await page.evaluate(async()=>(await import('/js/shared/state.js')).store.db.settings[0].classScore.enabled),false,'explicit save stays required');
   await page.getByRole('button',{name:'학급 점수 저장',exact:true}).click();await page.waitForFunction(async()=>(await import('/js/shared/state.js')).store.db.settings[0].classScore.enabled);
   await nav('경제');await page.getByRole('button',{name:'상점 관리',exact:true}).click();

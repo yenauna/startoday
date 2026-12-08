@@ -28,10 +28,10 @@ try{
   });
   const noOverflow=async()=>assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false);
   await page.locator('.header-record-toggle').click();
-  const composer=page.locator('.quick-composer-card');await composer.evaluate(async e=>await Promise.all(e.getAnimations().map(a=>a.finished)));const before=await composer.boundingBox(),beforeScroll=await page.evaluate(()=>scrollY);
+  const composer=page.locator('#quick-modal[open]');await composer.evaluate(async e=>await Promise.all(e.getAnimations().map(a=>a.finished)));const before=await composer.boundingBox();
   await page.locator('#quick-text').fill('이름만 표시하고 기록은 유지');await page.locator('#quick-student-query').fill('1');await page.locator('#quick-student-query').press('Enter');
-  const after=await composer.boundingBox();assert(Math.abs(before.width-after.width)<1);assert(Math.abs(before.x-after.x)<1);assert(Math.abs(before.y+beforeScroll-after.y-await page.evaluate(()=>scrollY))<1);
-  assert.notEqual(await composer.evaluate(e=>getComputedStyle(e).position),'fixed');
+  const after=await composer.boundingBox();assert(Math.abs(before.width-after.width)<1);assert(Math.abs(before.x-after.x)<1);assert(after.y>=0&&after.y+after.height<=height+1);
+  assert.equal(await composer.locator('#quick-form').count(),1);assert.equal(await page.locator('#app #quick-form').count(),0);
   assert.equal(await page.locator('.selection-chip-name').innerText(),'1. 김가온');assert(!(await page.locator('#quick-students').innerText()).includes('우주고래'));
   assert.equal(await page.locator('#quick-text').inputValue(),'이름만 표시하고 기록은 유지');
   assert.equal(await page.locator('.drawer-tabs button').first().evaluate(e=>getComputedStyle(e).borderRadius),'10px');
@@ -65,7 +65,7 @@ try{
   assert.equal(await hold.evaluate(e=>e.style.transform),'');assert.equal(await hold.evaluate(e=>e.style.zIndex),'');
   assert.equal(await hold.locator('.fill').evaluate(e=>e.style.width),'0px');
   await page.evaluate(async()=>(await import('/js/app.js')).navigate('설정'));
-  await page.locator('[data-settings-tab="교실화면"]').click();
+  await page.locator('[data-settings-tab="화면·경제 단위"]').click();
   const checkbox=page.locator('input[name=classroomShowScores]');
   const style=await checkbox.evaluate(e=>{const s=getComputedStyle(e);return{appearance:s.appearance,width:s.width,height:s.height,radius:s.borderRadius};});
   assert.deepEqual(style,{appearance:'none',width:'18px',height:'18px',radius:'5px'});
@@ -79,7 +79,7 @@ try{
    document.body.append(label);const input=label.querySelector('input'),s=getComputedStyle(input);const result={width:s.width,opacity:s.opacity};label.remove();return result;
   });assert.deepEqual(custom,{width:'1px',opacity:'0'});
   await noOverflow();await page.screenshot({path:`/tmp/ui-refinements-checkbox-${width}.png`});
-  await page.evaluate(async()=>(await import('/js/app.js')).navigate('수업도구'));await page.getByRole('button',{name:'🎲 랜덤뽑기',exact:true}).click();await page.locator('.tools-drawer-toggle').click();const widget=page.locator('[data-tool-type=random]');await widget.getByLabel('캔버스 꽉 채우기/복원').click();await widget.getByLabel('뽑기 연출').selectOption('cards');
+  await page.evaluate(async()=>(await import('/js/app.js')).navigate('수업도구'));await page.getByRole('button',{name:'랜덤뽑기',exact:true}).click();await page.locator('.tools-drawer-toggle').click();const widget=page.locator('[data-tool-type=random]');await widget.getByLabel('캔버스 꽉 채우기/복원').click();await widget.getByLabel('뽑기 연출').selectOption('cards');
   const card=widget.locator('.tool-draw-card');assert.equal(await card.evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(255, 253, 247)');
   assert.equal(await card.evaluate(e=>getComputedStyle(e,'::before').backgroundImage),'none');
   await card.click();await page.waitForFunction(()=>!document.querySelector('.card-reveal-fast'));assert.equal(await card.locator('.tool-card-face').innerText().then(Boolean),true);

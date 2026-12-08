@@ -16,6 +16,7 @@ test('통계·수업도구 탭 라우팅을 지원하고 이전 학생 주소는
     };
   const context = {
     registerReloadGuard() {},
+    syncScheduleExpansionTab() {},
     state,
     TEACHER_MENU,teacherRoute,
     loadedScreen:()=>context,lazyView:(key,method)=>context[method](),screenAction:(key,method,...args)=>Promise.resolve(context[method](...args)),

@@ -2365,7 +2365,7 @@ input[type="checkbox"]:not(:where([role="switch"],.toggle,.switch,[data-custom-s
 }
 /* Teacher schedule uses weekdays in both views; student calendars are unchanged. */
 .schedule-calendar-panel .calendar,.schedule-calendar-panel .calendar.week{grid-template-columns:repeat(5,minmax(0,1fr))}
-.subject-save-floating{position:fixed;z-index:30;min-height:38px;padding:8px 12px;box-shadow:0 6px 18px #283E5B35;border:1px solid #FFFFFFB3;border-radius:11px;white-space:nowrap}
+.subject-choice-cell{display:flex;flex-direction:column;align-items:start;gap:var(--space-1);min-width:0}.subject-choice-cell>.subject-choice{align-self:stretch}.subject-save-floating{position:static;align-self:start;max-width:100%;min-height:var(--button-height-modal);padding:var(--control-padding-y) var(--control-padding-x);box-shadow:var(--st-shadow-1);border:1px solid var(--nebula-edge);border-radius:var(--radius-action);white-space:normal}
 .slot-main[draggable=true],.calendar-lesson[draggable=true],.event[draggable=true]{cursor:grab;user-select:none}
 .economy-owned-type>h5{margin:12px 0 6px;font-size:14px}
 .economy-action-refund{--action-tint:var(--st-blue-bg);--action-ink:var(--st-blue-text)}
@@ -3252,16 +3252,20 @@ input[type="checkbox"]:not(:where([role="switch"],.toggle,.switch,[data-custom-s
 @media(max-width:360px) { #app .schedule-toolbar-nav { flex-wrap:wrap; } }
 .class-score-dashboard,.class-score-settings { margin-block:var(--space-2); padding:var(--space-2); }
 .class-score-dashboard h3,.class-score-settings h3 { margin:0; font-size:var(--type-title); }
-.class-score-dashboard-body { display:grid; grid-template-columns:auto minmax(0,1fr) minmax(0,1fr); align-items:center; gap:var(--space-2); margin-block:var(--space-1); }
-.class-score-current,.class-score-applied { display:flex; flex-direction:column; min-width:0; gap:var(--space-1); }
-.class-score-total { display:block; font-size:clamp(48px,5vw,72px); font-weight:800; font-variant-numeric:tabular-nums; line-height:1.1; }
-.class-score-dashboard small,.class-score-classroom>span { font-size:var(--type-label); color:var(--st-text-muted); }
-.class-score-adjust label { display:flex; flex-direction:column; gap:var(--space-1); font-size:var(--type-label); }
-.class-score-adjust .row { margin-top:var(--space-1); }
+.class-score-compact-main,.class-score-compact-status { display:flex; flex-wrap:wrap; align-items:center; gap:var(--space-1); }
+.class-score-compact-main h3 { font-size:var(--type-body); }
+.class-score-total { display:block; font-size:var(--type-metric); font-weight:800; font-variant-numeric:tabular-nums; line-height:1.1; }
+.class-score-dashboard small,.class-score-classroom-metric>span { font-size:var(--type-label); color:var(--st-text-muted); }
+.class-score-memo-field { display:flex; align-items:center; gap:var(--space-1); min-width:0; font-size:var(--type-label); }
+.class-score-memo-field input { width:220px; max-width:100%; min-width:0; }
+.class-score-compact-main>small { margin-inline-start:auto; }
+.class-score-compact-status { margin-top:var(--space-1); }
+.class-score-applied { display:flex; align-items:baseline; gap:var(--space-1); flex:1 1 180px; min-width:0; margin:0; font-size:var(--type-label); }
+.class-score-applied strong { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .class-score-confirm { display:flex; flex-wrap:wrap; align-items:center; gap:var(--space-1); }
-.class-score-confirm p { flex:1 1 240px; margin:0; }
-.class-score-pending { margin-block:var(--space-1); font-size:var(--type-body); }
-.class-score-log { margin-top:var(--space-1); font-size:var(--type-label); }
+.class-score-log { margin:0; font-size:var(--type-label); }
+.class-score-log summary { width:fit-content; }
+.class-score-log[open] { flex-basis:100%; }
 .class-score-log ol { padding-inline-start:var(--space-2); }
 .class-score-log li { display:flex; flex-wrap:wrap; gap:var(--space-1); margin-block:var(--space-1); overflow-wrap:anywhere; }
 .class-score-band-editor { display:grid; gap:var(--space-2); }
@@ -3270,23 +3274,26 @@ input[type="checkbox"]:not(:where([role="switch"],.toggle,.switch,[data-custom-s
 .class-score-band-row .class-score-band-delete { align-self:start; margin-top:var(--space-3); }
 .class-score-settings-actions { margin-top:var(--space-2); }
 .class-score-settings [role=status] { font-size:var(--type-label); }
-.classroom-score-layout { display:grid; grid-template-columns:minmax(0,1fr) clamp(84px,12vw,152px); gap:var(--space-1); height:184px; }
+.classroom-score-layout { display:grid; grid-template-columns:minmax(0,1fr) clamp(160px,24vw,240px); gap:var(--space-1); height:384px; }
 #app .classroom-score-layout>.classroom-schedule { min-width:0; min-height:0; margin:0; overflow:auto; pointer-events:auto; touch-action:pan-y; overscroll-behavior:contain; }
-#app .class-score-classroom { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:var(--space-1); height:100%; min-width:0; padding:var(--space-1); margin:0; }
-#app .class-score-classroom .class-score-total { font-size:calc(clamp(56px,7vw,104px) / var(--score-scale)); }
-.class-score-rules { display:grid; grid-template-columns:repeat(var(--rule-count),minmax(0,1fr)); align-items:stretch; list-style:none; padding:0; margin:var(--space-1) 0; gap:var(--space-1); }
-.class-score-rules.many-bands { grid-template-columns:repeat(var(--rule-half),minmax(0,1fr)); font-size:var(--type-label); }
-.class-score-rule { display:flex; flex-direction:column; justify-content:center; text-align:center; gap:var(--space-1); padding:var(--space-1); min-width:0; word-break:keep-all; overflow-wrap:anywhere; font-size:inherit; }
+#app .class-score-classroom { display:flex; flex-direction:column; align-items:stretch; justify-content:start; gap:var(--space-1); height:100%; min-width:0; min-height:0; padding:var(--space-1); margin:0; }
+#app .class-score-classroom .class-score-total { font-size:calc(clamp(56px,6vw,80px) / var(--score-scale)); }
+.class-score-classroom-metric { display:flex; align-items:center; justify-content:center; gap:var(--space-1); text-align:center; flex:0 0 auto; }
+.class-score-rules { flex:1 1 auto; display:grid; grid-template-columns:minmax(0,1fr); align-content:start; list-style:none; padding:0; margin:0; gap:var(--space-1); min-height:0; overflow-y:auto; font-size:var(--type-label); }
+
+.class-score-rule { display:block; text-align:start; gap:var(--space-1); padding:var(--space-1); min-width:0; word-break:keep-all; overflow-wrap:anywhere; font-size:inherit; }
 #app .class-score-rule>strong { font-size:inherit; font-weight:600; }
 #app .class-score-rule.is-applied,#app .class-score-rule.is-applied>strong { font-weight:800; }
 @media(max-width:640px) {
- .class-score-dashboard-body { grid-template-columns:auto minmax(0,1fr); }
- .class-score-applied { grid-column:1/-1; }
+ .class-score-memo-field { flex:1 1 160px; }
+ .class-score-memo-field input { width:100%; }
  .class-score-band-row { grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto; }
  .class-score-band-row label:has(input[name$=".rule"]) { grid-column:1/-1; grid-row:2; }
  .class-score-band-row .class-score-band-delete { grid-column:3; grid-row:1; }
- .classroom-score-layout { height:224px; }
- .class-score-rules { grid-template-columns:repeat(var(--rule-half),minmax(0,1fr)); font-size:var(--type-label); }
+ .classroom-score-layout { grid-template-columns:minmax(0,1fr); height:auto; }
+ #app .classroom-score-layout>.classroom-schedule { height:224px; }
+ #app .classroom-score-layout>.class-score-classroom { display:grid; grid-template-columns:auto minmax(0,1fr); height:240px; }
+ .class-score-classroom-metric { flex-direction:column; gap:0; }
  #app .classroom-score-layout .schedule.registered-schedule { grid-template-columns:repeat(2,minmax(0,1fr)); gap:var(--space-1); }
  #app .classroom-score-layout .slot { padding:var(--space-1); }
  #app .classroom-score-layout .slot .subject-title { font-size:var(--type-body); }
@@ -3296,3 +3303,5 @@ input[type="checkbox"]:not(:where([role="switch"],.toggle,.switch,[data-custom-s
 @media(prefers-reduced-motion: reduce) {
   .tool-sound-lamp, .tool-sound-face { transition:none; }
 }
+
+.settings-content [name="pointUnit"] { max-width:240px; }

@@ -1,3 +1,5 @@
+import {pointUnit} from './currency.js';
+export * from './currency.js';
 import {approvedBookCount,validateBooksState} from './books.js';
 export * from './books.js';
 import {validateClassConstitution} from './constitution.js';
@@ -2766,7 +2768,7 @@ export function timetableVisiblePeriods(database,date,expanded=false){
 
 export function randomCouponConfig(settings = {}) {
   const raw = settings.randomCoupon;
-  return {enabled: raw?.enabled === true, title: typeof raw?.title === 'string' && raw.title.trim() ? raw.title.trim() : '랜덤 쿠폰', price: Number.isSafeInteger(raw?.price) && raw.price >= 0 && raw.price <= 1000000000 ? raw.price : 10, openingMode: raw?.openingMode === 'capsule' ? 'capsule' : 'box'};
+  return {enabled: raw?.enabled === true, title: typeof raw?.title === 'string' && raw.title.trim() ? raw.title.trim() : '랜덤 쿠폰', price: Number.isSafeInteger(raw?.price) && raw.price >= 0 && raw.price <= 1000000000 ? raw.price : 10, openingMode: raw?.openingMode === 'capsule' ? 'capsule' : 'box',...(settings.pointUnit!==undefined||raw?.pointUnit!==undefined?{pointUnit:pointUnit(settings)}:{})};
 }
 export function validateRandomCouponConfig(raw) {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw) || typeof raw.enabled !== 'boolean' || typeof raw.title !== 'string' || !raw.title.trim() || raw.title.length > 80 || !Number.isSafeInteger(raw.price) || raw.price < 0 || raw.price > 1000000000) throw Error('랜덤 쿠폰의 제목과 정수 가격을 확인하세요.');
