@@ -58,6 +58,7 @@ try {
 
   // ── 설정: '광장 노래 신청 사용' 체크박스 ──────────────────────────────
   await page.locator('#header-menu [data-header-tab=설정]').click();
+  await page.locator('[data-settings-tab="화면·경제 단위"]').click();
   const box = page.locator('#settings-form [name=songRequestsEnabled]');
   await box.waitFor();
   assert.equal(await box.isChecked(), true, '기본값은 켜짐');
@@ -93,7 +94,7 @@ try {
   await page.getByRole('button', {name: '광장', exact: true}).click();
   await page.locator('.student-square').waitFor();
   assert.equal(await page.locator('.student-square [data-square-tab=songs]').count(), 0, '학생 광장 구역에서 숨김');
-  assert.deepEqual(await page.locator('.student-square [data-square-tab]').evaluateAll(es => es.map(e => e.textContent.trim())), ['투표', '회의록', '학급 헌법', '칭찬·신고', '설문']);
+  assert.deepEqual(await page.locator('.student-square [data-square-tab]').evaluateAll(es => es.map(e => e.textContent.trim())), ['투표', '책방', '회의록', '학급 헌법', '칭찬·신고', '설문']);
   // 다시 켜면 그대로 돌아오고, 끄는 동안 신청 기록은 남아 있었다.
   await page.evaluate(async () => {
     const {store, state} = await import('/js/shared/state.js');

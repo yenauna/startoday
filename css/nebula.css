@@ -1707,3 +1707,53 @@ body > .tools-board .tools-window-grip { color: #8FA3BD; }
   .book-metadata img { height:140px; }
 }
 @media(prefers-reduced-motion:reduce) { .reading-book-page:first-child { transform:none; } }
+
+/* 교사 요약 도트와 광장 처리함: 선택은 옅은 유리 틴트와 테두리로만 표시한다. */
+@media screen {
+ #app .dashboard-top-grid>.dashboard-hero-bar{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-1) var(--space-2)}
+ #app .dashboard-hero-bar .constellation-summary{flex:1 1 auto;min-inline-size:0}
+ .hero-progress{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-1);min-inline-size:0;max-inline-size:100%;margin-inline-start:auto}
+ .hero-progress-dots{display:flex;flex-wrap:wrap;gap:4px;max-inline-size:208px}
+ .hero-progress-dot{display:block;flex:0 0 8px;inline-size:8px;block-size:8px;border-radius:50%;background:#E1E6ED;box-shadow:inset 0 0 0 1px rgba(72,94,120,.12)}
+ .hero-progress-dot.is-complete{background:#88BDBE;box-shadow:inset 0 0 0 1px rgba(54,119,133,.2)}
+ .hero-progress-label{font-size:var(--type-label);color:var(--st-text-muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+ #app .teacher-square :is(.song-teacher,.praise-teacher-pane){max-inline-size:none}
+ .review-inbox{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--space-2);min-inline-size:0}
+ .review-inbox .sr-only{position:absolute;inline-size:1px;block-size:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
+ .review-inbox :is(.review-inbox-sidebar,.review-inbox-details,.review-inbox-detail){min-inline-size:0}
+ .review-inbox-sidebar{display:grid;align-content:start;gap:var(--space-1)}
+ .review-inbox-filters{display:flex;flex-wrap:wrap;gap:var(--space-1)}
+ .review-inbox-filters>.row,.review-inbox-filters .praise-review-tabs{margin:0;gap:var(--space-1)}
+ .review-inbox-search{display:block;min-inline-size:0}
+ .review-inbox-search input{inline-size:100%;min-inline-size:0;box-sizing:border-box}
+ .review-inbox-count{margin:0;color:var(--st-text-muted);font-size:var(--type-label);font-variant-numeric:tabular-nums}
+ .review-inbox-list{display:none}
+ .review-inbox-details{display:grid;gap:var(--space-2);align-content:start}
+ .review-inbox-detail>article{margin:0;overflow-wrap:anywhere;word-break:keep-all}
+ .review-inbox-detail textarea{inline-size:100%;min-block-size:120px;box-sizing:border-box;resize:vertical}
+ .review-inbox-detail :is(.row,.record-area-chips){gap:var(--space-1)}
+ .review-inbox-detail .song-teacher-entry{background:var(--nebula-glass);border:1px solid var(--nebula-edge);border-radius:var(--radius-card);padding:var(--space-2);gap:var(--space-1);box-shadow:inset 0 1px 0 rgba(255,255,255,.85)}
+ .song-teacher-story{flex:0 0 100%;min-inline-size:0}
+ .song-teacher-story h3{font-size:var(--type-label);color:var(--st-text-muted);margin:var(--space-1) 0}
+ .song-teacher-story p{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.7;margin:0 0 var(--space-1)}
+ @media(min-width:960px){
+  .review-inbox{grid-template-columns:minmax(256px,30%) minmax(0,1fr);align-items:start}
+  .review-inbox-sidebar{padding:var(--space-2);border:1px solid var(--nebula-edge);border-radius:var(--radius-card);background:var(--nebula-glass);-webkit-backdrop-filter:blur(22px) saturate(160%);backdrop-filter:blur(22px) saturate(160%);box-shadow:inset 0 1px 0 rgba(255,255,255,.85)}
+  .review-inbox-list{position:relative;display:grid;gap:var(--space-1);max-block-size:min(60dvh,640px);overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable;align-content:start;padding:2px}
+  #app .review-inbox-row{display:grid;justify-items:start;align-content:start;text-align:start;inline-size:100%;min-inline-size:0;max-inline-size:none;justify-self:stretch;padding:var(--space-1);gap:var(--space-1);white-space:normal;border:1px solid var(--nebula-edge);background:var(--nebula-glass);box-shadow:inset 0 1px 0 rgba(255,255,255,.8);color:var(--nebula-ink)}
+  #app .review-inbox-row.is-selected{border-color:#8BAEDA;background:linear-gradient(120deg,rgba(207,228,251,.5),rgba(234,244,255,.44));box-shadow:inset 3px 0 0 #719AC6,inset 0 1px 0 rgba(255,255,255,.85)}
+  #app .review-inbox-row:focus-visible{outline:2px solid #5984B9;outline-offset:2px}
+  .review-inbox-row-head{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-1);inline-size:100%;min-inline-size:0}
+  .review-inbox-row-head strong{min-inline-size:0;font-size:var(--type-body);overflow-wrap:anywhere}
+  .review-inbox-row-head .badge{margin-inline-start:auto;font-size:var(--type-label)}
+  .review-inbox-row-title{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:clip;overflow-wrap:anywhere;line-height:1.5;font-size:var(--type-body)}
+  .review-inbox-row-meta{color:var(--st-text-muted);font-size:var(--type-label);overflow-wrap:anywhere;font-weight:400}
+  .review-inbox-detail:not(.is-selected){display:none}
+  .review-inbox-detail .book-review-card header img{inline-size:112px;block-size:156px;flex:0 0 auto}
+  .review-inbox-detail .song-teacher-entry>.song-cover{inline-size:128px;block-size:128px;flex-basis:128px;border-radius:var(--radius-action);object-fit:cover}
+  .review-inbox-detail .song-teacher-entry-body strong{font-size:var(--type-title)}
+  .review-inbox-detail .song-teacher-actions{justify-items:start;margin-inline-start:0}
+  .review-inbox-detail .song-teacher-status{justify-content:flex-start}
+ }
+ @media(max-width:959px){.hero-progress{margin-inline-start:0}}
+}

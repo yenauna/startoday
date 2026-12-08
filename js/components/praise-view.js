@@ -5,6 +5,8 @@ import {store} from '../shared/state.js';
 import {btn, esc, run} from '../shared/ui.js';
 import {modal, closeModal} from './modal.js';
 import {teacherPending,pendingBadge} from '../shared/teacher-pending.js';
+import {reviewInbox,refreshReviewInbox} from './review-inbox.js';
+import {matchesReviewSearch,nextReviewId,selectedReviewId} from '../shared/review-queue.js';
 
 // ── 학생: 광장 > 칭찬·신고 ─────────────────────────────────────────────
 let praiseScope = '',
@@ -103,6 +105,24 @@ let reviewTab = 'praise',
   reviewOpenRecord = null,
   reviewBusy = false,
   reviewInline = false;
+let reviewStatus = 'pending', reviewQuery = '', reviewSelected = null, reviewScope = '';
+const reviewDrafts = new Map();
+function rememberReviewDrafts() {
+  document.querySelectorAll('.praise-teacher-pane [data-praise-text-input]').forEach(field => {
+    const id=field.dataset.praiseTextInput;
+    reviewDrafts.set(id,{text:field.value,areas:[...document.querySelectorAll(`[name="praise-area-${id}"]:checked`)].map(input=>input.value)});
+  });
+}
+function inlineReviewRows() {
+  const board=C.praiseTeacherBoard(store.db);
+  return (reviewTab==='praise'?board.requests:board.reports)
+    .filter(row=>reviewStatus==='all'||row.status===(reviewTab==='report'&&reviewStatus==='pending'?'received':reviewStatus))
+    .filter(row=>matchesReviewSearch(`${teacherStudentLine(row.studentId)} ${row.targetId?teacherStudentLine(row.targetId):''} ${row.text} ${(row.areas||[]).join(' ')}`,reviewQuery));
+}
+function refreshInlineReview(focusNext=false) {
+  rememberReviewDrafts();
+  refreshReviewInbox('praise',render,focusNext);
+}
 export function praiseToolbarButton(recordOpener = null) {
   const count = teacherPending(store.db).records;
   return btn(`<span>칭찬요청 · 신고</span>${pendingBadge(count)}`, () => openPraiseReview('praise', recordOpener), 'praise-review-open', `aria-label="칭찬요청과 신고 처리" ${count?`aria-description="처리 대기 ${count}건"`:''}`);
@@ -110,10 +130,13 @@ export function praiseToolbarButton(recordOpener = null) {
 async function reviewAct(action, payload) {
   if (reviewBusy) throw Error('처리 중입니다. 잠시 후 다시 시도해 주세요.');
   reviewBusy = true;
+  if(reviewInline)rememberReviewDrafts();
+  const next=reviewInline?nextReviewId(inlineReviewRows(),payload.id):null;
   try {
     await store.praiseAction(action, payload);
     const inline=reviewInline;
-    render();
+    reviewDrafts.delete(payload.id);
+    if(inline){reviewSelected=next;refreshReviewInbox('praise',render,true);}else render();
     if(!inline)praiseReviewModal(reviewTab);
   } catch (error) {
     throw Error(C.praiseMessage(error));
@@ -125,13 +148,14 @@ function teacherStudentLine(id) {
   const student = store.db?.students.find(row => row.id === id);
   return student ? `${student.deletedAt ? '(나간 학생) ' : ''}${student.no}. ${student.name}` : '알 수 없는 학생';
 }
-function praiseCards() {
+function praiseCards(drafts = null) {
   const studentLine = teacherStudentLine;
-  const areaChips = row => `<div class="choice-chips record-area-chips" role="group" aria-label="분야">${C.areaNames(store.db, true).map(area => `<label class="choice-chip"><input type="checkbox" name="praise-area-${esc(row.id)}" value="${esc(area)}" ${row.areas.includes(area) ? 'checked' : ''}><span>${esc(area)}</span></label>`).join('')}</div>`;
-  const requestCard = row => row.status === 'pending' ? `<article class="panel praise-request" data-praise-review="${esc(row.id)}"><div class="praise-review-head"><div><strong>${esc(studentLine(row.targetId))}</strong><div class="muted">신청 ${esc(studentLine(row.studentId))} · ${esc(C.formatDate(row.date))}</div></div><span class="badge">대기 중</span></div><p class="praise-review-label">분야</p>${areaChips(row)}<label>칭찬 문장<textarea data-praise-text-input="${esc(row.id)}" maxlength="${C.PRAISE_TEXT_LIMIT}">${esc(row.text)}</textarea></label><div class="row">${btn('승인', () => run(() => reviewAct('approve', {
+  const fields=()=>document.querySelector(drafts?'.praise-teacher-pane':'#modal');
+  const areaChips = row => `<div class="choice-chips record-area-chips" role="group" aria-label="분야">${C.areaNames(store.db, true).map(area => `<label class="choice-chip"><input type="checkbox" name="praise-area-${esc(row.id)}" value="${esc(area)}" ${(drafts?.get(row.id)?.areas??row.areas).includes(area) ? 'checked' : ''}><span>${esc(area)}</span></label>`).join('')}</div>`;
+  const requestCard = row => row.status === 'pending' ? `<article class="panel praise-request" data-praise-review="${esc(row.id)}"><div class="praise-review-head"><div><strong>${esc(studentLine(row.targetId))}</strong><div class="muted">신청 ${esc(studentLine(row.studentId))} · ${esc(C.formatDate(row.date))}</div></div><span class="badge">대기 중</span></div><p class="praise-review-label">분야</p>${areaChips(row)}<label>칭찬 문장<textarea data-praise-text-input="${esc(row.id)}" maxlength="${C.PRAISE_TEXT_LIMIT}">${esc(drafts?.get(row.id)?.text??row.text)}</textarea></label><div class="row">${btn('승인', () => run(() => reviewAct('approve', {
     id: row.id,
-    text: document.querySelector(`[data-praise-text-input="${row.id}"]`)?.value || row.text,
-    areas: [...document.querySelectorAll(`[name="praise-area-${row.id}"]:checked`)].map(input => input.value)
+    text: fields()?.querySelector(`[data-praise-text-input="${row.id}"]`)?.value || row.text,
+    areas: [...(fields()?.querySelectorAll(`[name="praise-area-${row.id}"]:checked`)||[])].map(input => input.value)
   })), 'primary')}${btn('반려', () => run(() => reviewAct('reject', {
     id: row.id
   })))}</div></article>` : `<article class="panel praise-request is-done"><div class="praise-review-head"><div><strong>${esc(studentLine(row.targetId))}</strong><div class="muted">신청 ${esc(studentLine(row.studentId))} · ${esc(C.formatDate(row.date))}</div></div><span class="badge">${esc(C.PRAISE_STATUS[row.status] || row.status)}</span></div><div class="record-content-line">${row.areas.map(area => `<span class="badge">${esc(area)}</span>`).join('')}<span class="body">${esc(row.text)}</span></div></article>`;
@@ -151,7 +175,7 @@ function praiseCards() {
       await store.praiseAction('report_check', {
         id: row.id
       });
-      if (reviewInline) render();else praiseReviewModal('report');
+      if (reviewInline) {reviewSelected=nextReviewId(inlineReviewRows(),row.id);refreshInlineReview(true);}else praiseReviewModal('report');
     });
   }), 'primary')}</div></article>` : `<article class="panel report-review is-done"><div class="praise-review-head"><div><strong>대상 ${esc(row.targetId ? studentLine(row.targetId) : '선택 안 함')}</strong><div class="muted">신고 ${esc(studentLine(row.studentId))} · ${esc(C.formatDate(row.date))}</div></div><span class="badge">확인 완료</span></div><p class="report-review-body">${esc(row.text)}</p></article>`;
   return {
@@ -176,7 +200,7 @@ function praiseReviewTabs(onPick) {
   return `<nav class="economy-subtabs praise-review-tabs" aria-label="처리 종류">${tabs.map(([key,label,count]) => btn(`<span>${label}</span>${pendingBadge(count)}`, () => {
     reviewTab = key;
     onPick();
-  }, reviewTab === key ? 'active' : '', `aria-label="${label}" ${count?`aria-description="처리 대기 ${count}건"`:''} aria-pressed="${reviewTab === key}"`)).join('')}</nav>`;
+  }, reviewTab === key ? 'active' : '', `data-review-filter="kind-${key}" aria-label="${label}" ${count?`aria-description="처리 대기 ${count}건"`:''} aria-pressed="${reviewTab === key}"`)).join('')}</nav>`;
 }
 export function openPraiseReview(tab = 'praise', recordOpener = null) {
   if (recordOpener) reviewOpenRecord = recordOpener;
@@ -192,5 +216,17 @@ export function praiseReviewModal(tab = reviewTab) {
 export function teacherPraisePane(recordOpener = null) {
   if (recordOpener) reviewOpenRecord = recordOpener;
   reviewInline = true;
-  return `<section class="panel praise-teacher-pane" data-praise-pane="${esc(reviewTab)}"><div class="toolbar"><div><h2>칭찬·신고</h2><small>기록 탭의 처리 창과 같은 내용입니다. 승인하면 칭찬 기록이 바로 만들어집니다.</small></div><div class="row">${btn('처리 창으로 열기', () => openPraiseReview(reviewTab, reviewOpenRecord))}</div></div>${praiseReviewTabs(() => render())}${praiseReviewBody().html}</section>`;
+  const scope=`${store.mode}:${store.classId}:${store.db?.settings?.[0]?.academicYear}`;
+  if(reviewScope!==scope){reviewScope=scope;reviewTab='praise';reviewStatus='pending';reviewQuery='';reviewSelected=null;reviewDrafts.clear();}
+  const rows=inlineReviewRows();
+  reviewSelected=selectedReviewId(rows,reviewSelected);
+  const statusOptions=reviewTab==='praise'?[['pending','승인 대기'],['approved','승인'],['rejected','반려'],['all','전체']]:[['pending','미확인'],['checked','확인 완료'],['all','전체']];
+  const filters=praiseReviewTabs(()=>{reviewStatus='pending';reviewSelected=null;refreshInlineReview();})+`<div class="row" role="group" aria-label="처리 상태">${statusOptions.map(([key,label])=>btn(label,()=>{reviewStatus=key;refreshInlineReview();},'schedule-filter '+(key===reviewStatus?'is-on':'is-off'),`data-review-filter="${key}" aria-pressed="${key===reviewStatus}"`)).join('')}</div>`;
+  const {requestCard,reportCard}=praiseCards(reviewDrafts);
+  return `<section class="panel praise-teacher-pane" data-praise-pane="${esc(reviewTab)}"><div class="toolbar"><div><h2>칭찬·신고</h2><small>${reviewTab==='praise'?'문장과 분야를 다듬어 승인하면 칭찬 기록과 편지함에 바로 들어갑니다.':'신고 내용은 선생님만 확인할 수 있습니다.'}</small></div>${btn('처리 창으로 열기', () => openPraiseReview(reviewTab, reviewOpenRecord))}</div>${reviewInbox({
+    key:'praise',label:reviewTab==='praise'?'칭찬요청':'신고',filters,query:reviewQuery,searchLabel:'학생·내용 검색',rows,selectedId:reviewSelected,
+    onSelect:id=>{reviewSelected=id;},onSearch:value=>{reviewQuery=value;refreshInlineReview();},
+    rowInfo:row=>({student:teacherStudentLine(row.studentId),title:row.text,status:(reviewTab==='praise'?C.PRAISE_STATUS:C.REPORT_STATUS)[row.status],meta:`${row.targetId?'대상 '+teacherStudentLine(row.targetId)+' · ':''}${C.formatDate(row.date)}`}),
+    detail:reviewTab==='praise'?requestCard:reportCard,emptyText:'이 상태의 요청이 없습니다.'
+  })}</section>`;
 }
