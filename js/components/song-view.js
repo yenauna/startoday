@@ -2,6 +2,8 @@ import * as C from '../core.js';
 import {render} from '../app.js';
 import {store} from '../shared/state.js';
 import {btn, esc, run, toast} from '../shared/ui.js';
+import {reviewInbox,refreshReviewInbox} from './review-inbox.js';
+import {matchesReviewSearch,nextReviewId,selectedReviewId} from '../shared/review-queue.js';
 
 // ── 학생: 광장 > 노래 신청 ──────────────────────────────────────────────
 // 검색 결과는 이 모듈에만 두어 다시 그려도 사라지지 않게 하고, 입력 중인 검색어도 함께 남긴다.
@@ -103,39 +105,50 @@ if (typeof document !== 'undefined') document.addEventListener('error', event =>
 }, true);
 
 // ── 교사: 광장 > 노래 신청 ─────────────────────────────────────────────
-let teacherSongAll = false,
-  teacherSongBusy = false;
+let teacherSongAll = false, teacherSongBusy = false,
+  teacherSongStatus = 'pending', teacherSongQuery = '', teacherSongSelected = null, teacherSongScope = '';
 export function teacherSongReset() {
   teacherSongAll = false;
+  teacherSongStatus = 'pending';
+  teacherSongQuery = '';
+  teacherSongSelected = null;
+}
+function teacherSongRows() {
+  return C.songTeacherBoard(store.db).requests
+    .filter(row => (teacherSongAll || row.date === C.today()) && (teacherSongStatus === 'all' || row.status === teacherSongStatus))
+    .filter(row => matchesReviewSearch(`${C.songRequesterLabel(store.db,row.studentId)} ${row.title} ${row.artist}`,teacherSongQuery))
+    .sort((a,b) => Number(a.status !== 'pending') - Number(b.status !== 'pending') || String(a.createdAt).localeCompare(String(b.createdAt)) || a.id.localeCompare(b.id));
 }
 function teacherSongAct(action, payload) {
   return run(async () => {
     if (teacherSongBusy) throw Error('처리 중입니다. 잠시 후 다시 시도해 주세요.');
     teacherSongBusy = true;
+    const next = nextReviewId(teacherSongRows(),payload.id);
     try {
       await store.songAction(action, payload);
+      teacherSongSelected = next;
       toast(action === 'played' ? '재생 완료로 표시했어요.' : action === 'pending' ? '대기로 되돌렸어요.' : '목록에서 거절했어요.');
-      render();
+      refreshReviewInbox('songs',render,true);
     } finally {
       teacherSongBusy = false;
     }
   });
 }
 function teacherSongRow(row) {
-  const open = row.status !== 'rejected';
-  return `<article class="song-teacher-entry${open ? '' : ' is-rejected'}" data-teacher-song="${esc(row.id)}">${songCover(row)}<div class="song-teacher-entry-body"><strong>${esc(row.title)}</strong><small>${songMeta(row)}</small><span class="song-teacher-who">${esc(C.songRequesterLabel(store.db, row.studentId))} · ${esc(C.formatTimestamp(row.createdAt))}</span></div><span class="badge">${esc(C.SONG_STATUS[row.status] || row.status)}</span><div class="song-teacher-actions"><a class="song-open-link" href="${esc(C.youtubeMusicUrl(row.title, row.artist))}" target="_blank" rel="noopener noreferrer">유튜브 뮤직에서 열기</a><div class="row song-teacher-status">${row.status === 'pending' ? btn('재생 완료', () => teacherSongAct('played', {id: row.id}), 'primary') : row.status === 'played' ? btn('대기로', () => teacherSongAct('pending', {id: row.id})) : ''}${row.status === 'rejected' ? btn('대기로', () => teacherSongAct('pending', {id: row.id})) : btn('거절', () => teacherSongAct('rejected', {id: row.id}), 'danger')}</div></div></article>`;
+  const original=(store.db.song_requests||store.db.songRequests||[]).find(item=>item.id===row.id);
+  const story=original?.reason||original?.story||'';
+  return `<article class="song-teacher-entry${row.status==='rejected'?' is-rejected':''}" data-teacher-song="${esc(row.id)}">${songCover(row)}<div class="song-teacher-entry-body"><strong>${esc(row.title)}</strong><small>${songMeta(row)}</small><span class="song-teacher-who">${esc(C.songRequesterLabel(store.db, row.studentId))} · ${esc(C.formatTimestamp(row.createdAt))}</span></div><span class="badge">${esc(C.SONG_STATUS[row.status] || row.status)}</span><div class="song-teacher-story"><h3>사연</h3><p>${esc(story||'등록된 사연이 없습니다.')}</p></div><div class="song-teacher-actions"><a class="song-open-link" href="${esc(C.youtubeMusicUrl(row.title, row.artist))}" target="_blank" rel="noopener noreferrer">음악 검색에서 열기</a><div class="row song-teacher-status">${row.status === 'pending' ? btn('재생 완료', () => teacherSongAct('played', {id: row.id}), 'primary') : btn('대기로', () => teacherSongAct('pending', {id: row.id}))}${row.status === 'rejected' ? '' : btn('거절', () => teacherSongAct('rejected', {id: row.id}), 'danger')}</div></div></article>`;
 }
 export function teacherSongPane() {
-  const board = C.songTeacherBoard(store.db);
-  const today = C.today();
-  const list = (teacherSongAll ? board.requests : board.requests.filter(row => row.date === today)).filter(row => row.status !== 'rejected');
-  const rejected = board.requests.filter(row => row.status === 'rejected' && (teacherSongAll || row.date === today));
-  const pendingFirst = [...list].sort((a, b) => Number(a.status !== 'pending') - Number(b.status !== 'pending') || String(a.createdAt || '').localeCompare(String(b.createdAt || '')));
-  return `<section class="panel song-teacher" data-song-section="teacher"><div class="toolbar"><div><h2>노래 신청</h2><small>학생은 하루 ${C.SONG_DAILY_LIMIT}곡까지 신청하고, 같은 곡은 하루에 한 번만 신청됩니다.</small></div><div class="row">${btn(teacherSongAll ? '오늘만 보기' : '지난 신청까지 보기', () => {
-    teacherSongAll = !teacherSongAll;
-    render();
-  }, '', `aria-pressed="${teacherSongAll}"`)}${btn('새로고침', async () => {
-    await store.load();
-    render();
-  })}</div></div><div class="song-teacher-summary"><span class="badge tone-yellow">대기 ${board.pending}</span><span class="badge">재생 완료 ${board.played}</span><span class="badge">거절 ${board.rejected}</span></div><p class="muted">${esc(C.SONG_NOTICE)} 학생 화면에서는 재생·미리듣기를 할 수 없고, 아래 버튼으로 여는 것은 선생님 화면에서만 됩니다.</p>${pendingFirst.length ? `<div class="song-teacher-list">${pendingFirst.map(teacherSongRow).join('')}</div>` : '<p class="muted">신청된 곡이 없습니다.</p>'}${rejected.length ? `<details class="song-teacher-rejected"><summary>거절한 곡 ${rejected.length}</summary><div class="song-teacher-list">${rejected.map(teacherSongRow).join('')}</div></details>` : ''}</section>`;
+  const scope=`${store.mode}:${store.classId}:${store.db?.settings?.[0]?.academicYear}`;
+  if(teacherSongScope!==scope){teacherSongScope=scope;teacherSongReset();}
+  const board=C.songTeacherBoard(store.db), rows=teacherSongRows();
+  teacherSongSelected=selectedReviewId(rows,teacherSongSelected);
+  const filters=`<div class="row" role="group" aria-label="노래 신청 상태">${[['pending','대기'],['played','재생 완료'],['rejected','거절'],['all','전체']].map(([key,label])=>btn(label,()=>{teacherSongStatus=key;refreshReviewInbox('songs',render);},'schedule-filter '+(teacherSongStatus===key?'is-on':'is-off'),`data-review-filter="${key}" aria-pressed="${teacherSongStatus===key}"`)).join('')}</div><div class="row">${btn(teacherSongAll?'오늘만 보기':'지난 신청까지 보기',()=>{teacherSongAll=!teacherSongAll;refreshReviewInbox('songs',render);},'',`data-review-filter="history" aria-pressed="${teacherSongAll}"`)}${btn('새로고침',async()=>{await store.load();refreshReviewInbox('songs',render);})}</div>`;
+  return `<section class="panel song-teacher" data-song-section="teacher"><div class="toolbar"><div><h2>노래 신청</h2><small>학생은 하루 ${C.SONG_DAILY_LIMIT}곡까지 신청하고, 같은 곡은 하루에 한 번만 신청됩니다.</small></div><div class="song-teacher-summary"><span class="badge tone-yellow">대기 ${board.pending}</span><span class="badge">재생 완료 ${board.played}</span><span class="badge">거절 ${board.rejected}</span></div></div>${reviewInbox({
+    key:'songs',label:'노래 신청',filters,query:teacherSongQuery,searchLabel:'학생·곡명·가수 검색',rows,selectedId:teacherSongSelected,
+    onSelect:id=>{teacherSongSelected=id;},onSearch:value=>{teacherSongQuery=value;refreshReviewInbox('songs',render);},
+    rowInfo:row=>({student:C.songRequesterLabel(store.db,row.studentId),title:row.title,status:C.SONG_STATUS[row.status],meta:`${row.artist} · ${C.formatDate(row.date)}`}),
+    detail:teacherSongRow,emptyText:'이 상태의 신청곡이 없습니다.'
+  })}</section>`;
 }
