@@ -2707,7 +2707,7 @@ input[type="checkbox"]:not(:where([role="switch"],.toggle,.switch,[data-custom-s
  .drawer-tabs .teacher-pending-count{margin-left:auto}
  :is(.square-subtabs,.teacher-section-tabs,.praise-review-tabs)>button:has(.teacher-pending-count),.praise-review-open{display:inline-flex;align-items:center;justify-content:center;gap:var(--space-1)}
  :is(.square-subtabs,.teacher-section-tabs,.praise-review-tabs) .teacher-pending-count{min-width:18px;height:18px;padding-inline:4px;font-size:10px}
- @media(max-width:640px){#app .teacher-square>.square-subtabs{display:flex;flex-wrap:nowrap;overflow-x:auto;gap:var(--space-1);padding-block:var(--space-1);overscroll-behavior-x:contain}#app .teacher-square>.square-subtabs>button{flex:0 0 auto;white-space:nowrap}}
+ @media(max-width:640px){#app :is(.teacher-square,.student-square)>.square-subtabs{display:flex;flex-wrap:nowrap;overflow-x:auto;gap:var(--space-1);padding-block:var(--space-1);overscroll-behavior-x:contain}#app :is(.teacher-square,.student-square)>.square-subtabs>button{flex:0 0 auto;white-space:nowrap}}
  .dashboard-pending{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:12px;font-size:13px}
  .dashboard-pending>strong{color:var(--st-text-muted);font-size:12px;margin-right:3px}
  .dashboard-pending .pending-review-chip{min-height:34px;padding:5px 10px;color:#842A3B;background:rgba(255,242,245,.84);border:1px solid rgba(163,45,67,.2);font-size:12px}

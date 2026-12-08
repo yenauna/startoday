@@ -27,12 +27,12 @@ try{
   for(const id of ['friend-approved','friend-private']){d=C.applyOps(d,C.bookSubmitOps(d,'s2',book(id)));if(id==='friend-approved')d=C.applyOps(d,C.bookReviewOps(d,'approve',{id,version:1}));}
   store.db=d;localStorage.setItem('startoday-demo-v1',JSON.stringify(d));state.tab='대시보드';state.date=C.today();(await import('/js/app.js')).render();
  });
- const preview=async id=>{await page.evaluate(async id=>(await import('/js/tabs/student-view.js')).previewStudent(id),id);await page.locator('.student-books-card').waitFor();};
+ const preview=async id=>{await page.evaluate(async id=>(await import('/js/tabs/student-view.js')).previewStudent(id),id);await page.locator('[data-book-open]').click();await page.locator('.student-books-card').waitFor();};
  const teacher=async()=>{await page.getByRole('button',{name:'교사 화면으로 돌아가기',exact:true}).click();await page.evaluate(async()=>(await import('/js/app.js')).navigate('광장/책방 관리'));await page.locator('.books-teacher').waitFor();};
  const closed=()=>page.waitForFunction(()=>!document.querySelector('#modal').open);
  await preview('s1');
  assert.equal(await page.locator('.book-spine').count(),14);assert.equal(await page.locator('.book-spine small').first().evaluate(e=>getComputedStyle(e).writingMode),'vertical-rl');
- assert(await page.locator('.student-books-card').evaluate(e=>{const task=document.querySelector('.student-tasks-card'),calendar=document.querySelector('.student-calendar-card');return !!(task.compareDocumentPosition(e)&Node.DOCUMENT_POSITION_FOLLOWING)&&!!(e.compareDocumentPosition(calendar)&Node.DOCUMENT_POSITION_FOLLOWING);}));
+ assert(await page.locator('.student-books-card').evaluate(e=>!!e.closest('.student-square[data-square-section=books]')));
  await page.locator('[data-book-register]').click();
  await page.locator('#book-query').fill('검색 실패');await page.locator('.book-search-controls button').click();await page.getByText('지금은 검색을 연결할 수 없어요.',{exact:false}).waitFor();
  await page.locator('#modal [name=title]').fill('친구와 읽은 아주 긴 책 제목을 적어도 안전하게 보이는 독서책');await page.locator('#modal [name=authors]').fill('김작가');
@@ -42,7 +42,7 @@ try{
  await teacher();let card=page.locator('.book-review-card').filter({hasText:'친구와 읽은 아주 긴 책'});await card.getByRole('button',{name:'승인',exact:true}).click();await card.waitFor({state:'detached'});
  assert.equal(await page.evaluate(async()=>(await import('/js/shared/state.js')).store.db.records.filter(r=>r.bookMilestone===15).length),1);
  const other=page.locator('.book-review-card').filter({hasText:'friend-private'});await other.getByRole('button',{name:'거절',exact:true}).click();await page.getByRole('button',{name:'만화책은 책장에 등록할 수 없어요.',exact:true}).click();await page.locator('#modal [type=submit]').click();await closed();
- await preview('s1');assert.equal(await page.locator('.book-spine').count(),15);await page.locator('.student-books-card').screenshot({path:'/workspace/work/bookshelf/shelf.png'});await page.getByRole('button',{name:'칭호도감 열기',exact:true}).click();await page.locator('[data-equip-title="reading:1"]').click();await page.waitForFunction(()=>document.querySelector('[data-equip-title="reading:1"]')?.disabled);await page.keyboard.press('Escape');await closed();assert(await page.locator('.kingdom-badge[data-equipped-title="reading:1"]').count());
+ await preview('s1');assert.equal(await page.locator('.book-spine').count(),15);await page.locator('.student-books-card').screenshot({path:'/workspace/work/bookshelf/shelf.png'});await page.getByRole('button',{name:'별빛 교실',exact:true}).click();await page.getByRole('button',{name:'칭호도감 열기',exact:true}).click();await page.locator('[data-equip-title="reading:1"]').click();await page.waitForFunction(()=>document.querySelector('[data-equip-title="reading:1"]')?.disabled);await page.keyboard.press('Escape');await closed();assert(await page.locator('.kingdom-badge[data-equipped-title="reading:1"]').count());await page.locator('[data-book-open]').click();
  await page.locator('.book-friends summary').click();await page.locator('[data-book-student="s2"]').click();await page.waitForFunction(()=>document.querySelectorAll('.book-spine').length===1);assert(!(await page.locator('.student-books-card').innerText()).includes('friend-private'));
  await page.locator('.book-spine').click();await page.locator('.reading-book').waitFor();assert((await page.locator('.book-writing').innerText()).includes('줄거리 요약'));assert.equal(await page.locator('#modal [type=submit]').count(),0);await page.keyboard.press('Escape');await closed();
  await page.locator('[data-book-student="s1"]').click();await page.locator('.book-spine').last().click();await page.locator('.reading-book').waitFor();

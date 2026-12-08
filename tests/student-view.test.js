@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import * as C from '../js/core.js';
 import * as Auth from '../js/shared/student-auth.js';
-import {STUDENT_MAIN_TABS,STUDENT_SQUARE_TABS} from '../js/shared/student-tabs.js';
+import * as StudentTabs from '../js/shared/student-tabs.js';
 function fixture() {
   const source = C.initialDB();
   Object.assign(source.settings[0], {
@@ -47,7 +47,8 @@ function fixture() {
     constellationHero:()=>'',
     ...Notices,icon,
     ...Auth,
-    STUDENT_MAIN_TABS,STUDENT_SQUARE_TABS,
+    ...StudentTabs,
+    setTimeout:()=>0,
     studentPraiseView:()=>'',
     bindPraiseDraft:()=>{},
     praiseStudentMode:()=>'',
@@ -69,6 +70,7 @@ function fixture() {
     render() {},
     studentBooksView: () => '<section class="student-books-card">책방</section>',
     resetStudentBooks() {},
+    openBookRegistration(act,search){dialog={title:'책 등록',act,search};},
     booksMessage: error => error.message,
     closeModal() {},
     esc: C.esc,
@@ -106,6 +108,14 @@ function fixture() {
     }
   };
 }
+test('학생 홈은 승인 권수와 두 바로가기만 남기고 전체 책방은 광장에 그린다',()=>{
+ const f=fixture();f.source.book_logs=[{id:'approved',studentId:'one',title:'함께 읽는 책',authors:'김작가',status:'approved',summary:'가'.repeat(85),reflection:'나'.repeat(130),createdAt:C.now(),reviewedAt:C.now()}];
+ f.context.previewStudent('one');const home=f.context.renderStudentShell();
+ assert(home.includes('student-books-shortcut'));assert(home.includes('승인 <strong>1</strong>권'));assert(!home.includes('student-books-card'));
+ assert(home.indexOf('student-tasks-card')<home.indexOf('student-books-shortcut'));assert(home.indexOf('student-books-shortcut')<home.indexOf('student-calendar-card'));
+ f.buttons.find(b=>b.label==='책 등록').callback();assert.equal(f.dialog.title,'책 등록');assert.equal(typeof f.dialog.act,'function');assert.equal(typeof f.dialog.search,'function');
+ f.buttons.find(b=>b.label==='책장 보기').callback();const square=f.context.renderStudentShell();assert(square.includes('data-square-section="books"'));assert(square.includes('student-books-card'));assert(!square.includes('student-books-shortcut'));
+});
 test('학생 projection은 본인의 칭찬 허용 필드만 반환하고 점수 계산은 기존 로직과 동일', () => {
   const f = fixture(),
     date = C.today();

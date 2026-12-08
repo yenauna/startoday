@@ -22,8 +22,8 @@ test('학급 설정 기본값은 광장 노래 신청을 켠 상태이고, 값�
 });
 test('노래 신청을 끄면 광장 구역 목록에서만 빠지고 순서와 나머지 구역은 그대로다', () => {
   assert.deepEqual(squareTabs(true).map(tab => tab.key), STUDENT_SQUARE_TABS.map(tab => tab.key));
-  assert.deepEqual(squareTabs(false).map(tab => tab.key), ['votes', 'minutes', 'constitution', 'praise', 'survey']);
-  assert.deepEqual(squareTabs(false).map(tab => tab.label), ['투표', '회의록', '학급 헌법', '칭찬·신고', '설문']);
+  assert.deepEqual(squareTabs(false).map(tab => tab.key), ['votes', 'books', 'minutes', 'constitution', 'praise', 'survey']);
+  assert.deepEqual(squareTabs(false).map(tab => tab.label), ['투표', '책방', '회의록', '학급 헌법', '칭찬·신고', '설문']);
   assert.equal(firstSquareTab(false), 'votes');
   assert.equal(isSquareTab('songs', false), false);
   assert.equal(isSquareTab('songs', true), true);

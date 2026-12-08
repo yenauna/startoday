@@ -7,14 +7,15 @@ export const STUDENT_MAIN_TABS = [
 ];
 export const STUDENT_SQUARE_TABS = [
   {key: 'votes', label: '투표'},
+  {key: 'books', label: '책방'},
   {key: 'minutes', label: '회의록'},
   {key: 'constitution', label: '학급 헌법'},
   {key: 'praise', label: '칭찬·신고'},
   {key: 'survey', label: '설문'},
   {key: 'songs', label: '노래 신청'}
 ];
-// 공통 광장 구역은 공유하고, 책방 승인 관리는 교사에게만 보인다.
-export const TEACHER_SQUARE_TABS = [...STUDENT_SQUARE_TABS,{key:'books',label:'책방 관리'}];
+// 위치와 이름은 공유하고 책방 안쪽 내용은 역할별로 그린다.
+export const TEACHER_SQUARE_TABS = [...STUDENT_SQUARE_TABS];
 // 설정에서 '광장 노래 신청'을 끄면 두 화면 모두 이 함수로 구역 목록에서 '노래 신청'을 뺀다.
 // 숨긴 구역의 기록(song_requests)은 그대로 두고, 주소로 그 구역에 들어와도 첫 구역으로 돌려보낸다.
 export function squareTabs(enabled = true, teacher = false) {
@@ -26,4 +27,10 @@ export function firstSquareTab(enabled = true, teacher = false) {
 }
 export function isSquareTab(key, enabled = true, teacher = false) {
   return squareTabs(enabled,teacher).some(tab => tab.key === key);
+}
+export function revealSelectedSquareTab(nav) {
+  const active=nav?.querySelector('[aria-pressed="true"]');
+  if(!active||nav.scrollWidth<=nav.clientWidth)return;
+  const a=active.getBoundingClientRect(),n=nav.getBoundingClientRect();
+  nav.scrollLeft+=a.left<n.left?a.left-n.left:a.right>n.right?a.right-n.right:0;
 }
