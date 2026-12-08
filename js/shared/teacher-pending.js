@@ -1,6 +1,9 @@
 import {praiseTeacherBoard} from '../praise.js';
 import {songPendingCount} from '../songs.js';
 import {isSongRequestsEnabled} from '../core.js';
+export function pendingBadge(count) {
+  return Number.isSafeInteger(count)&&count>0?`<span class="teacher-pending-count" aria-hidden="true">${count}</span>`:'';
+}
 export function teacherPending(database) {
   const board=praiseTeacherBoard(database);
   const praise=board.pendingPraise,reports=board.openReports,

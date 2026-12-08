@@ -1,5 +1,5 @@
 import {registerReloadGuard} from '../shared/pwa.js';
-import {teacherPending} from '../shared/teacher-pending.js';
+import {teacherPending,pendingBadge} from '../shared/teacher-pending.js';
 import {loginShell,loadingShell,bindLoginShell,savedLoginTrace} from './login-shell.js';
 import {screenAction} from '../shared/lazy-screens.js';
 import {TEACHER_MENU,quickComposerVisible,quickComposerInline,quickComposerDialog} from '../shared/teacher-navigation.js';
@@ -18,7 +18,6 @@ export function header() {
  const pending=teacherPending(db());
  return `<header class="top"><div class="header-leading">${btn(icon('menu')+pendingBadge(pending.total),openNavigation,'navigation-toggle icon-button',`id="navigation-toggle" aria-label="메뉴 열기" title="메뉴 열기" aria-haspopup="dialog" aria-controls="navigation-drawer" aria-expanded="false" aria-description="처리 대기 ${pending.total}건"`)}${btn('<img src="assets/logo-icon.jpg" class="logo" data-logo-slot alt=""><strong>오늘의 별</strong><small>'+esc(settings().className)+'</small>',()=>{state.dashMode='normal';navigate('대시보드');},'brand brand-home','aria-label="오늘의 별 홈"')}${headerMenu()}</div><div class="row teacher-header-actions">${btn('즐겨찾기',()=>screenAction('favorites','favoritesDialog'),'header-favorites')}${btn('빠른 기록',toggleQuickComposer,'header-record-toggle',`aria-pressed="${quickComposerVisible(state)}" aria-controls="quick-form"`)}${btn('수업도구',()=>navigate('수업도구'))}${btn('교실화면',classroom)}</div></header>`;
 }
-function pendingBadge(count){return count?`<span class="teacher-pending-count" aria-label="처리 대기 ${count}건">${count}</span>`:'';}
 export function closeNavigation(){
  const drawer=$('#navigation-drawer');if(drawer?.open)drawer.close();
  $('#navigation-toggle')?.setAttribute('aria-expanded','false');

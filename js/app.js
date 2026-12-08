@@ -16,6 +16,7 @@ import { clearTitleUnlock, syncTitleUnlock } from './components/title-unlock.js'
 import { setupPwa, registerReloadGuard } from './shared/pwa.js';
 import { bindQuickInput, quickInput, renderLogin, renderShell, stopMobileRecordBar, syncQuickComposerDialog, closeQuickComposerDialog } from './components/header.js';
 import { db } from './shared/data.js';
+import {teacherPending,pendingBadge} from './shared/teacher-pending.js';
 import { installGlobalEvents } from './shared/events.js';
 import { state, store } from './shared/state.js';
 import { classroomLocked } from './shared/classroom-lock.js';
@@ -206,8 +207,8 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)settleClas
 registerReloadGuard(()=>!!(store.busy||store.syncLoading||store.fullLoad));
 setupPwa();
 boot();
-function sectionNav(label,tabs,current,select){return `<nav class="teacher-section-tabs" aria-label="${label}">${tabs.map(tab=>btn(tab,()=>navigate(select(tab)),'choice-chip'+(current===tab?' active':''),`aria-pressed="${current===tab}"`)).join('')}</nav>`;}
-function recordsWorkspace(){return sectionNav('기록 구역',['전체 기록','사건','통계'],state.recordsSection,tab=>tab==='전체 기록'?'기록':'기록/'+tab)+quickInput()+(state.recordsSection==='사건'?lazyView('incidents','incidentsView'):state.recordsSection==='통계'?lazyView('students','studentsView'):lazyView('records','recordsView'));}
+function sectionNav(label,tabs,current,select,counts={}){return `<nav class="teacher-section-tabs" aria-label="${label}">${tabs.map(tab=>btn(`<span>${tab}</span>${pendingBadge(counts[tab])}`,()=>navigate(select(tab)),'choice-chip'+(current===tab?' active':''),`aria-label="${tab}" ${counts[tab]?`aria-description="처리 대기 ${counts[tab]}건"`:''} aria-pressed="${current===tab}"`)).join('')}</nav>`;}
+function recordsWorkspace(){return sectionNav('기록 구역',['전체 기록','사건','통계'],state.recordsSection,tab=>tab==='전체 기록'?'기록':'기록/'+tab,{'전체 기록':teacherPending(db()).records})+quickInput()+(state.recordsSection==='사건'?lazyView('incidents','incidentsView'):state.recordsSection==='통계'?lazyView('students','studentsView'):lazyView('records','recordsView'));}
 function scheduleWorkspace(){return sectionNav('일정 구역',['일정','알림장'],state.scheduleSection,tab=>tab==='일정'?'일정':'일정/알림장')+(state.scheduleSection==='알림장'?lazyView('notices','noticesView'):lazyView('schedule','calendarView'));}
 function toolsWorkspace(){return sectionNav('수업도구 구역',['도구','자리'],state.toolsSection,tab=>tab==='도구'?'수업도구':'수업도구/자리')+`<div class="tools-notice-action">${btn('알림장 보기',()=>openNoticeBoard(db()))}</div>`+(state.toolsSection==='자리'?lazyView('seats','seatsView'):lazyView('tools','toolsView'));}
 function renderTab() {
