@@ -1,12 +1,13 @@
 import * as T from '../../vendor/coupon-three-0.180.0.js';
 
 export const CARD_WIDTH=2.76,CARD_HEIGHT=3.34;
-export const TICKET_WIDTH=2560,TICKET_HEIGHT=3200,TICKET_NAME_SIZE=352,TICKET_CATEGORY_SIZE=192,TICKET_INK='#1a120b';
+export const TICKET_WIDTH=2560,TICKET_HEIGHT=3200,TICKET_NAME_SIZE=352,TICKET_CATEGORY_SIZE=280,TICKET_INK='#1a120b';
 
 export function createTicketTexture(source,maxAnisotropy=8){
  if(!source)return null;
  const texture=new T.CanvasTexture(source);texture.colorSpace=T.SRGBColorSpace;
- texture.minFilter=texture.magFilter=T.LinearFilter;texture.generateMipmaps=false;
+ // 3D 카드가 화면에서 작게 줄어들 때 글씨가 뭉개지지 않게 밉맵과 삼선형 필터를 쓴다.
+ texture.generateMipmaps=true;texture.minFilter=T.LinearMipmapLinearFilter;texture.magFilter=T.LinearFilter;
  texture.anisotropy=Number.isFinite(maxAnisotropy)?Math.max(1,maxAnisotropy):1;
  return texture;
 }

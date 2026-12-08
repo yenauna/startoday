@@ -39,17 +39,38 @@ try{
  let saved=await page.evaluate(()=>JSON.parse(localStorage.getItem('startoday-demo-v1')));assert.equal(C.studentBalance(saved,sid),93);assert.equal(saved.shop_items[0].stock,4);assert.equal(saved.economy_tx.filter(t=>t.type==='구매').length,1);assert.equal(await page.locator('.capsule-open').isVisible(),false);await page.keyboard.press('Escape');
  console.log('PASS mode setting/draft/cloud-compatible JSON/local persistence, actual purchase, single charge/stock, reduced-motion keyboard dial and capsule focus');
  for(const [width,touch] of [[1440,false],[375,true]]){
-  await page.setViewportSize({width,height:1000});await page.emulateMedia({reducedMotion:'no-preference'});await open();await capture('machine-'+width);console.log('Capsule machine ready',width);assert.equal(await page.locator('.capsule-webgl').getAttribute('data-capsule-count'),'56');
+  // 폭이 바뀌면 그 폭에서 문서를 새로 열어 이전 장면의 WebGL 자원이 남지 않게 한다.
+  await page.setViewportSize({width,height:1000});
+  if(width!==1440){await page.reload();await page.locator('.demo-login-entry').click();}
+  await page.emulateMedia({reducedMotion:'no-preference'});await open();await capture('machine-'+width);console.log('Capsule machine ready',width);assert.equal(await page.locator('.capsule-webgl').getAttribute('data-capsule-count'),'56');
   const motion=await page.locator('.capsule-webgl').getAttribute('data-capsule-motion');await page.evaluate(()=>{window.capsuleStages=[];window.capsuleObserver=new MutationObserver(rs=>rs.forEach(r=>window.capsuleStages.push(r.oldValue,r.target.dataset.stage)));window.capsuleObserver.observe(document.querySelector('.capsule-reveal'),{attributes:true,attributeFilter:['data-stage'],attributeOldValue:true});});
   const box=await page.locator('.capsule-dial').boundingBox(),cx=box.x+box.width/2,cy=box.y+box.height/2,cdp=touch?await page.context().newCDPSession(page):null;
+  // 살짝(약 108도)만 돌리고 놓으면 캡슐이 나오지 않고 다이얼이 스프링으로 제자리까지 돌아온다.
   if(touch)await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:cx+9,y:cy}]});else{await page.mouse.move(cx+9,cy);await page.mouse.down();}
-  for(const [dx,dy] of [[10,12],[0,24],[-24,0]]){if(touch)await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:cx+dx,y:cy+dy}]});else await page.mouse.move(cx+dx,cy+dy);}
+  for(const [dx,dy] of [[10,12],[-6,18]]){if(touch){await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:cx+dx,y:cy+dy}]});await page.waitForTimeout(40);}else await page.mouse.move(cx+dx,cy+dy);}
   await page.waitForFunction(()=>Math.abs(Number(document.querySelector('.capsule-webgl').dataset.dialAngle))>.2);
+  assert.equal(await page.locator('.capsule-reveal').getAttribute('data-armed'),'false');
+  if(touch)await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});else await page.mouse.up();
+  await page.waitForFunction(()=>Math.abs(Number(document.querySelector('.capsule-webgl').dataset.dialAngle))<.02);
+  assert.equal(await page.locator('.capsule-reveal').getAttribute('data-stage'),'idle');assert.equal(await page.locator('.capsule-prize').isVisible(),false);
+  console.log('Capsule partial turn springs back to rest',width);
+  if(touch)await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:cx+9,y:cy}]});else{await page.mouse.move(cx+9,cy);await page.mouse.down();}
+  for(const [dx,dy] of [[10,12],[0,24],[-24,0]]){if(touch){await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:cx+dx,y:cy+dy}]});await page.waitForTimeout(40);}else await page.mouse.move(cx+dx,cy+dy);}
+  await page.waitForFunction(()=>Math.abs(Number(document.querySelector('.capsule-webgl').dataset.dialAngle))>.2);
+  assert.equal(await page.locator('.capsule-reveal').getAttribute('data-armed'),'true');
   if(touch)await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});else await page.mouse.up();console.log('Capsule dial released',width);
   await page.waitForFunction(before=>document.querySelector('.capsule-webgl').dataset.capsuleMotion!==before,motion);await page.locator('.capsule-reveal[data-stage=capsule]').waitFor();await capture('pocket-'+width);console.log('Capsule in pocket',width);assert(Math.abs(Number(await page.locator('.capsule-webgl').getAttribute('data-drop-y'))+2.1)<1e-3);assert.equal(await page.locator('.capsule-prize').isVisible(),false);
   if(touch){const b=await page.locator('.capsule-open').boundingBox(),x=b.x+b.width/2,y=b.y+b.height/2;await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});}else await page.locator('.capsule-open').click();
-  await page.waitForFunction(()=>document.querySelector('.capsule-webgl').dataset.starVisible==='true'&&document.querySelector('.capsule-webgl').dataset.particlesVisible==='true');await page.locator('.capsule-reveal[data-stage=revealed]').waitFor();await capture('revealed-'+width);const phases=await page.evaluate(()=>{window.capsuleObserver.disconnect();return window.capsuleStages;});for(const p of ['turning','dropping','capsule','opening','revealed'])assert(phases.includes(p));assert(Number(await page.locator('.capsule-webgl').getAttribute('data-shell-gap'))>.9);assert.equal(await page.locator('.capsule-prize h3').innerText(),'우리 반 보드게임 쿠폰');const frames=await page.locator('.capsule-webgl').getAttribute('data-frames');await page.waitForTimeout(160);assert.equal(await page.locator('.capsule-webgl').getAttribute('data-frames'),frames);
-  console.log('PASS real '+(touch?'touch':'mouse')+' dial, colliding capsules, pocket drop, split shell/star/particles, bright card and demand rendering',width);if(width===1440)await page.keyboard.press('Escape');
+  await page.waitForFunction(()=>Number(document.querySelector('.capsule-webgl').dataset.impact)>0);
+  await page.waitForFunction(()=>document.querySelector('.capsule-webgl').dataset.starVisible==='true'&&document.querySelector('.capsule-webgl').dataset.particlesVisible==='true');await page.locator('.capsule-reveal[data-stage=revealed]').waitFor();await capture('revealed-'+width);
+  {
+   await page.waitForFunction(()=>{const p=document.querySelector('.capsule-prize');return p&&getComputedStyle(p).opacity==='1'&&!p.getAnimations().some(a=>a.playState==='running');});
+   const crisp=await page.evaluate(()=>{const root=document.querySelector('.capsule-reveal'),prize=root.querySelector('.coupon-prize'),name=prize.querySelector('.coupon-ticket-name'),category=prize.querySelector('.coupon-ticket-category'),stage=document.querySelector('.capsule-stage').getBoundingClientRect(),box=prize.getBoundingClientRect(),data=document.querySelector('.capsule-webgl').dataset;
+    return {turned:root.classList.contains('is-crisp'),position:getComputedStyle(prize).position,width:box.width,height:box.height,cardWidth:Number(data.cardWidth)*stage.width,cardHeight:Number(data.cardHeight)*stage.height,nameFont:parseFloat(getComputedStyle(name).fontSize),categoryFont:parseFloat(getComputedStyle(category).fontSize),title:getComputedStyle(prize.querySelector('.coupon-ticket-heading')).display,fill:getComputedStyle(prize).backgroundImage!=='none'};
+   });
+   assert.equal(crisp.turned,true);assert.equal(crisp.position,'absolute');assert(Math.abs(crisp.width-crisp.cardWidth)<3&&Math.abs(crisp.height-crisp.cardHeight)<3,crisp.width+'/'+crisp.cardWidth);assert.notEqual(crisp.title,'none');assert(crisp.fill);assert(crisp.categoryFont>=15*1.4);assert(crisp.nameFont>crisp.categoryFont);console.log('Crisp DOM ticket',width,crisp.nameFont,crisp.categoryFont,crisp.width.toFixed(1),crisp.height.toFixed(1));
+  }const phases=await page.evaluate(()=>{window.capsuleObserver.disconnect();return window.capsuleStages;});for(const p of ['turning','dropping','capsule','opening','revealed'])assert(phases.includes(p));assert(Number(await page.locator('.capsule-webgl').getAttribute('data-shell-gap'))>.9);assert.equal(await page.locator('.capsule-prize h3').innerText(),'우리 반 보드게임 쿠폰');const frames=await page.locator('.capsule-webgl').getAttribute('data-frames');await page.waitForTimeout(160);assert.equal(await page.locator('.capsule-webgl').getAttribute('data-frames'),frames);
+  console.log('PASS real '+(touch?'touch':'mouse')+' dial threshold/spring-back, colliding capsules, pocket drop, hit-stop impact, split shell/star/particles and crisp DOM ticket',width);if(width===1440)await page.keyboard.press('Escape');
  }
  await page.emulateMedia({reducedMotion:'reduce'});
  const spec=await assertTicketPrinting(page);
