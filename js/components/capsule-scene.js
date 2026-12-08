@@ -88,7 +88,7 @@ export function createCapsuleScene(host,transaction,{reduced=false,onStage=()=>{
    if(effect.punch<1||effect.shake<1)active=true;
   }
   try{renderer.render(scene,camera);}catch{onContextLost();return;}
-  const cardPoints=model.card.visible?[[-1,-1],[-1,1],[1,-1],[1,1]].map(([x,y])=>model.card.localToWorld(new T.Vector3(x*1.38,y*1.67,.035)).project(camera)):[];
+  const cardPoints=model.card.visible||phase==='revealed'?[[-1,-1],[-1,1],[1,-1],[1,1]].map(([x,y])=>model.card.localToWorld(new T.Vector3(x*1.38,y*1.67,.035)).project(camera)):[];
   const cardWidth=cardPoints.length?(Math.max(...cardPoints.map(p=>p.x))-Math.min(...cardPoints.map(p=>p.x)))/2:0,cardHeight=cardPoints.length?(Math.max(...cardPoints.map(p=>p.y))-Math.min(...cardPoints.map(p=>p.y)))/2:0;
   const card=cardPoints.length?(()=>{const r=rect(),xs=cardPoints.map(p=>p.x),ys=cardPoints.map(p=>p.y);return {x:(Math.min(...xs)+1)*r.width/2,y:(1-Math.max(...ys))*r.height/2,w:cardWidth*r.width,h:cardHeight*r.height};})():null;
   Object.assign(canvas.dataset,{frames:String(++frames),phase,moving:String(active),brace:braced?'1':'0',impact:String(impacts),dialAngle:model.dial.rotation.z.toFixed(4),collisions:String(world.collisions),capsuleCount:String(world.balls.length),capsuleMotion:world.balls.slice(0,3).map(b=>[b.x,b.y,b.z].map(v=>v.toFixed(3)).join(',')).join(';'),dropY:model.capsule.position.y.toFixed(3),shellGap:(model.top.position.y-model.bottom.position.y).toFixed(3),starVisible:String(model.star.visible),particlesVisible:String(model.dust.visible),cardWidth:cardWidth.toFixed(4),cardHeight:cardHeight.toFixed(4),drawCalls:String(renderer.info.render.calls)});
@@ -103,6 +103,7 @@ export function createCapsuleScene(host,transaction,{reduced=false,onStage=()=>{
   resetDial(){if(phase!=='idle')return false;settle=null;model.dial.rotation.z=0;request();return true;},
   turn(){if(phase!=='idle')return false;settle=null;dialStart=model.dial.rotation.z;setPhase('turning');request();return true;},
   open(){if(phase!=='capsule')return false;setPhase('opening');request();return true;},
+  hideCard(){if(phase!=='revealed')return false;model.card.visible=false;request();return true;},
   setReduced(value){reduced=value;request();},
   dispose(){if(disposed)return;disposed=true;cancelAnimationFrame(frame);clearTimeout(impactTimer);ro.disconnect();io.disconnect();document.removeEventListener('visibilitychange',visibility);canvas.removeEventListener('webglcontextlost',lost);impact.remove();model.dispose();environment.dispose();floor.geometry.dispose();floor.material.dispose();key.shadow.dispose();scene.clear();renderer.dispose();renderer.forceContextLoss();canvas.remove();}
  };
