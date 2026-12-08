@@ -1,4 +1,5 @@
 import {TEACHER_MENU,teacherRoute} from '../js/shared/teacher-navigation.js';
+import {teacherPending,pendingBadge} from '../js/shared/teacher-pending.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -19,6 +20,7 @@ test('통계·수업도구 탭 라우팅을 지원하고 이전 학생 주소는
     syncScheduleExpansionTab() {},
     state,
     TEACHER_MENU,teacherRoute,
+    teacherPending,pendingBadge,
     loadedScreen:()=>context,lazyView:(key,method)=>context[method](),screenAction:(key,method,...args)=>Promise.resolve(context[method](...args)),
     btn:(label)=>label,openNoticeBoard:()=>{},
     setupPwa:()=>{},

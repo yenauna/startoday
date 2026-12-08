@@ -66,8 +66,8 @@ try{
   }
   await page.locator('[data-title-id]').first().fill('함께 배우는 별');await page.getByRole('button',{name:'칭호 설정 저장',exact:true}).click();await page.waitForFunction(async()=>Object.values((await import('/js/shared/state.js')).store.db.settings[0].customTitles||{}).includes('함께 배우는 별'));
   await page.locator('[data-settings-tab="학급 기본"]').click();await page.locator('[name=className]').fill('즐거운 교실');await page.getByRole('button',{name:'설정 저장',exact:true}).click();await page.waitForFunction(async()=>(await import('/js/shared/state.js')).store.db.settings[0].className==='즐거운 교실');
-  // 광장은 책방 관리까지 포함해 작은 화면에서 세 열씩 정렬한다.
-  await nav('광장');await shot('square');if(width===390){const rows=await page.locator('.square-subtabs>button').evaluateAll(es=>{const rows={};for(const e of es){const y=Math.round(e.getBoundingClientRect().y);rows[y]=(rows[y]||0)+1;}return Object.values(rows);});assert.deepEqual(rows,[3,3,1]);}
+  // 교사 광장은 대기 배지를 가리지 않는 한 줄 스크롤 탭이다.
+  await nav('광장');await shot('square');if(width===390){const rows=await page.locator('.square-subtabs>button').evaluateAll(es=>{const rows={};for(const e of es){const y=Math.round(e.getBoundingClientRect().y);rows[y]=(rows[y]||0)+1;}return Object.values(rows);});assert.deepEqual(rows,[7]);assert.equal(await page.locator('.teacher-square>.square-subtabs').evaluate(e=>getComputedStyle(e).overflowX),'auto');}
   // Filters update without replacing the search field, including IME completion.
   await nav('기록');assert.equal(await page.locator('#record-filter button[type=submit]').count(),0);
   const search=page.locator('#record-filter [name=q]');await search.fill('책');assert.equal(await page.locator('#record-results .record').count(),1);assert.equal(await search.evaluate(e=>e===document.activeElement),true);

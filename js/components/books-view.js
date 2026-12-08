@@ -4,27 +4,33 @@ import {modal, closeModal} from './modal.js';
 import {icon} from './icons.js';
 import {spring, SPRING, prefersReducedMotion} from '../shared/spring.js';
 import {registerReloadGuard} from '../shared/pwa.js';
+import {bookSpineAppearance,bookSpineColor,bookShelfMode} from '../shared/book-shelf.js';
+export {bookSpineColor};
 
-let shelfScope='', friendId=null, friendShelf=null, shelfLoading=false, friendsExpanded=false;
+let shelfScope='', friendId=null, friendShelf=null, shelfLoading=false, friendsExpanded=false,shelfView='spine';
 registerReloadGuard(()=>!document.querySelector('#modal[open] .book-registration[data-dirty="true"]'));
 export function booksMessage(error) {
   if(['PGRST202','42883','42P01'].includes(error?.code))return '책방을 사용하려면 최신 데이터베이스 구성을 적용해 주세요.';
   const message=error?.message||'';
   return Object.entries({BOOK_TEXT_LENGTH:'줄거리 80~100자, 느낀점 120~140자를 공백 포함으로 맞춰 주세요.',BOOK_DUPLICATE:'이미 제출했거나 책장에 있는 책이에요.',BOOK_CONFLICT:'이미 처리되었거나 변경된 독서기록입니다. 새로 확인해 주세요.',BOOK_FORBIDDEN:'이 독서기록을 처리할 권한이 없습니다.',BOOK_AUTH_REQUIRED:'다시 로그인해 주세요.',BOOK_NOT_FOUND:'독서기록이나 학생을 찾을 수 없습니다.',BOOK_REJECTION_REASON:'거절 사유를 1~300자로 적어 주세요.',BOOK_INVALID:'책 제목·저자와 독서기록을 확인해 주세요.'}).find(([key])=>message.includes(key))?.[1]||message||'책방을 불러오지 못했어요.';
 }
-export function resetStudentBooks(){shelfScope='';friendId=null;friendShelf=null;shelfLoading=false;friendsExpanded=false;}
+export function resetStudentBooks(){shelfScope='';friendId=null;friendShelf=null;shelfLoading=false;friendsExpanded=false;shelfView='spine';}
 const cover = b => C.bookThumbnail(b.thumbnail) ? `<img src="${esc(C.bookThumbnail(b.thumbnail))}" alt="${esc(b.title)} 표지" loading="lazy" referrerpolicy="no-referrer">` : `<span class="book-cover-fallback" aria-label="책 표지 없음">${icon('book')}</span>`;
-export function bookSpineColor(book) {
-  const palette=['#d5e7f4','#d9e9dc','#f0dddc','#e3ddf0','#f1e7ce','#d7eae9'];
-  let n=0;for(const char of book.isbn||book.title||'책')n=(n*31+char.codePointAt(0))>>>0;
-  return palette[n%palette.length];
+function shelfCover(book) {
+  const thumbnail=C.bookThumbnail(book.thumbnail);
+  return `<span class="book-cover-art" aria-hidden="true"><span class="book-cover-print">${icon('book')}<strong>${esc(book.title)}</strong><small>${esc(book.authors)}</small></span>${thumbnail?`<img data-shelf-cover src="${esc(thumbnail)}" alt="" width="120" height="180" loading="lazy" decoding="async" referrerpolicy="no-referrer">`:''}</span>`;
 }
+// 표지를 읽을 수 없어도 책 정보와 대체 표지는 그대로 남는다. 캔버스·외부 색 추출은 필요 없다.
+document.addEventListener('error',event=>{if(event.target.matches?.('[data-shelf-cover]'))event.target.remove();},true);
 function shelfMarkup(shelf) {
   const books=shelf?.books||[];
-  return `<div class="book-shelf" aria-label="승인된 책 ${books.length}권">${books.map(b=>btn(`<span class="book-spine-title">${esc(b.title)}</span><small>${esc(b.authors)}</small>`,()=>openBookViewer(b),'book-spine',`style="--book-spine-color:${bookSpineColor(b)}" aria-label="${esc(b.title)} · ${esc(b.authors)} 읽기" data-book-id="${esc(b.id)}"`)).join('')||'<p class="student-empty">선생님이 승인한 책이 여기에 꽂혀요.</p>'}</div>`;
+  return `<ul class="book-shelf" data-shelf-view="${shelfView}" role="list" aria-label="승인된 책 ${books.length}권">${books.map(b=>{
+    const style=bookSpineAppearance(b),front=shelfCover(b),spine=`${C.bookThumbnail(b.thumbnail)?`<span class="book-spine-thumbnail">${front}</span>`:''}<span class="book-spine-writing"><span class="book-spine-title">${esc(b.title)}</span><small class="book-spine-author">${esc(b.authors)}</small></span>`;
+    return `<li class="book-shelf-slot">${btn(shelfView==='spine'?spine:`${front}<span class="book-cover-caption"><strong>${esc(b.title)}</strong><small>${esc(b.authors)}</small></span>`,()=>openBookViewer(b),shelfView==='spine'?'book-spine':'book-cover-book',`style="--book-spine-color:${style.color};--book-height:${style.height}px;--book-width:${style.width}px" aria-label="${esc(b.title)} · ${esc(b.authors)} 읽기" title="${esc(b.title+' · '+b.authors)}" data-book-id="${esc(b.id)}"`)}</li>`;
+  }).join('')||'<li class="book-shelf-empty"><p class="student-empty">선생님이 승인한 책이 여기에 꽂혀요.</p></li>'}</ul>`;
 }
 export function studentBooksView(data,act,search,scope,redraw) {
-  if(shelfScope!==scope){resetStudentBooks();shelfScope=scope;}
+  if(shelfScope!==scope){resetStudentBooks();shelfScope=scope;try{shelfView=bookShelfMode(localStorage.getItem('startoday-books-view:'+scope));}catch{}}
   if(!data)return `<section class="student-card student-books-card"><h2 class="student-card-title">${icon('book')}<span>책방</span></h2><p>책방을 준비하고 있어요. 잠시 뒤 새로고침해 주세요.</p></section>`;
   if(friendId&&!data.roster.some(s=>s.id===friendId)){friendId=null;friendShelf=null;}
   const ownId=data.shelf.student.id,selectedId=friendId||ownId;
@@ -35,8 +41,10 @@ export function studentBooksView(data,act,search,scope,redraw) {
     try{if(id===ownId){friendId=null;friendShelf=null;}else{const next=await act('list',{targetId:id});if(shelfScope!==scope)return;friendId=id;friendShelf=next.shelf;}redraw();}
     finally{shelfLoading=false;}
   };
+  const changeView=mode=>{shelfView=bookShelfMode(mode);try{localStorage.setItem('startoday-books-view:'+scope,shelfView);}catch{}redraw();document.querySelector(`[data-book-view="${shelfView}"]`)?.focus({preventScroll:true});};
   const pending=data.mine.filter(b=>b.status!=='approved');
-  return `<section class="student-card student-books-card"><div class="book-section-head"><h2 class="student-card-title">${icon('book')}<span>책방</span></h2>${btn('책 등록',()=>openBookRegistration(act,search),'primary','data-book-register')}</div><div class="book-shelf-heading"><strong>${selectedId===ownId?'내 책장':esc(selected?.name||'친구')+'의 책장'}</strong><small>승인 ${selected?.approvedCount||0}권 · 독서 칭호 15·30·45권</small></div>${shelfMarkup(shelf)}<details id="student-book-friends" class="book-friends" ${friendsExpanded?'open':''}><summary>친구 책장 구경</summary><div class="book-student-choices" role="group" aria-label="책장을 볼 학생">${data.roster.map(s=>btn(`${s.id===ownId?'내 책장':esc(s.no+'. '+s.name)} <small>${s.approvedCount}권</small>`,()=>selectShelf(s.id),'choice-chip student-choice-chip',`aria-pressed="${selectedId===s.id}" data-book-student="${esc(s.id)}"`)).join('')}</div></details>${pending.length?`<details class="book-pending"><summary>내 제출 내역 · 대기 ${pending.filter(b=>b.status==='pending').length}권</summary><div class="book-pending-list">${pending.map(b=>`<article><div><strong>${esc(b.title)}</strong><small>${b.status==='pending'?'승인 대기':'다시 살펴보기'}</small></div>${b.reviewReason?`<p>${esc(b.reviewReason)}</p>`:''}${btn('내 기록 보기',()=>openBookViewer(b))}</article>`).join('')}</div></details>`:''}</section>${bindLater('student-book-friends','toggle',e=>{friendsExpanded=e.target.open;})}`;
+  const viewToggle=`<div class="book-view-toggle" role="group" aria-label="책장 보기 방식">${[['spine','책등 보기'],['cover','표지 보기']].map(([mode,label])=>btn(label,()=>changeView(mode),'choice-chip',`aria-pressed="${shelfView===mode}" data-book-view="${mode}"`)).join('')}</div>`;
+  return `<section class="student-card student-books-card"><div class="book-section-head"><h2 class="student-card-title">${icon('book')}<span>책방</span></h2>${btn('책 등록',()=>openBookRegistration(act,search),'primary','data-book-register')}</div><div class="book-shelf-heading"><strong>${selectedId===ownId?'내 책장':esc(selected?.name||'친구')+'의 책장'}</strong><small>승인 ${selected?.approvedCount||0}권 · 독서 칭호 15·30·45권</small>${viewToggle}</div>${shelfMarkup(shelf)}<details id="student-book-friends" class="book-friends" ${friendsExpanded?'open':''}><summary>친구 책장 구경</summary><div class="book-student-choices" role="group" aria-label="책장을 볼 학생">${data.roster.map(s=>btn(`${s.id===ownId?'내 책장':esc(s.no+'. '+s.name)} <small>${s.approvedCount}권</small>`,()=>selectShelf(s.id),'choice-chip student-choice-chip',`aria-pressed="${selectedId===s.id}" data-book-student="${esc(s.id)}"`)).join('')}</div></details>${pending.length?`<details class="book-pending"><summary>내 제출 내역 · 대기 ${pending.filter(b=>b.status==='pending').length}권</summary><div class="book-pending-list">${pending.map(b=>`<article><div><strong>${esc(b.title)}</strong><small>${b.status==='pending'?'승인 대기':'다시 살펴보기'}</small></div>${b.reviewReason?`<p>${esc(b.reviewReason)}</p>`:''}${btn('내 기록 보기',()=>openBookViewer(b))}</article>`).join('')}</div></details>`:''}</section>${bindLater('student-book-friends','toggle',e=>{friendsExpanded=e.target.open;})}`;
 }
 export function openBookViewer(book) {
   const el=modal(book.title,`<div class="reading-book"><section class="reading-book-page book-metadata">${cover(book)}<h3>${esc(book.title)}</h3><p>${esc(book.authors)}</p>${book.publisher?`<small>${esc(book.publisher)}</small>`:''}</section><section class="reading-book-page book-writing"><h3>줄거리 요약</h3><p>${esc(book.summary)}</p><h3>느낀점</h3><p>${esc(book.reflection)}</p><small>${book.status==='approved'?'승인일 '+esc(C.formatDate(book.reviewedAt?.slice(0,10))):book.status==='rejected'?'선생님과 함께 다시 살펴보세요.':'선생님의 승인을 기다리고 있어요.'}</small></section></div>`);

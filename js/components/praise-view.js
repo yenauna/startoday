@@ -4,6 +4,7 @@ import {render} from '../app.js';
 import {store} from '../shared/state.js';
 import {btn, esc, run} from '../shared/ui.js';
 import {modal, closeModal} from './modal.js';
+import {teacherPending,pendingBadge} from '../shared/teacher-pending.js';
 
 // ── 학생: 광장 > 칭찬·신고 ─────────────────────────────────────────────
 let praiseScope = '',
@@ -103,15 +104,17 @@ let reviewTab = 'praise',
   reviewBusy = false,
   reviewInline = false;
 export function praiseToolbarButton(recordOpener = null) {
-  const count = C.praisePendingCount(store.db);
-  return btn(`칭찬요청 · 신고${count ? `<span class="badge praise-count-badge" aria-label="처리할 ${count}건">${count}</span>` : ''}`, () => openPraiseReview('praise', recordOpener), 'praise-review-open', 'aria-label="칭찬요청과 신고 처리"');
+  const count = teacherPending(store.db).records;
+  return btn(`<span>칭찬요청 · 신고</span>${pendingBadge(count)}`, () => openPraiseReview('praise', recordOpener), 'praise-review-open', `aria-label="칭찬요청과 신고 처리" ${count?`aria-description="처리 대기 ${count}건"`:''}`);
 }
 async function reviewAct(action, payload) {
   if (reviewBusy) throw Error('처리 중입니다. 잠시 후 다시 시도해 주세요.');
   reviewBusy = true;
   try {
     await store.praiseAction(action, payload);
-    if (reviewInline) render();else praiseReviewModal(reviewTab);
+    const inline=reviewInline;
+    render();
+    if(!inline)praiseReviewModal(reviewTab);
   } catch (error) {
     throw Error(C.praiseMessage(error));
   } finally {
@@ -169,11 +172,11 @@ function praiseReviewBody() {
 }
 function praiseReviewTabs(onPick) {
   const board = C.praiseTeacherBoard(store.db);
-  const tabs = [['praise', `칭찬요청 ${board.pendingPraise}`], ['report', `신고 ${board.openReports}`]];
-  return `<nav class="economy-subtabs praise-review-tabs" aria-label="처리 종류">${tabs.map(([key, label]) => btn(label, () => {
+  const tabs = [['praise','칭찬요청',board.pendingPraise], ['report','신고',board.openReports]];
+  return `<nav class="economy-subtabs praise-review-tabs" aria-label="처리 종류">${tabs.map(([key,label,count]) => btn(`<span>${label}</span>${pendingBadge(count)}`, () => {
     reviewTab = key;
     onPick();
-  }, reviewTab === key ? 'active' : '', `aria-pressed="${reviewTab === key}"`)).join('')}</nav>`;
+  }, reviewTab === key ? 'active' : '', `aria-label="${label}" ${count?`aria-description="처리 대기 ${count}건"`:''} aria-pressed="${reviewTab === key}"`)).join('')}</nav>`;
 }
 export function openPraiseReview(tab = 'praise', recordOpener = null) {
   if (recordOpener) reviewOpenRecord = recordOpener;
