@@ -14,7 +14,10 @@
   },
   "devDependencies": {
     "@electric-sql/pglite": "0.5.15",
-    "esbuild": "0.25.12"
+    "@types/pngjs": "6.0.5",
+    "esbuild": "0.25.12",
+    "jpeg-js": "0.4.4",
+    "pngjs": "7.0.0"
   },
   "dependencies": {
     "polygon-clipping": "0.15.7",
