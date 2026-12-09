@@ -392,13 +392,20 @@ function openGroupBuy(config) {
   }, 4000);
 }
 export function syncGroupBuyDialog() {
-  // 4초마다 새로 그리므로, 기부 슬라이드를 끄는 중에는 그리지 않는다(손잡이가 사라지면 안 된다).
+  // 조회 결과가 달라져도 기부 슬라이드를 끄는 중에는 손잡이를 교체하지 않는다.
   if (activeGroupBuy && document.querySelector('#modal[open] .group-buy-detail') && !document.querySelector('#modal [data-slide-action].is-dragging')) drawGroupBuyDialog();
 }
 function drawGroupBuyDialog() {
   const config = activeGroupBuy, data = config?.getData();
   const item = data?.items?.find(i => i.id === config.itemId);
   if (!item || config.studentId && item.teacherOnly === true) { closeModal(); return; }
+  // 같은 데이터의 주기적 조회는 열린 창·포커스·입력 중인 금액을 교체하지 않는다.
+  const snapshot = JSON.stringify([item, data.balance, pointUnit()]);
+  if (document.querySelector('#modal[open] .group-buy-detail') && config.renderedSnapshot === snapshot) {
+    // 학생 본문 렌더가 비운 액션 맵에도 기존 모달 버튼의 동작을 다시 연결한다.
+    for (const [id, action] of config.actions || []) state.actions.set(id, action);
+    return;
+  }
   const field = document.querySelector('#modal .group-buy-detail [name=amount]');
   const focused = field && document.activeElement === field;
   const value = field?.value || '1';
@@ -414,6 +421,8 @@ function drawGroupBuyDialog() {
     if (!Number.isSafeInteger(amount) || amount < 1) throw Error('1 이상의 정수 금액을 입력하세요.');
     await config.fund(amount);
   } : null, '기부하기', '', canFund ? {slide: {label: '기부하기', done: '기부 중…'}} : {});
+  config.renderedSnapshot = snapshot;
+  config.actions = [...document.querySelectorAll('#modal [data-action]')].map(button => [button.dataset.action, state.actions.get(button.dataset.action)]).filter(([, action]) => typeof action === 'function');
   if (focused) document.querySelector('#modal [name=amount]')?.focus({ preventScroll: true });
 }
 

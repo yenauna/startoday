@@ -75,11 +75,11 @@ export async function avatarStudioAct(action, itemId) {
     await store.commit(latest => C.avatarOps(latest, student.id, itemId, action));
     if (action === 'buy') studioTab = 'closet';
     toast(action === 'buy' ? '옷장에 담았어요.' : '장착 상태를 저장했어요.');
-    render();
   } catch (error) {
     toast(error?.message || '아바타 정보를 저장하지 못했습니다.');
   } finally {
     studioSaving = false;
+    render();
   }
 }
 

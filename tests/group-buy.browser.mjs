@@ -30,6 +30,10 @@ try{
  await group.locator('.group-buy-progress-text').click();
  assert.match(await page.locator('.group-buy-ranking li').first().innerText(),/1등 가온 \(30포인트\)/);
  assert.equal(await page.locator('#modal [name=amount]').count(),0);
+ // 조회 주기가 지나도 같은 데이터라면 머리와 닫기 버튼을 새로 만들지 않는다.
+ await page.locator('#modal .dialog-head').evaluate(element=>element.dataset.stablePoll='same');
+ await page.waitForTimeout(4250);
+ assert.equal(await page.locator('#modal .dialog-head').getAttribute('data-stable-poll'),'same');
  await page.locator('#modal .dialog-head').getByRole('button',{name:'닫기',exact:true}).click();
  await page.getByRole('button',{name:'물품 등록',exact:true}).click();
  await page.locator('#modal [name=name]').fill('학급 영화 감상');
@@ -51,6 +55,9 @@ try{
  const initialBalance=await page.evaluate(async()=>{const {store}=await import('/js/shared/state.js');return (await import('/js/core.js')).studentBalance(store.db,store.db.students[0].id);});
  await group.getByRole('button',{name:'함께 모으기(기부)',exact:true}).click();
  assert.match(await page.locator('.group-buy-ranking .is-me').innerText(),/가온 \(30포인트\).*나의 기여/);
+ await page.locator('#modal .dialog-head').evaluate(element=>element.dataset.stablePoll='student');
+ await page.evaluate(async()=>(await import('/js/app.js')).render());
+ assert.equal(await page.locator('#modal .dialog-head').getAttribute('data-stable-poll'),'student');
  for(const width of [360,390,768,1280]){
   await page.setViewportSize({width,height:1000});
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false);
