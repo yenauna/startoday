@@ -393,7 +393,7 @@ function studentSquareView(data, student) {
   if (!isSquareTab(studentSquareTab, songRequestsOn)) studentSquareTab = firstSquareTab(songRequestsOn);
   const nav = `<nav class="economy-subtabs square-subtabs" aria-label="광장 구역">${squareTabs(songRequestsOn).map(({key,label})=>btn(label,()=>{studentSquareTab=key;render();},studentSquareTab===key?'active':'',`aria-pressed="${studentSquareTab===key}" data-square-tab="${key}"`)).join('')}</nav>`;
   const scope = store.mode + ':' + store.classId;
-  const body = studentSquareTab === 'books' ? studentBooksView(data.books,studentBooksAct,searchStudentBooks,scope+':'+student.id,render) : studentSquareTab === 'constitution' ? studentConstitutionView(data.classConstitution || C.DEFAULT_CLASS_CONSTITUTION,render,scope) : studentSquareTab === 'minutes' ? meetingView(data.meeting, studentMeetingAct, render, scope + ':minutes', 'minutes') : studentSquareTab === 'songs' ? studentSongView(data.songs, student, studentSongAct, render) : studentSquareTab === 'survey' ? `<div class="row">${btn('설문 새로고침',()=>studentEconomyAct('refresh'))}</div>${studentSurveyView(data.survey, student.id, submitStudentSurvey)}` : studentSquareTab === 'praise' ? studentPraiseView(data.square, student, studentPraiseAct, render) : meetingView(data.meeting, studentMeetingAct, render, scope + ':votes', 'votes');
+  const body = studentSquareTab === 'books' ? studentBooksView(data.books,studentBooksAct,searchStudentBooks,scope+':'+student.id,render,loadStudentBookPalettes) : studentSquareTab === 'constitution' ? studentConstitutionView(data.classConstitution || C.DEFAULT_CLASS_CONSTITUTION,render,scope) : studentSquareTab === 'minutes' ? meetingView(data.meeting, studentMeetingAct, render, scope + ':minutes', 'minutes') : studentSquareTab === 'songs' ? studentSongView(data.songs, student, studentSongAct, render) : studentSquareTab === 'survey' ? `<div class="row">${btn('설문 새로고침',()=>studentEconomyAct('refresh'))}</div>${studentSurveyView(data.survey, student.id, submitStudentSurvey)}` : studentSquareTab === 'praise' ? studentPraiseView(data.square, student, studentPraiseAct, render) : meetingView(data.meeting, studentMeetingAct, render, scope + ':votes', 'votes');
   setTimeout(bindPraiseDraft, 0);
   return `<main class="student-square" data-square-section="${esc(studentSquareTab)}">${nav}<div class="student-square-body">${body}</div></main>`;
 }
@@ -810,13 +810,15 @@ async function studentBooksAct(action,payload={}){
   if(action!=='list')render();return books;
  }catch(error){throw Error(booksMessage(error));}finally{studentBooksSaving=false;}
 }
-async function searchStudentBooks(query,page=1){
+async function requestStudentBooks(body){
  const credentials=checkerCredentials,id=state.impersonatingStudentId||state.studentUser?.id,preview=!!state.impersonatingStudentId;
  if(!store.client||!preview&&!credentials)throw Error('SEARCH_NOT_CONFIGURED');
- const {data,error}=await store.client.functions.invoke('kakao-book-search',{body:{query,page,...(preview?{classId:store.classId}:{identity:{...studentRpcIdentity(credentials.identity),p_password:credentials.password,p_name:String(credentials.identity.name||'')}})}});
+ const {data,error}=await store.client.functions.invoke('kakao-book-search',{body:{...body,...(preview?{classId:store.classId}:{identity:{...studentRpcIdentity(credentials.identity),p_password:credentials.password,p_name:String(credentials.identity.name||'')}})}});
  if(error)throw error;if(id!==(state.impersonatingStudentId||state.studentUser?.id)||!preview&&credentials!==checkerCredentials)throw Error('화면이 변경되었습니다.');
  return data;
 }
+async function searchStudentBooks(query,page=1){return requestStudentBooks({query,page});}
+async function loadStudentBookPalettes(thumbnails){return requestStudentBooks({action:'palette',thumbnails});}
 let studentJobsSaving=false;
 async function studentJobsAct(action,payload={},background=false){
  if(studentJobsSaving)throw Error('처리 중입니다. 잠시 후 다시 시도하세요.');

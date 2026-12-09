@@ -5,6 +5,7 @@ import {icon} from './icons.js';
 import {spring, SPRING, prefersReducedMotion} from '../shared/spring.js';
 import {registerReloadGuard} from '../shared/pwa.js';
 import {bookSpineAppearance,bookSpineColor,bookShelfMode} from '../shared/book-shelf.js';
+import {bookPaletteCache} from '../shared/book-palettes.js';
 export {bookSpineColor};
 
 let shelfScope='', friendId=null, friendShelf=null, shelfLoading=false, friendsExpanded=false,shelfView='spine';
@@ -20,22 +21,34 @@ function shelfCover(book) {
   const thumbnail=C.bookThumbnail(book.thumbnail);
   return `<span class="book-cover-art" aria-hidden="true"><span class="book-cover-print">${icon('book')}<strong>${esc(book.title)}</strong><small>${esc(book.authors)}</small></span>${thumbnail?`<img data-shelf-cover src="${esc(thumbnail)}" alt="" width="120" height="180" loading="lazy" decoding="async" referrerpolicy="no-referrer">`:''}</span>`;
 }
-// 표지를 읽을 수 없어도 책 정보와 대체 표지는 그대로 남는다. 캔버스·외부 색 추출은 필요 없다.
+// 표지를 읽을 수 없어도 책 정보와 대체 표지는 그대로 남는다.
 document.addEventListener('error',event=>{if(event.target.matches?.('[data-shelf-cover]'))event.target.remove();},true);
+function spineStyle(book) {
+  const style=bookSpineAppearance(book,bookPaletteCache.get(book.thumbnail)||book.palette);
+  return {style,css:`--book-spine-color:${style.color};--book-spine-secondary:${style.secondary};--book-spine-accent:${style.accent};--book-spine-ink:${style.ink};--book-title-columns:${style.columns};--book-height:${style.height}px;--book-width:${style.width}px`};
+}
 function shelfMarkup(shelf) {
   const books=shelf?.books||[];
   return `<ul class="book-shelf" data-shelf-view="${shelfView}" role="list" aria-label="승인된 책 ${books.length}권">${books.map(b=>{
-    const style=bookSpineAppearance(b),front=shelfCover(b),spine=`${C.bookThumbnail(b.thumbnail)?`<span class="book-spine-thumbnail">${front}</span>`:''}<span class="book-spine-writing"><span class="book-spine-title">${esc(b.title)}</span><small class="book-spine-author">${esc(b.authors)}</small></span>`;
-    return `<li class="book-shelf-slot">${btn(shelfView==='spine'?spine:`${front}<span class="book-cover-caption"><strong>${esc(b.title)}</strong><small>${esc(b.authors)}</small></span>`,()=>openBookViewer(b),shelfView==='spine'?'book-spine':'book-cover-book',`style="--book-spine-color:${style.color};--book-height:${style.height}px;--book-width:${style.width}px" aria-label="${esc(b.title)} · ${esc(b.authors)} 읽기" title="${esc(b.title+' · '+b.authors)}" data-book-id="${esc(b.id)}"`)}</li>`;
+    const {style,css}=spineStyle(b),spine=`<span class="book-spine-writing"><span class="book-spine-title">${esc(style.title)}</span><small class="book-spine-author">${esc(style.author)}</small></span>`;
+    return `<li class="book-shelf-slot">${btn(shelfView==='spine'?spine:`${shelfCover(b)}<span class="book-cover-caption"><strong>${esc(b.title)}</strong><small>${esc(b.authors)}</small></span>`,()=>openBookViewer(b),shelfView==='spine'?'book-spine':'book-cover-book',`style="${css}" aria-label="${esc(b.title)} · ${esc(b.authors)} 읽기" title="${esc(b.title+' · '+b.authors)}" data-book-id="${esc(b.id)}"`)}</li>`;
   }).join('')||'<li class="book-shelf-empty"><p class="student-empty">선생님이 승인한 책이 여기에 꽂혀요.</p></li>'}</ul>`;
 }
-export function studentBooksView(data,act,search,scope,redraw) {
+export function studentBooksView(data,act,search,scope,redraw,loadPalettes=null) {
   if(shelfScope!==scope){resetStudentBooks();shelfScope=scope;try{shelfView=bookShelfMode(localStorage.getItem('startoday-books-view:'+scope));}catch{}}
   if(!data)return `<section class="student-card student-books-card"><h2 class="student-card-title">${icon('book')}<span>책방</span></h2><p>책방을 준비하고 있어요. 잠시 뒤 새로고침해 주세요.</p></section>`;
   if(friendId&&!data.roster.some(s=>s.id===friendId)){friendId=null;friendShelf=null;}
   const ownId=data.shelf.student.id,selectedId=friendId||ownId;
   if(selectedId===ownId)friendShelf=null;
   const selected=data.roster.find(s=>s.id===selectedId),shelf=selectedId===ownId?data.shelf:friendShelf;
+  if(shelfView==='spine'&&shelf?.books?.length&&loadPalettes)queueMicrotask(()=>{
+    const root=document.querySelector('.student-books-card .book-shelf[data-shelf-view="spine"]');
+    if(!root||shelfScope!==scope)return;
+    bookPaletteCache.load(shelf.books,loadPalettes,()=>{
+      if(!root.isConnected||shelfScope!==scope)return;
+      for(const book of shelf.books){const spine=root.querySelector(`[data-book-id="${CSS.escape(book.id)}"]`);if(spine)spine.style.cssText=spineStyle(book).css;}
+    });
+  });
   const selectShelf=async id=>{
     if(shelfLoading)return;shelfLoading=true;friendsExpanded=true;
     try{if(id===ownId){friendId=null;friendShelf=null;}else{const next=await act('list',{targetId:id});if(shelfScope!==scope)return;friendId=id;friendShelf=next.shelf;}redraw();}
@@ -70,13 +83,14 @@ export function openBookRegistration(act, search) {
     el.querySelector('[type=submit]').disabled=!valid;
     el.querySelector('.book-comic-warning').hidden=!C.bookComicWarning({...selected,title:form.elements.title.value});
   };
-  const choose=b=>{selected=b;for(const key of ['title','authors','publisher'])form.elements[key].value=b[key]||'';registration.dataset.dirty='true';results.replaceChildren();status.textContent='책을 골랐어요. 아래에 내 생각을 적어 주세요.';update();form.elements.summary.focus();};
+  const choose=b=>{selected={...b};delete selected.palette;for(const key of ['title','authors','publisher'])form.elements[key].value=b[key]||'';registration.dataset.dirty='true';results.replaceChildren();status.textContent='책을 골랐어요. 아래에 내 생각을 적어 주세요.';update();form.elements.summary.focus();};
   async function findBooks(nextPage=1){
     if(searchBusy)return;const query=el.querySelector('#book-query').value.trim();if(!query){status.textContent='책 제목이나 저자를 적어 주세요.';return;}
     const epoch=++searchEpoch;searchBusy=true;status.textContent='책을 찾고 있어요…';results.replaceChildren();
     try{
       const data=await search(query,nextPage);
       if(!el.open||!registration.isConnected||epoch!==searchEpoch)return;
+      bookPaletteCache.put(data.books);
       searchQuery=query;searchPage=nextPage;
       status.textContent=data.books.length?`${data.books.length}권을 찾았어요.`:'검색 결과가 없어요. 제목과 저자를 직접 적어 주세요.';
       results.innerHTML=data.books.map((b,index)=>`<button type="button" class="book-search-result" data-book-result="${index}">${cover(b)}<span><strong>${esc(b.title)}</strong><small>${esc(b.authors)}${b.comicWarning?' · 만화 관련 표현 확인':''}</small></span></button>`).join('')+(data.hasMore?'<button type="button" data-book-more>다음 검색 결과</button>':'');

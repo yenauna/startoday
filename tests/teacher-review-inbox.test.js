@@ -7,6 +7,8 @@ test('출석 인원만큼 도트를 그리고 완료 수와 접근성 설명을 
  const html=heroProgressDots(2,5);
  assert.equal((html.match(/class="hero-progress-dot(?: is-complete)?"/g)||[]).length,5);
  assert.equal((html.match(/is-complete/g)||[]).length,2);
+ assert.equal((html.match(/<svg class="hero-progress-dot/g)||[]).length,5);
+ assert.equal((html.match(/<path /g)||[]).length,5);
  assert.match(html,/role="img" aria-label="완료 2 \/ 5명"/);
  assert.match(heroProgressDots(0,0),/완료 0 \/ 0명/);
  assert.equal((heroProgressDots(0,0).match(/class="hero-progress-dot"/g)||[]).length,0);
