@@ -30,6 +30,7 @@ if (window.top !== window.self) {
 function applyTeacherRoute(value){
   const route=teacherRoute(value,{songRequestsEnabled:db()?.settings?.[0]?.songRequestsEnabled!==false});
   Object.assign(state,{tab:route.tab,recordsSection:route.recordsSection,scheduleSection:route.scheduleSection,toolsSection:route.toolsSection,scheduleManage:route.scheduleManage});
+  if(route.analysisSection)state.analysisSection=route.analysisSection;
   if(route.settingsSection)state.settingsCategory=route.settingsSection;
   if(route.squareSection)state.squareSection=route.squareSection;
   return route;
@@ -38,7 +39,7 @@ export function navigate(tab) {
   const route=applyTeacherRoute(tab);
   history.pushState(null,'','#'+encodeURIComponent(route.hash));
   render();
-  const key=route.tab==='기록'?({사건:'incidents',통계:'students'}[route.recordsSection]||'records'):route.tab==='일정'?(route.scheduleSection==='알림장'?'notices':'schedule'):route.tab==='수업도구'?(route.toolsSection==='자리'?'seats':'tools'):({경제:'economy',광장:'square',설정:'settings'}[route.tab]);
+  const key=route.tab==='기록'?({사건:'incidents','학생 분석':'students'}[route.recordsSection]||'records'):route.tab==='일정'?(route.scheduleSection==='알림장'?'notices':'schedule'):route.tab==='수업도구'?(route.toolsSection==='자리'?'seats':'tools'):({경제:'economy',광장:'square',설정:'settings'}[route.tab]);
   if(key&&!loadedScreen(key))return loadScreen(key).then(()=>render(),()=>render());
   return Promise.resolve();
 }
@@ -138,7 +139,7 @@ export function render() {
     return;
   }
   if(![...TEACHER_MENU,'수업도구'].includes(state.tab))applyTeacherRoute(state.tab);
-  document.title = state.tab === '기록' && state.recordsSection==='통계' ? '통계 · 오늘의 별' : '오늘의 별';
+  document.title = state.tab === '기록' && state.recordsSection==='학생 분석' ? '학생 분석 · 오늘의 별' : '오늘의 별';
   const selectionBefore = captureSelectionMotion();
   const navGlassBefore = captureNavGlassPills();
   const shell=renderShell(renderTab);
@@ -208,7 +209,7 @@ registerReloadGuard(()=>!!(store.busy||store.syncLoading||store.fullLoad));
 setupPwa();
 boot();
 function sectionNav(label,tabs,current,select,counts={}){return `<nav class="teacher-section-tabs" aria-label="${label}">${tabs.map(tab=>btn(`<span>${tab}</span>${pendingBadge(counts[tab])}`,()=>navigate(select(tab)),'choice-chip'+(current===tab?' active':''),`aria-label="${tab}" ${counts[tab]?`aria-description="처리 대기 ${counts[tab]}건"`:''} aria-pressed="${current===tab}"`)).join('')}</nav>`;}
-function recordsWorkspace(){return sectionNav('기록 구역',['전체 기록','사건','통계'],state.recordsSection,tab=>tab==='전체 기록'?'기록':'기록/'+tab,{'전체 기록':teacherPending(db()).records})+quickInput()+(state.recordsSection==='사건'?lazyView('incidents','incidentsView'):state.recordsSection==='통계'?lazyView('students','studentsView'):lazyView('records','recordsView'));}
+function recordsWorkspace(){return sectionNav('기록 구역',['전체 기록','사건','학생 분석'],state.recordsSection,tab=>tab==='전체 기록'?'기록':'기록/'+tab,{'전체 기록':teacherPending(db()).records})+quickInput()+(state.recordsSection==='사건'?lazyView('incidents','incidentsView'):state.recordsSection==='학생 분석'?lazyView('students','studentsView'):lazyView('records','recordsView'));}
 function scheduleWorkspace(){return sectionNav('일정 구역',['일정','알림장'],state.scheduleSection,tab=>tab==='일정'?'일정':'일정/알림장')+(state.scheduleSection==='알림장'?lazyView('notices','noticesView'):lazyView('schedule','calendarView'));}
 function toolsWorkspace(){return sectionNav('수업도구 구역',['도구','자리'],state.toolsSection,tab=>tab==='도구'?'수업도구':'수업도구/자리')+`<div class="tools-notice-action">${btn('알림장 보기',()=>openNoticeBoard(db()))}</div>`+(state.toolsSection==='자리'?lazyView('seats','seatsView'):lazyView('tools','toolsView'));}
 function renderTab() {

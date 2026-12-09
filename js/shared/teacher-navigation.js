@@ -3,10 +3,11 @@ import {isSettingsCategory,settingsCategoryFor} from './settings-navigation.js';
 export const TEACHER_MENU = ['대시보드','기록','일정','경제','광장','설정'];
 export function teacherRoute(value='대시보드', options={}) {
   value=typeof value==='string'?value:'대시보드';
-  const aliases = {'사건':'기록/사건','통계':'기록/통계','학생':'기록/통계','알림장':'일정/알림장','자리':'수업도구/자리','시간표·일정':'일정','과제':'일정/과제','루틴':'일정/루틴','학급회의':'광장/투표','투표':'광장/투표','회의록':'광장/회의록','설문':'광장/설문'};
-  const [candidate,section='']=(Object.hasOwn(aliases,value)?aliases[value]:value).split('/');
+  const aliases = {'사건':'기록/사건','통계':'기록/학생 분석','학생':'기록/학생 분석','학생 분석':'기록/학생 분석','학생 종합 분석':'기록/학생 분석/생기부','알림장':'일정/알림장','자리':'수업도구/자리','시간표·일정':'일정','과제':'일정/과제','루틴':'일정/루틴','학급회의':'광장/투표','투표':'광장/투표','회의록':'광장/회의록','설문':'광장/설문'};
+  const [candidate,section='',view='']=(Object.hasOwn(aliases,value)?aliases[value]:value).split('/');
   const tab=[...TEACHER_MENU,'수업도구'].includes(candidate)?candidate:'대시보드';
-  const recordsSection=tab==='기록'&&['사건','통계'].includes(section)?section:'전체 기록';
+  const recordsSection=tab==='기록'&&['통계','학생 분석'].includes(section)?'학생 분석':tab==='기록'&&section==='사건'?'사건':'전체 기록';
+  const analysisSection=recordsSection==='학생 분석'&&['생기부','생기부 · AI 작업'].includes(view)?'ai':'observations';
   const scheduleSection=tab==='일정'&&section==='알림장'?'알림장':'일정';
   const toolsSection=tab==='수업도구'&&section==='자리'?'자리':'도구';
   const scheduleManage=tab==='일정'&&['과제','루틴'].includes(section)?section:'';
@@ -17,7 +18,7 @@ export function teacherRoute(value='대시보드', options={}) {
   const squareSection=tab==='광장'&&Object.hasOwn(squareSections,section)&&!(songOff&&squareSections[section]==='songs')?squareSections[section]:'';
   const settingsSection=tab==='설정'&&isSettingsCategory(section)?settingsCategoryFor(section):'';
   const suffix=settingsSection|| (tab==='기록'&&recordsSection!=='전체 기록'?recordsSection:tab==='일정'?(scheduleManage|| (scheduleSection==='알림장'?'알림장':'')):tab==='수업도구'&&toolsSection==='자리'?'자리':squareSection?(squareSection==='books'?'책방':section):'');
-  return {...(settingsSection?{settingsSection}:{}),tab,recordsSection,scheduleSection,toolsSection,scheduleManage,squareSection,hash:tab+(suffix?'/'+suffix:'')};
+  return {...(settingsSection?{settingsSection}:{}),...(recordsSection==='학생 분석'?{analysisSection}:{}),tab,recordsSection,scheduleSection,toolsSection,scheduleManage,squareSection,hash:tab+(suffix?'/'+suffix:'')+(recordsSection==='학생 분석'&&analysisSection==='ai'?'/생기부':'')};
 }
 export function quickComposerVisible(state) {
   return state.tab==='기록'&&(state.recordsSection||'전체 기록')==='전체 기록'||!!state.quickComposerOpen||!!state.selected?.length;

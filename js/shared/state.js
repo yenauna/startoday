@@ -5,6 +5,7 @@ import { Store } from '../store.js';
 export const state = {
   tab: '대시보드',
   recordsSection:'전체 기록',
+  analysisSection:'observations',
   scheduleSection:'일정',
   toolsSection:'도구',
   quickComposerOpen:false,
