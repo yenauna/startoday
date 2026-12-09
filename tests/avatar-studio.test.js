@@ -108,3 +108,35 @@ test('저장이 실패해도 다시 시도할 수 있다', async () => {
   await f.context.avatarStudioAct('buy', 'outfit_1');
   assert.deepEqual(C.avatarSnapshot(f.store.db.students.find(s => s.id === 'one')).owned, ['outfit_1']);
 });
+
+test('구매 후 마지막 화면은 저장 잠금이 풀린 장착 버튼을 그린다', async () => {
+  const f = fixture();
+  vm.runInContext("studioStudentId='one';studioTab='shop'", f.context);
+  f.context.render = () => { f.buttons.length = 0; f.context.avatarStudioView(); };
+  const commit = f.store.commit;
+  let release;
+  f.store.commit = async ops => {
+    f.context.render();
+    await new Promise(resolve => { release = resolve; });
+    return commit(ops);
+  };
+  const pending = f.context.avatarStudioAct('buy', 'hair_1');
+  assert.equal(f.buttons.find(button => button.label === '구매').attrs, 'disabled');
+  release();
+  await pending;
+  assert.equal(f.buttons.find(button => button.label === '장착').attrs, '');
+  f.store.commit = commit;
+  await f.context.avatarStudioAct('equip', 'hair_1');
+  assert.equal(f.buttons.find(button => button.label === '장착 해제').attrs, '');
+});
+
+test('구매 실패 후에도 마지막 화면에서 구매 버튼을 다시 누를 수 있다', async () => {
+  const f = fixture();
+  vm.runInContext("studioStudentId='one';studioTab='shop'", f.context);
+  f.context.render = () => { f.buttons.length = 0; f.context.avatarStudioView(); };
+  f.store.commit = async () => { f.context.render(); throw Error('저장 실패'); };
+  await f.context.avatarStudioAct('buy', 'hair_1');
+  assert.equal(f.toasts.at(-1), '저장 실패');
+  assert.equal(f.buttons.find(button => button.label === '구매').attrs, '');
+  assert.equal(C.studentBalance(f.store.db, 'one'), 100);
+});
