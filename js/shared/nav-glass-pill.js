@@ -4,11 +4,12 @@
 // 새 알약을 그 자리에 세우고 다음 프레임에 새 탭 위치로 옮긴다(FLIP).
 // 탭을 두 번 빠르게 눌러 그리는 도중에 다시 그려도, 붙잡은 위치가 '지금 보이는 자리'라
 // 알약이 처음 자리로 되돌아가지 않고 이어서 미끄러진다.
-// 세 내비게이션 모두 머리말에 data-nav-glass로 표시해 두고 같은 알약을 쓴다.
+// 내비게이션 머리말의 data-nav-glass를 기준으로 같은 알약을 쓴다.
 const NAVS = [
   {selector: '[data-nav-glass="header"]', key: 'header'},
   {selector: '[data-nav-glass="drawer"]', key: 'drawer'},
   {selector: '[data-nav-glass="mobile"]', key: 'mobile'},
+  {selector: '[data-nav-glass="analysis"]', key: 'analysis'},
 ];
 const GLIDE_MS = 460;
 const timers = new Map();

@@ -2,7 +2,8 @@ import {dateRangeField} from '../components/date-range.js';
 import {actionPopover} from '../components/action-popover.js';
 import {icon} from '../components/icons.js';
 import {liquidCopy} from '../shared/liquid-copy.js';
-import { render } from '../app.js';
+import { render, navigate } from '../app.js';
+import {registerReloadGuard} from '../shared/pwa.js';
 import { closeModal, modal } from '../components/modal.js';
 import * as C from '../core.js';
 import { commit, db, name, settings, students, up } from '../shared/data.js';
@@ -18,15 +19,17 @@ let studentSort = 'number';
 let studentRangeScope = '',
   studentRange = null,
   studentMonth = '';
+function setStudentRange(range,month=''){
+  studentRange={...range};studentMonth=month;
+  if(analysisWorkspaceState?.scope===studentAnalysisScope())analysisWorkspaceState.period={...range};
+}
 function selectStudentMonth(month) {
-  studentRange = C.monthRange(month);
-  studentMonth = month;
+  setStudentRange(C.monthRange(month),month);
 }
 function selectStudentSemester(term) {
   const range = C.semesterRange(settings(), term);
   if (!range) return;
-  studentRange = range;
-  studentMonth = '';
+  setStudentRange(range);
   render();
 }
 // 기록 탭의 '관계 통계': 마음 지도 최신 회차의 짝 카드에 그 두 학생이 함께 나온 기록을 바로 붙인다.
@@ -51,14 +54,27 @@ function relationStatistics() {
   };
   return panel(`<h3>관계 통계 · ${esc(signals.survey.title)}</h3><p class="muted relation-note">마음 지도 최신 회차 · 응답 ${signals.submitted.length}/${students().length}명. 짝 아래 기록은 회차·조회 기간과 상관없이 두 학생이 함께 나온 전체 기록입니다.</p>${pairs.length ? `<div class="survey-analysis-grid relation-grid">${pairs.map(card).join('')}</div>` : '<p class="muted">이번 회차에는 확인된 짝 신호가 없습니다.</p>'}`);
 }
-export function studentsView() {
-  const today = C.today(),
-    scope = `${store.mode}:${store.classId}:${settings().academicYear}`;
-  if (scope !== studentRangeScope || !studentRange) {
-    studentRangeScope = scope;
-    studentSort = 'number';
-    selectStudentMonth(today.slice(0, 7));
+function syncStudentRange(){
+  const scope=studentAnalysisScope(),today=C.today();
+  if(scope!==studentRangeScope||!studentRange){
+    studentRangeScope=scope;studentSort='number';
+    const semester=[1,2].map(term=>C.semesterRange(settings(),term)).find(range=>range&&range.from<=today&&today<=range.to);
+    if(semester){setStudentRange({from:semester.from,to:today});}else selectStudentMonth(today.slice(0,7));
   }
+}
+export function studentsView(){
+  syncStudentRange();
+  const ai=state.analysisSection==='ai';
+  return `<section class="student-analysis-page"><header class="student-analysis-header"><h2 id="student-analysis-heading" tabindex="-1">학생 분석</h2><nav class="analysis-view-nav" aria-label="학생 분석 보기" data-nav-glass="analysis"><span class="nav-glass-pill" aria-hidden="true"><span class="nav-glass-pill-fill"></span></span>${[['observations','통계 · 관찰 키워드'],['ai','생기부 · AI 작업']].map(([key,label])=>btn(label,()=>navigate(key==='ai'?'기록/학생 분석/생기부':'기록/학생 분석'),'choice-chip'+((ai?'ai':'observations')===key?' active':''),`data-analysis-view="${key}" ${(ai?'ai':'observations')===key?'aria-current="page"':''}`)).join('')}</nav></header>${ai?analysisWorkbenchView():studentsStatisticsView()}</section>`;
+}
+function observationKeywordsView(range){
+  const analysis=C.behaviorAnalysis(db(),range.from,range.to),rate=value=>value==null?'—':value+'%';
+  const words=(summary,kind)=>summary.keywords[kind].length?summary.keywords[kind].map(word=>`<span class="observation-keyword"><b>${esc(word.text)}</b> ${word.count}</span>`).join(''):'<span class="muted">기록 없음</span>';
+  return `<section class="panel observation-keywords"><header><h3>관찰 키워드 현황</h3><p class="muted">선택 기간의 개인 기록에 나온 낱말별 기록 수입니다. 단체 기록은 제외하며, 기록 빈도로 능력이나 성향을 판정하지 않습니다.</p></header><div class="observation-grid">${students().map(student=>{const summary=C.behaviorSummary(db(),student.id,range.from,range.to,analysis),gap=summary.recordGap;return `<article class="observation-student" data-observation-student="${esc(student.id)}"><header><h4>${btn(esc(name(student.id)),()=>studentDetail(student.id,range.from,range.to))}</h4>${btn('생기부 · AI 작업',()=>studentAnalysis([student.id],range.from,range.to),'',`aria-label="${esc(name(student.id))} 생기부 · AI 작업"`)}</header><div class="observation-kinds">${[['praise','칭찬'],['advice','조언'],['record','기록']].map(([kind,label])=>`<div class="observation-kind is-${kind}"><span>${label} ${summary[kind]}</span><div>${words(summary,kind)}</div></div>`).join('')}</div><dl class="observation-completion"><div><dt>과제</dt><dd>제때 ${rate(summary.assignments.onTimeRate)} · 지각 ${rate(summary.assignments.lateRate)}<small>${summary.assignments.onTime} / ${summary.assignments.late} / ${summary.assignments.missed}건 · 전체 ${summary.assignments.total}건</small></dd></div><div><dt>루틴</dt><dd>제때 ${rate(summary.routines.onTimeRate)} · 지각 ${rate(summary.routines.lateRate)}<small>${summary.routines.onTime} / ${summary.routines.late} / ${summary.routines.missed}건 · 전체 ${summary.routines.total}건</small></dd></div></dl><p class="observation-gap">${gap.days==null?'비교할 기록 기간이 없습니다.':gap.days===0?'오늘 개별 기록이 있습니다.':`최근 ${gap.days}일 기록 없음`}${!gap.hasIndividualRecord?' · 개인 기록 없음':''}<small>${esc(C.formatDate(gap.asOf))} 기준${gap.lastDate?' · 최근 기록 '+esc(C.formatDate(gap.lastDate)):''}</small></p></article>`;}).join('')||'<p class="muted">등록된 학생이 없습니다.</p>'}</div></section>`;
+}
+
+function studentsStatisticsView() {
+  const today=C.today();
   const range = {
     ...studentRange
   };
@@ -74,12 +90,12 @@ export function studentsView() {
   });
   rows.sort((a, b) => (studentSort === 'stars' ? b.score.total - a.score.total : studentSort === 'attention' ? b.attention - a.attention : 0) || a.student.no - b.student.no);
   const change = n => `<span class="score-change ${n > 0 ? 'positive' : n < 0 ? 'negative' : 'neutral'}">(${n > 0 ? '+' : ''}${n})</span>`;
-  return `<div class="toolbar"><div><h2>통계</h2><small>누적 별 개수 · 선택 기간 변화 ${esc(C.formatDate(range.from))} ~ ${esc(C.formatDate(range.to))}</small></div><div class="row">${btn('학생 종합 분석', () => studentAnalysis(null, range.from, range.to))}${btn('CSV 가져오기', () => recordImportDialog())}${btn('학생 선택 / 전체 내보내기', () => reportDialog(null, range.from, range.to))}</div></div><div class="statistics-summary" aria-label="이번 달 학급 요약"><span class="badge tone-yellow">이번 달 별 ${summary.total}개</span><span class="badge tone-praise">칭찬 ${summary.praise} : 조언 ${summary.advice} · 칭찬 ${summary.praisePercent}%</span><span class="badge tone-mint">칭찬 영역 TOP 1 · ${summary.topArea ? esc(summary.topArea) + ' ' + summary.topCount + '건' : '아직 없음'}</span></div>${relationStatistics()}<div class="statistics-filters"><div class="statistics-sort row"><label class="sort-control">${icon('sort')}<select id="student-sort" aria-label="학생 정렬 기준">${opts([['number','번호순'],['stars','별 개수 많은 순'],['attention','관심 필요']],studentSort)}</select></label></div><div class="student-period-controls row"><input type="month" id="student-month" aria-label="학생 조회 월" value="${esc(studentMonth)}">${actionPopover('기간 빠른 선택',[{label:'이번 달',action:()=>{selectStudentMonth(C.today().slice(0,7));render();}},{label:'지난 달',action:()=>{const d=new Date(C.today()+'T12:00Z');d.setUTCMonth(d.getUTCMonth()-1,1);selectStudentMonth(d.toISOString().slice(0,7));render();}},...[1,2].filter(term=>C.semesterRange(settings(),term)).map(term=>({label:term+'학기',action:()=>selectStudentSemester(term)}))],{text:'기간'})}</div><div class="row student-custom-range">${dateRangeField(range.from,range.to,selected=>{studentRange=selected;studentMonth='';render();},'통계 조회 기간')}</div></div><div class="table-wrap"><table class="student-score-table"><thead><tr><th>학생</th><th>전체</th><th>칭찬</th><th>조언</th><th>분야별</th></tr></thead><tbody>${rows.map(({
+  return `<div class="toolbar"><div><h3>건수 · 관계 통계</h3><small>누적 별 개수 · 선택 기간 변화 ${esc(C.formatDate(range.from))} ~ ${esc(C.formatDate(range.to))}</small></div><div class="row">${btn('CSV 가져오기', () => recordImportDialog())}${btn('학생 선택 / 전체 내보내기', () => reportDialog(null, range.from, range.to))}</div></div><div class="statistics-summary" aria-label="이번 달 학급 요약"><span class="badge tone-yellow">이번 달 별 ${summary.total}개</span><span class="badge tone-praise">칭찬 ${summary.praise} : 조언 ${summary.advice} · 칭찬 ${summary.praisePercent}%</span><span class="badge tone-mint">칭찬 영역 TOP 1 · ${summary.topArea ? esc(summary.topArea) + ' ' + summary.topCount + '건' : '아직 없음'}</span></div><div class="statistics-filters"><div class="statistics-sort row"><label class="sort-control">${icon('sort')}<select id="student-sort" aria-label="학생 정렬 기준">${opts([['number','번호순'],['stars','별 개수 많은 순'],['attention','관심 필요']],studentSort)}</select></label></div><div class="student-period-controls row"><input type="month" id="student-month" aria-label="학생 조회 월" value="${esc(studentMonth)}">${actionPopover('기간 빠른 선택',[{label:'이번 달',action:()=>{selectStudentMonth(C.today().slice(0,7));render();}},{label:'지난 달',action:()=>{const d=new Date(C.today()+'T12:00Z');d.setUTCMonth(d.getUTCMonth()-1,1);selectStudentMonth(d.toISOString().slice(0,7));render();}},...[1,2].filter(term=>C.semesterRange(settings(),term)).map(term=>({label:term+'학기',action:()=>selectStudentSemester(term)}))],{text:'기간'})}</div><div class="row student-custom-range">${dateRangeField(range.from,range.to,selected=>{setStudentRange(selected);render();},'학생 분석 조회 기간')}</div></div>${observationKeywordsView(range)}<details class="analysis-general-counts" open><summary>전체 별·건수·분야 통계 (단체 기록 포함)</summary><div class="table-wrap"><table class="student-score-table"><thead><tr><th>학생</th><th>전체</th><th>칭찬</th><th>조언</th><th>분야별</th></tr></thead><tbody>${rows.map(({
     student,
     score
   }) => {
     return `<tr><td>${btn(esc(name(student.id)), () => studentDetail(student.id, range.from, range.to))}</td><td>별 ${score.total}개${change(score.change)}</td><td>${score.praise}${change(score.praiseChange)}</td><td>${score.advice}${change(score.adviceChange)}</td><td><div class="statistics-area-badges">${C.areaNames(db(), true).filter(area => score.areas[area]).map(area => `<span class="badge statistics-area-badge ${score.areas[area] < 0 ? 'tone-advice' : 'tone-praise'}">${esc(area)} ${score.areas[area]}</span>`).join('')}</div></td></tr>`;
-  }).join('')}</tbody></table></div>${!students().length ? empty('등록된 학생이 없습니다.', '학생을 추가하거나 설정에서 명단을 붙여 넣으세요.') : ''}${bindStudentMonth()}`;
+  }).join('')}</tbody></table></div></details>${relationStatistics()}${!students().length ? empty('등록된 학생이 없습니다.', '학생을 추가하거나 설정에서 명단을 붙여 넣으세요.') : ''}${bindStudentMonth()}`;
 }
 function bindStudentMonth() {
   setTimeout(() => {
@@ -265,7 +281,7 @@ async function copyBehavior(text) {
   text=C.maskContactNumbers(text);
   try {
     if(navigator.clipboard?.writeText)await navigator.clipboard.writeText(text);
-    else {const field=document.createElement('textarea');field.value=text;$('#modal .dialog-body').append(field);field.select();const ok=document.execCommand('copy');field.remove();if(!ok)throw Error('copy');}
+    else {const field=document.createElement('textarea'),previous=document.activeElement;field.value=text;field.readOnly=true;field.style.cssText='position:fixed;top:0;left:0;opacity:0';(document.querySelector('dialog[open] .dialog-body')||document.body).append(field);try{field.select();if(!document.execCommand('copy'))throw Error('copy');}finally{field.remove();previous?.focus({preventScroll:true});}}
     return true;
   } catch {
     toast('복사하지 못했습니다. 문장을 선택해 직접 복사해 주세요.');
@@ -316,78 +332,109 @@ function clearBehaviorDraft(id) {
   delete rows[id];
   return writeBehaviorDrafts(rows);
 }
-export function studentAnalysis(ids = null, from = studentRange?.from || state.date.slice(0,7)+'-01', to = studentRange?.to || state.date) {
-  const list=students(),selected=ids||list.map(s=>s.id);
-  let generated=[],period={from,to},analysis=null;
-  const summaryFor=id=>C.behaviorSummary(db(),id,period.from,period.to,analysis);
-  const draftField=id=>[...document.querySelectorAll('[data-behavior-draft]')].find(e=>e.dataset.behaviorDraft===id);
-  const currentText=id=>draftField(id)?.value??'';
-  const draftsText=()=>generated.map(s=>`${name(s.id)}\n${currentText(s.id)}`).join('\n\n');
-  const draftStatus=id=>{const saved=savedBehaviorDraft(id);return saved?`저장된 초안 · ${C.formatTime(saved.updatedAt)}`:'저장 안 됨 · 고치면 자동 저장됩니다';};
-  const setStatus=id=>{const el=[...document.querySelectorAll('[data-behavior-status]')].find(e=>e.dataset.behaviorStatus===id);if(!el)return;const saved=savedBehaviorDraft(id);el.classList.toggle('is-saved',!!saved);el.textContent=draftStatus(id);};
-  const storeDraft=id=>{const ok=saveBehaviorDraft(id,currentText(id));setStatus(id);if(!ok)toast('자동 저장 공간을 쓸 수 없습니다. 초안을 복사해 두세요.');return ok;};
-  const draftText=s=>savedBehaviorDraft(s.id)?.text??C.behaviorDraft(summaryFor(s.id));
-  const regenerate=id=>{
-    if(savedBehaviorDraft(id)&&!confirm(`${name(id)}의 저장된 초안을 지금 기록으로 새로 만든 초안으로 바꿀까요?`))return;
-    const field=draftField(id);if(!field)return;
-    analysis=C.behaviorAnalysis(db(),period.from,period.to);
-    field.value=C.behaviorDraft(summaryFor(id));
-    storeDraft(id);
-    toast('초안을 새로 만들었습니다.');
-  };
-  const forget=id=>{
-    if(!savedBehaviorDraft(id))return toast('저장된 초안이 없습니다.');
-    if(!confirm(`${name(id)}의 저장된 초안을 지울까요?`))return;
-    clearBehaviorDraft(id);
-    const field=draftField(id);if(field)field.value='';
-    setStatus(id);
-    toast('저장된 초안을 지웠습니다.');
-  };
-  const downloadDrafts=kind=>{
-    if(!generated.length)return toast('먼저 초안을 생성할 학생을 선택하세요.');
-    const rows=generated.map(s=>({no:s.no,label:C.studentLabel(s),count:summaryFor(s.id).records.length,text:C.maskContactNumbers(currentText(s.id))}));
-    const range=`${C.formatDate(period.from)} ~ ${C.formatDate(period.to)}`,stamp=C.today().replaceAll('-','');
-    if(kind==='csv'){
-      const quote = value => {
-        const text = String(value ?? '');
-        const escaped = /^[=+\-@\t\r]/.test(text) ? "'" + text : text;
-        return `"${escaped.replace(/"/g, '""')}"`;
-      };
-      const csv='\uFEFF'+['번호,학생,기간,기록 수,초안',...rows.map(r=>[r.no,r.label,range,r.count,r.text].map(quote).join(','))].join('\r\n');
-      saveFile(`행발_초안_${stamp}.csv`,csv,'text/csv;charset=utf-8');
-      toast('CSV 파일로 내려받았습니다.');
-    }else{
-      saveFile(`행발_초안_${stamp}.txt`,rows.map(r=>`${r.no}. ${r.label} (${r.count}건)\n${r.text}`).join('\n\n'),'text/plain;charset=utf-8');
-      toast('텍스트 파일로 내려받았습니다.');
-    }
-  };
-  const card=s=>{
-    const summary=summaryFor(s.id),saved=savedBehaviorDraft(s.id);
-    return `<article class="behavior-result" data-behavior-id="${esc(s.id)}"><h3>${esc(name(s.id))}</h3><p class="muted analysis-counts">칭찬 ${summary.praise}건 · 조언 ${summary.advice}건 · 과제 ${summary.assignments.done}/${summary.assignments.total} · 루틴 ${summary.routines.done}/${summary.routines.total} · 일괄 기록 제외 ${summary.meta.excludedBulkRecords}건</p><div class="analysis-report-actions">${btn('인쇄 / PDF 저장',()=>printStudentAnalysis(s.id,period.from,period.to))}<details class="analysis-report-preview"><summary>한 장 리포트 보기</summary>${consultationPage(C.consultationSummary(db(),s.id,period.from,period.to))}</details></div><label>행발 초안<textarea data-behavior-draft="${esc(s.id)}" aria-label="${esc(name(s.id))} 행발 초안">${esc(draftText(s))}</textarea></label><div class="row behavior-draft-meta"><span class="behavior-draft-status ${saved?'is-saved':''}" data-behavior-status="${esc(s.id)}">${esc(draftStatus(s.id))}</span>${btn('초안 새로 생성(덮어쓰기)',()=>regenerate(s.id))}${btn('저장된 초안 지우기',()=>forget(s.id),'danger')}</div><div class="row">${liquidCopy('초안 복사',()=>copyBehavior(currentText(s.id)),{icon:icon('copy')})}${liquidCopy('개별 AI용 프롬프트 복사',()=>copyBehavior(C.behaviorPrompt(db(),[s.id],period.from,period.to)),{icon:icon('copy')})}</div><details><summary>분석 근거 확인</summary><p>${summary.areas.map(a=>esc(`${a.area}: 칭찬 ${a.praise} / 조언 ${a.advice}`)).join(' · ')}</p>${summary.records.map(r=>`<p>${esc(C.formatDate(r.date))} · ${esc(r.kind)} · ${esc(r.text)}${r.action?' / 추가내용: '+esc(r.action):''}</p>`).join('')||'<p>기간 내 기록이 없습니다.</p>'}${analysisContextEvidence(summary)}</details></article>`;
-  };
-  const bindDrafts=()=>{
-    for(const field of document.querySelectorAll('[data-behavior-draft]'))field.oninput=()=>storeDraft(field.dataset.behaviorDraft);
-  };
-  const renderResults=()=>{
-    analysis=C.behaviorAnalysis(db(),period.from,period.to);
-    $('#behavior-results').innerHTML=`<p class="muted">${esc(C.formatDate(period.from))} ~ ${esc(C.formatDate(period.to))} · ${generated.length}명</p><details class="analysis-export"><summary>일괄 복사·내보내기 (${generated.length}명)</summary><div class="row behavior-toolbar">${liquidCopy('전체 초안 복사',()=>copyBehavior(draftsText()),{icon:icon('copy')})}${liquidCopy('AI용 프롬프트 복사',()=>copyBehavior(C.behaviorPrompt(db(),generated.map(s=>s.id),period.from,period.to)),{icon:icon('copy')})}${btn('AI용 기록 CSV 내려받기',()=>{saveFile(`행발_AI분석용_기록_${C.today().replaceAll('-','')}.csv`,C.behaviorAnalysisCSV(db(),generated.map(s=>s.id),period.from,period.to),'text/csv;charset=utf-8');toast('비식별 AI 분석용 기록 CSV를 내려받았습니다.');})}${btn('CSV로 내려받기',()=>downloadDrafts('csv'))}${btn('텍스트로 내려받기',()=>downloadDrafts('txt'))}</div></details>`+generated.map(card).join('');
-    bindDrafts();
-  };
-  const generate=()=>{
-    const nextFrom=$('#behavior-from').value,nextTo=$('#behavior-to').value;C.dates(nextFrom,nextTo);
-    const chosen=[...document.querySelectorAll('[name=behaviorStudents]:checked')].map(e=>e.value);
-    if(!chosen.length){toast('학생을 선택하세요.');return;}
-    period={from:nextFrom,to:nextTo};generated=list.filter(s=>chosen.includes(s.id));
-    renderResults();
-  };
-  modal('학생 종합 분석',`<div class="behavior-converter student-analysis"><details class="analysis-help"><summary>자료·비식별 안내</summary><p>기록·출결·사건·최신 마음지도를 함께 봅니다. 학급 일괄 기록은 리포트에 포함하고 AI 분석에서는 제외합니다. 초안은 검토 후 사용하세요. 수정한 초안은 이 기기에 저장됩니다. AI 자료는 친구를 포함한 명단의 이름·별명·번호와 연락처를 가립니다.</p></details><div class="analysis-period">${input('시작일','behaviorFrom',from,'date','id="behavior-from"')}${input('종료일','behaviorTo',to,'date','id="behavior-to"')}${btn('분석 보기',generate,'primary')}</div><details class="analysis-picker"><summary>학생 선택 <span id="analysis-selected-count">${selected.length}명</span></summary><div class="row analysis-select-actions">${btn('전체 선택',()=>{document.querySelectorAll('[name=behaviorStudents]').forEach(e=>e.checked=true);updateSelectionCount();})}${btn('선택 해제',()=>{document.querySelectorAll('[name=behaviorStudents]').forEach(e=>e.checked=false);updateSelectionCount();})}</div><div class="behavior-students">${list.map(s=>`<label><input type="checkbox" name="behaviorStudents" value="${esc(s.id)}" ${selected.includes(s.id)?'checked':''}>${esc(name(s.id))}</label>`).join('')}</div></details><div id="behavior-results" aria-live="polite"></div></div>`);
-  const updateSelectionCount=()=>{$('#analysis-selected-count').textContent=document.querySelectorAll('[name=behaviorStudents]:checked').length+'명';};
-  document.querySelectorAll('[name=behaviorStudents]').forEach(e=>e.onchange=updateSelectionCount);
-  if(selected.length)generate();
+let analysisWorkspaceState=null,analysisPasteTimer=null;
+function studentAnalysisScope(){return `${store.mode}:${store.classId}:${db()?.settings?.[0]?.academicYear||''}:${store.archiveYear||''}`;}
+function analysisWorkspace(){
+  const scope=studentAnalysisScope();
+  if(!analysisWorkspaceState||analysisWorkspaceState.scope!==scope){
+    clearTimeout(analysisPasteTimer);
+    analysisWorkspaceState={scope,period:{...studentRange},selectedIds:students().map(s=>s.id),pastedText:'',parsed:{partA:'',students:[],items:[]},checked:new Set(),targetLength:500,error:''};
+  }
+  analysisWorkspaceState.selectedIds=analysisWorkspaceState.selectedIds.filter(id=>students().some(s=>s.id===id));
+  return analysisWorkspaceState;
 }
-
+registerReloadGuard(()=>!!analysisWorkspaceState&&analysisWorkspaceState.scope===studentAnalysisScope()&&!!analysisWorkspaceState.pastedText.trim());
+export function studentAnalysis(ids=null,from=studentRange?.from||state.date.slice(0,7)+'-01',to=studentRange?.to||state.date){
+  syncStudentRange();C.dates(from,to);
+  setStudentRange({from,to});
+  const model=analysisWorkspace();model.selectedIds=ids?students().filter(s=>ids.includes(s.id)).map(s=>s.id):students().map(s=>s.id);
+  closeModal();
+  return navigate('기록/학생 분석/생기부').then(()=>{const heading=$('#student-analysis-heading');heading?.focus({preventScroll:true});heading?.scrollIntoView({block:'start'});});
+}
 export function behaviorConverter(...args){return studentAnalysis(...args);}
 export function consultationSheet(id,from,to){return studentAnalysis([id],from,to);}
+function analysisSelectedStudents(model){return students().filter(s=>model.selectedIds.includes(s.id));}
+function analysisSavedStatus(id){const saved=savedBehaviorDraft(id);return saved?`저장된 초안 · ${C.formatTime(saved.updatedAt)}`:'고치면 이 기기에 자동 저장됩니다';}
+function analysisDraftField(id){return [...document.querySelectorAll('[data-behavior-draft]')].find(field=>field.dataset.behaviorDraft===id);}
+function analysisSaveDraft(id){const field=analysisDraftField(id);if(!field)return;const ok=saveBehaviorDraft(id,field.value),status=field.closest('.behavior-result')?.querySelector('[data-behavior-status]');if(status){status.textContent=analysisSavedStatus(id);status.classList.toggle('is-saved',!!savedBehaviorDraft(id));}if(!ok)toast('자동 저장 공간을 쓸 수 없습니다. 초안을 복사해 두세요.');}
+function analysisRegenerate(id){
+  const model=analysisWorkspace();if(savedBehaviorDraft(id)&&!confirm(`${name(id)}의 저장된 초안을 현재 기록으로 바꿀까요?`))return;
+  const field=analysisDraftField(id);if(field){field.value=C.behaviorDraft(C.behaviorSummary(db(),id,model.period.from,model.period.to));analysisSaveDraft(id);toast('초안을 새로 만들었습니다.');}
+}
+function analysisForget(id){
+  if(!savedBehaviorDraft(id))return toast('저장된 초안이 없습니다.');
+  if(!confirm(`${name(id)}의 저장된 초안을 지울까요?`))return;
+  clearBehaviorDraft(id);const field=analysisDraftField(id);if(field)field.value='';const status=field?.closest('.behavior-result')?.querySelector('[data-behavior-status]');if(status){status.classList.remove('is-saved');status.textContent=analysisSavedStatus(id);}toast('저장된 초안을 지웠습니다.');
+}
+function analysisDraftRows(){
+  const model=analysisWorkspace();if(!model.selectedIds.length)throw Error('학생을 선택하세요.');
+  const analysis=C.behaviorAnalysis(db(),model.period.from,model.period.to);
+  return analysisSelectedStudents(model).map(s=>({student:s,text:C.maskContactNumbers(analysisDraftField(s.id)?.value??savedBehaviorDraft(s.id)?.text??''),count:C.behaviorSummary(db(),s.id,model.period.from,model.period.to,analysis).records.length}));
+}
+function analysisDraftText(){return analysisDraftRows().map(({student,text})=>`${name(student.id)}\n${text}`).join('\n\n');}
+function analysisDownloadDrafts(kind){
+  const model=analysisWorkspace(),rows=analysisDraftRows(),stamp=C.today().replaceAll('-',''),range=`${C.formatDate(model.period.from)} ~ ${C.formatDate(model.period.to)}`;
+  if(kind==='csv'){
+    const quote=value=>{const text=String(value??''),safe=/^[=+\-@\t\r\n]|^\s+[=+\-@]/u.test(text)?"'"+text:text;return '"'+safe.replace(/"/g,'""')+'"';};
+    saveFile(`행발_초안_${stamp}.csv`,'\uFEFF'+['번호,학생,기간,개인 기록 수,초안',...rows.map(({student,text,count})=>[student.no,C.studentLabel(student),range,count,text].map(quote).join(','))].join('\r\n'),'text/csv;charset=utf-8');
+  }else saveFile(`행발_초안_${stamp}.txt`,rows.map(({student,text})=>`${name(student.id)}\n${text}`).join('\n\n'),'text/plain;charset=utf-8');
+  toast('초안 파일로 내려받았습니다.');
+}
+function analysisResultCards(model){
+  const list=analysisSelectedStudents(model);if(!list.length)return empty('분석할 학생을 선택하세요.','위의 학생 선택에서 개별 학생이나 전체 학생을 고르세요.');
+  const analysis=C.behaviorAnalysis(db(),model.period.from,model.period.to);
+  return `<p class="analysis-result-count muted">${esc(C.formatDate(model.period.from))} ~ ${esc(C.formatDate(model.period.to))} · ${list.length}명</p><div class="analysis-result-grid">${list.map(student=>{
+    const summary=C.behaviorSummary(db(),student.id,model.period.from,model.period.to,analysis),saved=savedBehaviorDraft(student.id),draft=saved?.text??C.behaviorDraft(summary),label=name(student.id),fieldId='analysis-draft-'+student.id;
+    return `<article class="behavior-result" data-behavior-id="${esc(student.id)}"><header><h3>${esc(label)}</h3><p class="muted analysis-counts">개인 칭찬 ${summary.praise} · 조언 ${summary.advice} · 기록 ${summary.record} · 단체 기록 ${summary.groupRecords.length}건 별도</p><p class="analysis-completion-line">과제 제때 ${summary.assignments.onTime}/${summary.assignments.total} · 지각 ${summary.assignments.late} / 루틴 제때 ${summary.routines.onTime}/${summary.routines.total} · 지각 ${summary.routines.late}</p></header><div class="analysis-report-actions">${btn('인쇄 / PDF 저장',()=>printStudentAnalysis(student.id,model.period.from,model.period.to),'',`aria-label="${esc(label)} 인쇄 / PDF 저장"`)}<details class="analysis-report-preview"><summary>한 장 리포트 보기</summary>${consultationPage(C.consultationSummary(db(),student.id,model.period.from,model.period.to,analysis))}</details></div><label for="${esc(fieldId)}">행발 초안</label><textarea id="${esc(fieldId)}" data-behavior-draft="${esc(student.id)}" aria-label="${esc(label)} 행발 초안">${esc(draft)}</textarea><div class="row behavior-draft-meta"><span class="behavior-draft-status ${saved?'is-saved':''}" data-behavior-status="${esc(student.id)}">${esc(analysisSavedStatus(student.id))}</span>${btn('초안 새로 생성',()=>analysisRegenerate(student.id),'',`aria-label="${esc(label)} 초안 새로 생성"`)}${btn('저장된 초안 지우기',()=>analysisForget(student.id),'danger',`aria-label="${esc(label)} 저장된 초안 지우기"`)}</div><div class="row">${liquidCopy('초안 복사',()=>copyBehavior(analysisDraftField(student.id)?.value||''),{icon:icon('copy'),attrs:`aria-label="${esc(label)} 초안 복사"`})}</div><details><summary>개인 분석 근거 · 단체 기록 분리</summary><p>${summary.areas.map(area=>esc(`${area.area}: 칭찬 ${area.praise} / 조언 ${area.advice} / 기록 ${area.record}`)).join(' · ')}</p>${summary.records.map(record=>`<p>${esc(C.formatDate(record.date))} · ${esc(record.kind)} · ${esc(record.text)}${record.action?' / 추가내용: '+esc(record.action):''}</p>`).join('')||'<p>기간 내 개인 기록이 없습니다.</p>'}<details class="analysis-group-records"><summary>단체 기록 ${summary.groupRecords.length}건 (개인 집계 제외)</summary>${summary.groupRecords.map(record=>`<p>${esc(C.formatDate(record.date))} · ${esc(record.kind)} · ${esc(record.text)}${record.action?' / 추가내용: '+esc(record.action):''}${record.attendanceExcluded?' · 출결 제외일':''}</p>`).join('')||'<p>단체 기록이 없습니다.</p>'}</details>${analysisContextEvidence(summary)}</details></article>`;
+  }).join('')}</div>`;
+}
+function analysisMaterialMarkup(model){
+  const selected=analysisSelectedStudents(model),byCode=new Map(students().map(student=>[C.behaviorStudentCode(student),student]));
+  const selectedCodes=new Set(selected.map(C.behaviorStudentCode)),items=model.parsed.items.filter(item=>selectedCodes.has(item.alias));
+  const unknown=model.parsed.students.filter(alias=>!byCode.has(alias));
+  return `${unknown.length?`<p class="analysis-inline-error" role="status">명단에서 찾을 수 없는 가명 ${esc(unknown.join(', '))}은 내보내지 않습니다.</p>`:''}${items.length?`<p class="muted analysis-part-a-state">${model.parsed.partA?'파트 A를 함께 감지했습니다.':'파트 A가 없으면 앞선 AI 대화의 기준으로 대조하도록 안내합니다.'}</p>${selected.filter(student=>items.some(item=>item.alias===C.behaviorStudentCode(student))).map(student=>{const alias=C.behaviorStudentCode(student);return `<details class="analysis-material-student" open><summary>${esc(alias)} · ${esc(name(student.id))}</summary><div class="analysis-material-categories">${C.BEHAVIOR_MATERIAL_CATEGORIES.map(category=>{const rows=items.filter(item=>item.alias===alias&&item.category===category);return `<fieldset><legend>${esc(category)}</legend>${rows.map(item=>`<label class="analysis-material-item" for="material-${esc(item.id)}"><input type="checkbox" id="material-${esc(item.id)}" data-material-id="${esc(item.id)}" ${model.checked.has(item.id)?'checked':''}><span>${esc(item.text)}</span></label>`).join('')||'<p class="muted">항목 없음</p>'}</fieldset>`;}).join('')}</div></details>`;}).join('')}`:`<p class="muted">${model.pastedText?'학생01 형식의 학생 제목, [카테고리], - 개별 항목을 확인하세요. 선택 학생의 항목만 표시합니다.':'AI 1차 결과를 붙여 넣으면 각 불릿을 따로 선택할 수 있습니다.'}</p>`}`;
+}
+function analysisUpdateAvailability(){
+  const model=analysisWorkspace(),codes=new Set(analysisSelectedStudents(model).map(C.behaviorStudentCode)),items=model.parsed.items.filter(item=>codes.has(item.alias)),count=items.filter(item=>model.checked.has(item.id)).length;
+  for(const button of document.querySelectorAll('[data-analysis-export]'))button.disabled=!model.selectedIds.length;
+  const second=$('[data-second-stage-copy]');if(second)second.disabled=!count;
+  const status=$('#analysis-material-count');if(status)status.textContent=`선택 ${count} / ${items.length}개 항목`;
+  const selected=$('#analysis-selected-count');if(selected)selected.textContent=model.selectedIds.length+'명';
+}
+function analysisReplace(id,html){const root=document.getElementById(id);if(!root)return;root.querySelectorAll('[data-action]').forEach(button=>state.actions.delete(button.dataset.action));root.innerHTML=html;}
+function refreshAnalysisResults(){const model=analysisWorkspace();analysisReplace('behavior-results',analysisResultCards(model));analysisReplace('analysis-material-list',analysisMaterialMarkup(model));analysisUpdateAvailability();}
+function analysisSelectAll(selected){const model=analysisWorkspace();model.selectedIds=selected?students().map(s=>s.id):[];document.querySelectorAll('[name=behaviorStudents]').forEach(input=>input.checked=selected);refreshAnalysisResults();}
+function analysisMaterialSelectAll(selected){const model=analysisWorkspace(),codes=new Set(analysisSelectedStudents(model).map(C.behaviorStudentCode));for(const item of model.parsed.items)if(codes.has(item.alias)){if(selected)model.checked.add(item.id);else model.checked.delete(item.id);}for(const input of document.querySelectorAll('[data-material-id]'))input.checked=model.checked.has(input.dataset.materialId);analysisUpdateAvailability();}
+function analysisParsePaste(){
+  const model=analysisWorkspace(),oldItems=new Map(model.parsed.items.map(item=>[item.id,item]));
+  try{const parsed=C.parseBehaviorMaterials(model.pastedText),checked=new Set();for(const item of parsed.items)if(oldItems.get(item.id)?.text===item.text?model.checked.has(item.id):item.defaultSelected)checked.add(item.id);model.parsed=parsed;model.checked=checked;model.error='';}
+  catch(error){model.parsed={partA:'',students:[],items:[]};model.checked=new Set();model.error=error.message;}
+  analysisReplace('analysis-material-list',analysisMaterialMarkup(model));const error=$('#analysis-ai-error');if(error)error.textContent=model.error;$('#analysis-ai-paste')?.setAttribute('aria-invalid',String(!!model.error));analysisUpdateAvailability();
+}
+function bindAnalysisWorkbench(){
+  const root=$('#student-analysis-workbench');if(!root)return;
+  root.oninput=event=>{
+    if(event.target.matches('[data-behavior-draft]'))analysisSaveDraft(event.target.dataset.behaviorDraft);
+    if(event.target.id==='analysis-ai-paste'){analysisWorkspace().pastedText=event.target.value;clearTimeout(analysisPasteTimer);if(!event.isComposing)analysisPasteTimer=setTimeout(analysisParsePaste,160);}
+    if(event.target.id==='analysis-target-length')analysisWorkspace().targetLength=Number(event.target.value);
+  };
+  root.oncompositionend=event=>{if(event.target.id==='analysis-ai-paste'){analysisWorkspace().pastedText=event.target.value;clearTimeout(analysisPasteTimer);analysisParsePaste();}};
+  root.onchange=event=>{
+    if(event.target.name==='behaviorStudents'){const model=analysisWorkspace();model.selectedIds=[...root.querySelectorAll('[name=behaviorStudents]:checked')].map(input=>input.value);refreshAnalysisResults();}
+    if(event.target.matches('[data-material-id]')){const model=analysisWorkspace();if(event.target.checked)model.checked.add(event.target.dataset.materialId);else model.checked.delete(event.target.dataset.materialId);analysisUpdateAvailability();}
+  };
+}
+function analysisWorkbenchView(){
+  const model=analysisWorkspace(),list=students(),disabled=model.selectedIds.length?'':'disabled',exportAttrs=`data-analysis-export ${disabled}`;
+  setTimeout(bindAnalysisWorkbench,0);
+  const copySecond=async()=>{
+    clearTimeout(analysisPasteTimer);if($('#analysis-ai-paste')?.value!==model.pastedText)model.pastedText=$('#analysis-ai-paste')?.value||'';analysisParsePaste();
+    try{const prompt=C.behaviorSecondStagePrompt(db(),{studentIds:model.selectedIds,...model.period,parsed:model.parsed,selectedIds:[...model.checked],targetLength:model.targetLength});await copyBehavior(prompt);}
+    catch(error){model.error=error.message;const field=$('#analysis-ai-error');if(field)field.textContent=error.message;throw error;}
+  };
+  return `<div id="student-analysis-workbench" class="behavior-converter student-analysis"><div class="analysis-workbench-controls"><div class="analysis-workbench-period">${dateRangeField(model.period.from,model.period.to,range=>{setStudentRange(range);render();},'분석 기간')}</div><details class="analysis-picker"><summary>학생 선택 <span id="analysis-selected-count">${model.selectedIds.length}명</span></summary><div class="row analysis-select-actions">${btn('전체 선택',()=>analysisSelectAll(true))}${btn('선택 해제',()=>analysisSelectAll(false))}</div><div class="behavior-students">${list.map(student=>`<label for="behavior-student-${esc(student.id)}"><input type="checkbox" id="behavior-student-${esc(student.id)}" name="behaviorStudents" value="${esc(student.id)}" ${model.selectedIds.includes(student.id)?'checked':''}>${esc(name(student.id))}</label>`).join('')}</div></details><details class="analysis-help"><summary>자료·비식별 안내</summary><p>개인 기록 집계에서 단체 기록을 분리합니다. AI용 자료에는 선택 학생과 학급 비교 자료를 학생01 형식으로 비식별해 함께 담습니다. 사건·출결·최신 마음지도와 명시된 수치도 포함합니다. 자동 초안은 기록에 근거한 참고 문장이며 교사가 검토합니다.</p></details></div><div class="analysis-export"><div class="row behavior-toolbar">${liquidCopy('전체 초안 복사',()=>copyBehavior(analysisDraftText()),{icon:icon('copy'),attrs:exportAttrs})}${liquidCopy('AI용 프롬프트 복사',()=>copyBehavior(C.behaviorPrompt(db(),model.selectedIds,model.period.from,model.period.to)),{icon:icon('copy'),attrs:exportAttrs})}${btn('AI용 기록 CSV 내려받기',()=>{saveFile(`행발_AI분석용_기록_${C.today().replaceAll('-','')}.csv`,C.behaviorAnalysisCSV(db(),model.selectedIds,model.period.from,model.period.to),'text/csv;charset=utf-8');toast('비식별 AI 분석용 CSV를 내려받았습니다.');},'',exportAttrs)}${btn('CSV로 내려받기',()=>analysisDownloadDrafts('csv'),'',exportAttrs)}${btn('텍스트로 내려받기',()=>analysisDownloadDrafts('txt'),'',exportAttrs)}</div><p class="muted analysis-export-note">AI용 자료는 반 전체 비교 근거를 비식별로 포함하며, 선택 학생만 파트 B 대상으로 지정합니다. 초안 CSV/TXT는 실명입니다.</p></div><details class="analysis-ai-workflow" ${model.pastedText?'open':''}><summary>AI 분석 결과 선택 → 2단계 프롬프트 만들기</summary><label for="analysis-ai-paste">AI 1차 분석 결과 붙여넣기</label><p class="muted" id="analysis-ai-hint">파트 B를 붙여 넣으세요. 파트 A도 함께 넣을 수 있습니다. 굳이 찾은 칭찬은 기본 해제되며 개별 줄마다 선택합니다.</p><textarea id="analysis-ai-paste" rows="6" maxlength="200000" aria-describedby="analysis-ai-hint analysis-ai-error" placeholder="### 학생01&#10;[진짜 칭찬]&#10;- 첫 번째 근거&#10;- 두 번째 근거">${esc(model.pastedText)}</textarea><p id="analysis-ai-error" class="analysis-inline-error" role="status">${esc(model.error)}</p><div class="analysis-material-toolbar"><div class="row">${btn('전체 항목 선택',()=>analysisMaterialSelectAll(true))}${btn('전체 항목 해제',()=>analysisMaterialSelectAll(false))}${btn('붙여넣기 지우기',()=>{clearTimeout(analysisPasteTimer);model.pastedText='';$('#analysis-ai-paste').value='';analysisParsePaste();})}<span id="analysis-material-count" class="muted" role="status"></span></div><label for="analysis-target-length">학생당 목표 글자 수<input id="analysis-target-length" type="number" min="100" max="2000" step="50" value="${model.targetLength}"></label>${liquidCopy('선택 항목으로 2단계 문장 작성·검증 프롬프트 복사',copySecond,{icon:icon('copy'),attrs:'data-second-stage-copy'+(model.parsed.items.some(item=>model.checked.has(item.id)&&new Set(list.filter(s=>model.selectedIds.includes(s.id)).map(C.behaviorStudentCode)).has(item.alias))?'':' disabled')})}</div><div id="analysis-material-list" class="analysis-material-list">${analysisMaterialMarkup(model)}</div></details><div id="behavior-results">${analysisResultCards(model)}</div></div>`;
+}
+
 function analysisContextEvidence(summary){return `<section class="analysis-context"><h4>출결 ${summary.attendance.length}건</h4>${summary.attendance.map(a=>`<p>${esc(C.formatDate(a.date))} · ${esc(a.status)} · ${esc(a.memo)}</p>`).join('')||'<p>출결 기록 없음</p>'}<h4>사건 ${summary.incidents.length}건</h4>${summary.incidents.map(i=>`<p>${esc(C.formatDate(i.date))} · ${esc(i.title)} · ${esc(i.status)}<br>${esc(i.description)}${i.guidance?'<br>추가내용: '+esc(i.guidance):''}</p>${i.records.map(r=>`<p>${esc(r.text)}${r.action?' / 추가내용: '+esc(r.action):''}</p>`).join('')}`).join('')||'<p>관련 사건 없음</p>'}<h4>최신 마음지도</h4>${consultMindBlock(summary.mind)}</section>`;}
 
 // 상담 직전 1분 브리핑: 기간을 바꿔 가며 학업·생활·교우관계·기타를 한 장으로 본다.
@@ -447,7 +494,7 @@ function consultOtherCard(group, summary) {
 function consultationPage(summary) {
   const groups = Object.fromEntries(summary.groups.map(group => [group.id, group]));
   const periodLabel = C.formatDate(summary.from) + ' ~ ' + C.formatDate(summary.to);
-  return `<section class="consult-page" aria-label="${esc(name(summary.student.id))} 학생 종합 분석 · 한 장 리포트"><header class="consult-head"><div><p class="consult-kicker">학생 종합 분석 · 한 장 리포트</p><h1>${esc(summary.student.no)}. ${esc(summary.student.name)}</h1><p class="consult-period">${esc(periodLabel)} · ${esc(settings().className || '학급')}</p></div><div class="consult-totals"><span><strong>별 ${summary.score.total}</strong><small>칭찬 ${summary.records.filter(r => r.kind === '칭찬').length} · 조언 ${summary.records.filter(r => r.kind === '지도').length}</small></span><span><strong>기록 ${summary.records.length}</strong><small>학급 일괄 포함 · AI 제외 ${summary.analysis.meta.excludedBulkRecords}건</small></span></div></header><div class="consult-grid">${consultAcademicCard(groups.academic, summary)}${consultLifeCard(groups.life, summary)}${consultSocialCard(groups.social, summary)}${consultOtherCard(groups.other, summary)}</div><footer class="consult-foot"><span>${settings().schoolName ? esc(settings().schoolName) + ' · ' : ''}${esc(settings().className || '')}</span><span>${esc(C.formatDate(C.today()))} 작성 · 기록을 그대로 모은 참고 자료입니다.</span></footer></section>`;
+  return `<section class="consult-page" aria-label="${esc(name(summary.student.id))} 학생 종합 분석 · 한 장 리포트"><header class="consult-head"><div><p class="consult-kicker">학생 종합 분석 · 한 장 리포트</p><h1>${esc(summary.student.no)}. ${esc(summary.student.name)}</h1><p class="consult-period">${esc(periodLabel)} · ${esc(settings().className || '학급')}</p></div><div class="consult-totals"><span><strong>전체 별 ${summary.score.total}</strong><small>칭찬 ${summary.records.filter(r => r.kind === '칭찬').length} · 조언 ${summary.records.filter(r => r.kind === '지도').length}</small></span><span><strong>기록 ${summary.records.length}</strong><small>개인 집계 · 단체 ${summary.groupRecords.length}건 별도</small></span></div></header><div class="consult-grid">${consultAcademicCard(groups.academic, summary)}${consultLifeCard(groups.life, summary)}${consultSocialCard(groups.social, summary)}${consultOtherCard(groups.other, summary)}</div><footer class="consult-foot"><span>${settings().schoolName ? esc(settings().schoolName) + ' · ' : ''}${esc(settings().className || '')}</span><span>${esc(C.formatDate(C.today()))} 작성 · 기록을 그대로 모은 참고 자료입니다.</span></footer></section>`;
 }
 function printStudentAnalysis(id, from, to) {
   closeModal();
@@ -464,7 +511,9 @@ function printStudentAnalysis(id, from, to) {
     document.removeEventListener('keydown',escapeReport);
     root.remove();
     document.body.classList.remove('report-open');
-    studentAnalysis([id],currentRange.from,currentRange.to);
+    setStudentRange(currentRange);
+    render();
+    analysisDraftField(id)?.focus({preventScroll:true});
   };
   const escapeReport=e=>{if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();close();}};
   document.addEventListener('keydown',escapeReport);
