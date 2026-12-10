@@ -3,8 +3,11 @@ import assert from 'node:assert/strict';
 import * as C from '../js/core.js';
 import {Store} from '../js/store.js';
 function fixture(){const d=C.initialDB();d.students=[{id:'s',name:'가온',no:1}];return d;}
-test('새 카탈로그는 PNG 머리·교복 2개이며 오래된 소유 ID와 잘못된 소유 배열을 노출하지 않음',()=>{
- assert.deepEqual(C.AVATAR_CATALOG.map(x=>[x.id,x.image,x.price]),[['hair_1','assets/avatar/hair_1.png',10],['outfit_1','assets/avatar/outfit_1.png',10]]);
+test('새 카탈로그는 PNG 머리·교복 2개와 마스코트 11종이며 오래된 소유 ID와 잘못된 소유 배열을 노출하지 않음',()=>{
+ assert.deepEqual(C.AVATAR_CATALOG.map(x=>[x.id,x.image,x.price]),[['hair_1','assets/avatar/hair_1.png',10],['outfit_1','assets/avatar/outfit_1.png',10],['mascot_bunny','assets/avatar/mascot_bunny.webp',30],['mascot_bear','assets/avatar/mascot_bear.webp',30],['mascot_chick','assets/avatar/mascot_chick.webp',30],['mascot_penguin','assets/avatar/mascot_penguin.webp',60],['mascot_lion','assets/avatar/mascot_lion.webp',60],['mascot_elephant','assets/avatar/mascot_elephant.webp',30],['mascot_shiba','assets/avatar/mascot_shiba.webp',30],['mascot_poodle','assets/avatar/mascot_poodle.webp',30],['mascot_husky','assets/avatar/mascot_husky.webp',30],['mascot_crocodile','assets/avatar/mascot_crocodile.webp',30],['mascot_hedgehog','assets/avatar/mascot_hedgehog.webp',30]]);
+ assert.deepEqual(C.AVATAR_CATALOG.filter(x=>x.category==='캐릭터').map(x=>x.name),['분홍 토끼','민트 곰','노란 병아리','파란 펭귄','사자','코끼리','시바','푸들','허스키','악어','고슴도치']);
+ assert.equal(C.avatarMascotImage(C.avatarSnapshot({})),'assets/avatar/mascot_star.webp');
+ assert.equal(C.avatarMascotImage(C.avatarSnapshot({avatarOwned:['mascot_bunny'],avatarEquipped:{'캐릭터':'mascot_bunny'}})),'assets/avatar/mascot_bunny.webp');
  for(const avatarOwned of [undefined,null,{},'hair_1',42])assert.deepEqual(C.avatarSnapshot({avatarOwned}).owned,[]);
  assert.deepEqual(C.avatarSnapshot({avatarOwned:['retired-item','hair_1'],avatarEquipped:{'머리':'retired-item'}}).owned,['hair_1']);
  assert.deepEqual(C.avatarSnapshot({avatarOwned:['hair_1'],avatarEquipped:null}).equipped,{});

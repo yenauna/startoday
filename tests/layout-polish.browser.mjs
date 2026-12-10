@@ -54,7 +54,7 @@ try {
    assert(title.y+title.height<viewport.height,JSON.stringify(title));
    const first=await page.locator('.student-tasks-card .student-task').first().boundingBox();
    assert(first.y<viewport.height,'First task outside viewport: '+first.y);
-   assert.equal(await page.locator('.student-profile-card .student-character-scene,.student-profile-card .student-avatar-stage').count(),0,'학생 카드에 캐릭터 무대가 남지 않는다');
+   assert.equal(await page.locator('.student-profile-card .student-character-scene,.student-profile-card .student-avatar-stage').count(),2,'학생 카드에 캐릭터 무대가 보인다');
   }
   await noOverflow();
   // Mobile/desktop month cells must retain actual content, not count summaries.

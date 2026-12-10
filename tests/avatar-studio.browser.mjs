@@ -20,17 +20,17 @@ try{
  const page=await browser.newPage({viewport:{width:1280,height:900}}),errors=[];page.on('pageerror',e=>errors.push(e.message));await page.route('https://cdn.jsdelivr.net/**',r=>r.abort());
  await page.goto(`http://127.0.0.1:${server.address().port}`);await page.getByRole('button',{name:'가상 명단으로 먼저 살펴보기',exact:true}).click();
  const seed=await page.evaluate(async()=>{const {store}=await import('/js/shared/state.js'),C=await import('/js/core.js');const s=store.db.students[0];await store.commit(C.teacherBalanceAdjustOps(store.db,s.id,100,'아바타 검증'));await (await import('/js/app.js')).navigate('설정');return {id:s.id,no:s.no,name:s.name};});
- // 학생 화면: 번호와 이름만 남고 캐릭터·옷장 진입점이 없다.
+ // 학생 화면: 프로필 카드에 기본 별 마스코트와 옷장 진입점이 보인다.
  await page.evaluate(async id=>(await import('/js/tabs/student-view.js')).previewStudent(id),seed.id);
  await page.locator('.student-profile-card').waitFor();
- assert.equal(await page.locator('.student-profile-card .student-character-scene,.student-avatar-stage,.student-profile-image,.student-wardrobe-open').count(),0);
+ assert.equal(await page.locator('.student-profile-card .student-character-scene,.student-avatar-stage,.student-profile-image,.student-wardrobe-open').count(),4);
  assert.ok((await page.locator('.student-profile-card').innerText()).includes(`${seed.no}번 ${seed.name}`));
- assert.equal(await page.locator('.student-profile-card img').count(),0);
+ assert.equal(await page.locator('.student-profile-card img').count(),1);
  // 상점에도 아바타 옷이 섞이지 않는다(shop_items만 판다).
  await page.getByRole('button',{name:'시장',exact:true}).click();await page.getByRole('button',{name:'상점',exact:true}).click();
  assert.equal(await page.locator('.avatar-item,[data-avatar-id]').count(),0);
  await page.getByRole('button',{name:'교사 화면으로 돌아가기',exact:true}).click();
- // 교사 설정 > 아바타: 캐릭터·옷장·옷 가게가 여기에만 있다.
+ // 교사 설정 > 아바타: 캐릭터·옷장·옷 가게를 여기서도 확인·꾸민다.
  await page.evaluate(async()=>(await import('/js/app.js')).navigate('설정'));
  await page.locator('[data-settings-tab="아바타"]').click();
  const studio=page.locator('.avatar-studio');
@@ -49,10 +49,11 @@ try{
  await page.locator('.avatar-studio .student-character-scene [data-avatar-item=hair_1]').waitFor();
  const balance=await page.evaluate(async id=>{const {store}=await import('/js/shared/state.js');return (await import('/js/core.js')).studentBalance(store.db,id);},seed.id);
  assert.equal(balance,90);
- // 학생 화면으로 다시 가도 캐릭터는 돌아오지 않는다.
+ // 학생 화면으로 다시 가면 장착한 머리 레이어가 별 마스코트 위에 보인다.
  await page.evaluate(async id=>(await import('/js/tabs/student-view.js')).previewStudent(id),seed.id);
  await page.locator('.student-profile-card').waitFor();
- assert.equal(await page.locator('.student-character-scene,.student-avatar-stage').count(),0);
+ assert.equal(await page.locator('.student-character-scene,.student-avatar-stage').count(),2);
+ assert.equal(await page.locator('.student-profile-card [data-avatar-item=hair_1]').count(),1);
  for(const width of [360,390,768,1280]){await page.setViewportSize({width,height:1000});assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false);}
- assert.deepEqual(errors,[]);console.log('PASS: student screen shows numbers and names only, shop keeps class goods only, settings avatar studio owns the character/closet, buy via slide confirm spends once and equips, no overflow');
+ assert.deepEqual(errors,[]);console.log('PASS: student screen shows mascot and wardrobe entry, shop keeps class goods only, settings avatar studio owns the character/closet, buy via slide confirm spends once and equips, no overflow');
 }finally{await browser?.close();await new Promise(r=>server.close(r));}

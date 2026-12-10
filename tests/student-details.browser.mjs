@@ -200,8 +200,8 @@ try {
     (await import('/js/tabs/student-view.js')).previewStudent(window.detailStudent);
   });
   await page.waitForFunction(() => document.querySelector('.student-profile-name')?.textContent.trim().length > 0);
-  // 학생 화면은 이름과 별만 보여 주고 캐릭터·옷장은 설정 > 아바타에만 둔다.
-  assert.equal(await page.locator('.student-profile-image,.student-character-scene,.student-wardrobe-open').count(), 0);
+  // 학생 화면은 기본 별 마스코트와 옷장 진입점을 보여 준다.
+  assert.equal(await page.locator('.student-profile-image,.student-character-scene,.student-wardrobe-open').count(), 3);
   await page.setViewportSize({
     width: 390,
     height: 900

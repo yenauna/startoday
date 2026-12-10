@@ -160,8 +160,9 @@ try {
     assert.match(hero.name, /가온/);
     assert(hero.title, '칭호 버튼은 그대로 보인다');
     assert(hero.areas >= 3, '분야 칸이 그대로 보인다');
-    assert.equal(hero.character, 0, `학생 화면에는 캐릭터가 없다(${width}px)`);
-    assert(hero.card <= (width >= 768 ? 566 : 536), `히어로가 아직 크다(${width}px: ${hero.card}px)`);
+    assert.equal(hero.character, 3, `학생 화면 프로필 카드에 마스코트 무대가 보인다(${width}px)`);
+    // 마스코트 무대(최소 212px, 모바일 260px)가 돌아와서 예전 상한에 그만큼 더한다.
+    assert(hero.card <= (width >= 768 ? 846 : 816), `히어로가 아직 크다(${width}px: ${hero.card}px)`);
     // 광장: 카드 안쪽 여백
     await page.getByRole('button', {name: '광장', exact: true}).click();
     for (const [key, label] of [['praise', '칭찬·신고'], ['survey', '설문'], ['songs', '노래 신청']]) {
