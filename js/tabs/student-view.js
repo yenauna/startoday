@@ -57,10 +57,18 @@ function avatarLayer(data, category) {
   const item = C.AVATAR_CATALOG.find(item => item.category === category && avatar.owned.includes(item.id) && avatar.equipped[category] === item.id);
   return item ? `<img src="${esc(item.image)}" class="avatar-layer avatar-layer-${category}" alt="" draggable="false" data-avatar-item="${esc(item.id)}">` : '';
 }
-function studentAvatarScene(data) {
+function studentAvatarScene(data, options = {}) {
   const avatar = avatarViewState(data), mascot = C.avatarMascotItem(avatar),
-    layers = mascot ? ['효과'] : ['옷', '머리', '효과'];
-  return `<div class="student-character-scene"><div class="student-avatar-background" data-character-slot="background">${avatarLayer(data,'배경')}</div><div class="student-avatar-objects" data-character-slot="objects"></div><span class="student-character-shadow" aria-hidden="true"></span>${btn(`<img src="${esc(C.avatarMascotImage(avatar))}" alt="" class="student-profile-image" draggable="false"><span class="student-character-equipment" data-character-slot="equipment" aria-hidden="true">${layers.map(category=>avatarLayer(data,category)).join('')}</span><span class="student-character-greeting" aria-hidden="true"></span>`, bounceStudentCharacter, 'student-character-layers', 'aria-label="캐릭터 인사" title="눌러서 캐릭터와 인사해요"')}</div>`;
+    layers = mascot ? ['효과'] : ['옷', '머리', '효과'],
+    // 학생화면 대시보드(home)에서는 기본 별을 무음 영상으로 보여 준다.
+    // 마스코트를 장착했으면 영상은 없고 그 마스코트의 정적 이미지가 나온다.
+    // 아바타 탭은 정적 WebP만 쓴다. 교사 대시보드에는 캐릭터가 없고,
+    // 교실화면 학생 카드는 정적 WebP만 쓴다.
+    video = options.moving ? C.avatarMascotVideo(avatar) : null,
+    portrait = video
+      ? `<video class="student-profile-image" src="${esc(video)}" poster="${esc(C.MASCOT_DEFAULT_IMAGE)}" muted loop autoplay playsinline draggable="false"><img src="${esc(C.MASCOT_DEFAULT_IMAGE)}" alt="" class="student-profile-image" draggable="false"></video>`
+      : `<img src="${esc(C.avatarMascotImage(avatar))}" alt="" class="student-profile-image" draggable="false">`;
+  return `<div class="student-character-scene"><div class="student-avatar-background" data-character-slot="background">${avatarLayer(data,'배경')}</div><div class="student-avatar-objects" data-character-slot="objects"></div><span class="student-character-shadow" aria-hidden="true"></span>${btn(`${portrait}<span class="student-character-equipment" data-character-slot="equipment" aria-hidden="true">${layers.map(category=>avatarLayer(data,category)).join('')}</span><span class="student-character-greeting" aria-hidden="true"></span>`, bounceStudentCharacter, 'student-character-layers', 'aria-label="캐릭터 인사" title="눌러서 캐릭터와 인사해요"')}</div>`;
 }
 function studentAvatarView(data) {
   const avatar=avatarViewState(data);
@@ -460,7 +468,7 @@ export function renderStudentShell() {
   const profileAreas = Object.fromEntries(C.areaScoreEntries(data.score.areas || {}));
   const progress=C.studentTodayProgress(data);
   const profileHeading=`<div class="student-profile-info"><small class="student-profile-class">${esc(data.className)}</small><div class="student-profile-topline"><h1 class="student-profile-name">${esc(student.no)}번 ${esc(student.name)}</h1><div class="student-profile-score" aria-label="누적 별 ${esc(data.score.total)}개"><span class="student-profile-star" aria-hidden="true">${C.scoreStar()}</span><strong>${esc(data.score.total)}</strong></div></div><div class="student-profile-nickname"><span>${esc(data.student.nickname || '별명 설정')}</span>${btn('✎',studentNicknameDialog,'student-nickname-open student-profile-edit','aria-label="별명 설정" title="별명 설정"')}</div></div>`;
-  const profileCard = `<section class="student-card student-growth student-profile-card" aria-label="내 프로필"><div class="student-profile-main">${constellationHero('오늘 내 별자리',progress.done,progress.total,'개',{content:profileHeading,className:'student-profile-header'})}<div class="student-avatar-stage">${studentAvatarScene(data)}</div><div class="student-profile-controls">${titleButton()}${btn('내 옷장',()=>{studentSection='avatar';render();},'student-wardrobe-open','aria-label="아바타 옷장 열기"')}</div><div class="student-profile-areas" aria-label="영역별 별 개수">${C.KINGDOM_DOMAINS.map(domain => {
+  const profileCard = `<section class="student-card student-growth student-profile-card" aria-label="내 프로필"><div class="student-profile-main">${constellationHero('오늘 내 별자리',progress.done,progress.total,'개',{content:profileHeading,className:'student-profile-header'})}<div class="student-avatar-stage">${studentAvatarScene(data, {moving:true})}</div><div class="student-profile-controls">${titleButton()}${btn('내 옷장',()=>{studentSection='avatar';render();},'student-wardrobe-open','aria-label="아바타 옷장 열기"')}</div><div class="student-profile-areas" aria-label="영역별 별 개수">${C.KINGDOM_DOMAINS.map(domain => {
     const label = data.titleConfig?.labels?.[domain.id] || domain.label;
     return `<div><span>${esc(label)}</span><strong>${esc(profileAreas[label] || 0)}</strong></div>`;
   }).join('')}</div></div></section>`;
