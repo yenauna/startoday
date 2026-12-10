@@ -6,13 +6,13 @@ import { db, students, points, pointUnit } from '../shared/data.js';
 import { closeModal, modal } from './modal.js';
 import { slideAction } from '../shared/slide-action.js';
 
-/* 캐릭터·옷장은 2026-12-08부터 학생 화면에 나오지 않는다.
-   학생 화면은 번호와 이름만 쓰고, 캐릭터는 교사가 확인·개선하는 이 설정 화면에만 둔다.
+/* 캐릭터는 기본 별(크림별)부터 시작한다. 학생 카드에도 마스코트가 보이고,
+   학생 화면의 아바타 탭에서 직접 사고 장착할 수 있다. 교사는 이 설정 화면에서
+   학생을 골라 캐릭터와 옷장을 확인·꾸밀 수 있다.
    학생이 이미 산 옷(students.avatarOwned·avatarEquipped)과 거래 기록은 그대로 읽어 보여 준다. */
 
-// Swap this source for a full-body or portrait character; contain preserves its proportions.
-const AVATAR_PORTRAIT = 'assets/character-default.webp';
-let studioStudentId = '', studioTab = 'closet', studioCategory = '머리', studioSaving = false;
+// 마스코트를 장착하면 그 마스코트가 무대의 초상화가 된다. 장착한 게 없으면 기본 별이다.
+let studioStudentId = '', studioTab = 'closet', studioCategory = '캐릭터', studioSaving = false;
 
 function avatarLayer(avatar, category) {
   const item = C.AVATAR_CATALOG.find(item => item.category === category && avatar.owned.includes(item.id) && avatar.equipped[category] === item.id);
@@ -20,7 +20,12 @@ function avatarLayer(avatar, category) {
 }
 
 export function avatarScene(avatar) {
-  return `<div class="student-character-scene"><div class="student-avatar-background" data-character-slot="background">${avatarLayer(avatar, '배경')}</div><div class="student-avatar-objects" data-character-slot="objects"></div><span class="student-character-shadow" aria-hidden="true"></span>${btn(`<img src="${AVATAR_PORTRAIT}" alt="" class="student-profile-image" draggable="false"><span class="student-character-equipment" data-character-slot="equipment" aria-hidden="true">${['옷', '머리', '효과'].map(category => avatarLayer(avatar, category)).join('')}</span><span class="student-character-greeting" aria-hidden="true"></span>`, bounceStudentCharacter, 'student-character-layers', 'aria-label="캐릭터 인사" title="눌러서 캐릭터와 인사해요"')}</div>`;
+  const mascot = C.avatarMascotItem(avatar),
+    portrait = mascot ? mascot.image : C.MASCOT_DEFAULT_IMAGE,
+    // 사람용 머리·옷 레이어는 동물 마스코트에는 맞지 않으므로 마스코트를
+    // 장착한 무대에서는 효과 레이어만 올린다.
+    layers = mascot ? ['효과'] : ['옷', '머리', '효과'];
+  return `<div class="student-character-scene"><div class="student-avatar-background" data-character-slot="background">${avatarLayer(avatar, '배경')}</div><div class="student-avatar-objects" data-character-slot="objects"></div><span class="student-character-shadow" aria-hidden="true"></span>${btn(`<img src="${esc(portrait)}" alt="" class="student-profile-image" draggable="false"><span class="student-character-equipment" data-character-slot="equipment" aria-hidden="true">${layers.map(category => avatarLayer(avatar, category)).join('')}</span><span class="student-character-greeting" aria-hidden="true"></span>`, bounceStudentCharacter, 'student-character-layers', 'aria-label="캐릭터 인사" title="눌러서 캐릭터와 인사해요"')}</div>`;
 }
 
 function studioStudents() {
@@ -39,13 +44,13 @@ export function avatarStudioView() {
   const avatar = C.avatarSnapshot(student),
     balance = C.studentBalance(db(), student.id),
     items = C.AVATAR_CATALOG.filter(item => studioTab === 'closet' ? avatar.owned.includes(item.id) : item.category === studioCategory);
-  return `<section class="panel avatar-studio" data-settings-category="아바타" hidden><h3>아바타</h3><p class="muted">학생 화면에서는 캐릭터를 보여 주지 않고 번호와 이름만 씁니다. 캐릭터와 옷장은 여기서만 확인·꾸밉니다. 학생이 이미 산 물건과 장착 상태는 그대로 남아 있습니다.</p><div class="avatar-studio-picker" role="group" aria-label="아바타를 볼 학생">${list.map(row => btn(esc(row.no) + '번 ' + esc(row.name), () => {
+  return `<section class="panel avatar-studio" data-settings-category="아바타" hidden><h3>아바타</h3><p class="muted">기본 캐릭터는 크림별입니다. 학생 카드에도 마스코트가 보이고, 학생은 아바타 탭에서 직접 사고 장착할 수 있습니다. 여기서도 학생을 골라 캐릭터와 옷장을 확인·꾸밀 수 있습니다. 학생이 이미 산 물건과 장착 상태는 그대로 남아 있습니다.</p><div class="avatar-studio-picker" role="group" aria-label="아바타를 볼 학생">${list.map(row => btn(esc(row.no) + '번 ' + esc(row.name), () => {
     studioStudentId = row.id;
     render();
   }, row.id === student.id ? 'active' : '', `aria-pressed="${row.id === student.id}"`)).join('')}</div><div class="student-avatar-manager student-home-village avatar-studio-stage"><div class="student-avatar-stage">${avatarScene(avatar)}</div></div><div class="avatar-studio-summary"><strong class="avatar-studio-balance">${points(balance)}</strong><span class="muted">보유 ${avatar.owned.length}개 · 장착 ${Object.keys(avatar.equipped).length}개</span></div><nav class="economy-subtabs">${[['closet', '내 옷장'], ['shop', '옷 가게']].map(([tab, label]) => btn(label, () => {
     studioTab = tab;
     render();
-  }, studioTab === tab ? 'active' : '', `aria-pressed="${studioTab === tab}"`)).join('')}</nav>${studioTab === 'shop' ? `<nav class="economy-subtabs">${['머리', '옷', '효과', '배경'].map(category => btn(category, () => {
+  }, studioTab === tab ? 'active' : '', `aria-pressed="${studioTab === tab}"`)).join('')}</nav>${studioTab === 'shop' ? `<nav class="economy-subtabs">${['캐릭터', '머리', '옷', '효과', '배경'].map(category => btn(category, () => {
     studioCategory = category;
     render();
   }, studioCategory === category ? 'active' : '', `aria-pressed="${studioCategory === category}"`)).join('')}</nav>` : ''}<div class="avatar-catalog">${items.map(item => {

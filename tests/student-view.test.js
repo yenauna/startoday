@@ -75,12 +75,13 @@ function fixture() {
     closeModal() {},
     esc: C.esc,
     input: () => '',
-    btn(label, callback) {
+    btn(label, callback, cls = '', attrs = '') {
       buttons.push({
         label,
-        callback
+        callback,
+        cls
       });
-      return `<button>${label}</button>`;
+      return cls ? `<button class="${cls}" ${attrs}>${label}</button>` : `<button>${label}</button>`;
     },
     modal(title, body, submit) {
       dialog = {
@@ -464,7 +465,7 @@ test('recent3 편지함은 최신 칭찬 3건만 반환하고 장기과제는 �
  assert.equal(items.length,0);
 });
 
-test('학생 화면은 캐릭터 없이 번호·이름만 보여 주고 옷장 진입점을 두지 않는다', () => {
+test('학생 화면 프로필 카드에는 기본 별 마스코트가 보이고 아바타 탭·옷장 진입점이 있다', () => {
   const f = fixture(),
     snapshot = f.context.studentSnapshot(f.source, f.source.students[0]);
   f.state.studentUser = snapshot.student;
@@ -472,7 +473,10 @@ test('학생 화면은 캐릭터 없이 번호·이름만 보여 주고 옷장 �
   f.state.viewMode = 'student';
   const html = f.context.renderStudentShell();
   assert(html.includes('오늘의 과제'));
-  for (const gone of ['student-character', 'student-avatar', 'student-profile-art', '새 프로필 이미지', 'character-default.webp', '아바타 옷장', 'student-wardrobe-open']) assert(!html.includes(gone), gone);
+  for (const present of ['student-character-scene', 'student-avatar-stage', 'assets/avatar/mascot_star.webp', 'student-wardrobe-open', '내 옷장', '아바타']) assert(html.includes(present), present);
+  assert(!html.includes('character-default.webp'));
+  // 학생 대시보드(home)에서는 기본 별이 무음 영상으로 보인다. 정적 WebP는 포스터로 남는다.
+  for (const present of ['<video', 'assets/avatar/mascot_star.mp4', 'muted', 'loop', 'autoplay', 'playsinline', 'poster="assets/avatar/mascot_star.webp"']) assert(html.includes(present), present);
 });
 test('달력은 공개 메모 수업·일정·일반 과제만 표시하고 메모2/3·빈 수업·루틴·장기과제는 제외',()=>{
  const f=fixture(),date=C.today(),calendar={

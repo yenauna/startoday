@@ -51,3 +51,23 @@ test('교실 별명 모드는 학생 nickname을 사용하고 없으면 번호 �
  const s=fixture().students[0];assert.equal(context.displayName(s),'반짝별');assert.equal(context.displayName({...s,nickname:''}),'별1');
  mode='real';assert.equal(context.displayName(s),'1. 박가나다');
 });
+test('교실화면 학생 카드는 정적 마스코트만 보이고 영상은 쓰지 않는다',()=>{
+ const d=fixture();
+ d.students=[
+   {id:'with',no:1,name:'가온',nickname:'반짝별',avatarOwned:['mascot_bunny'],avatarEquipped:{'캐릭터':'mascot_bunny'}},
+   {id:'plain',no:2,name:'다온',nickname:'',avatarOwned:[],avatarEquipped:{}}
+ ];
+ d.settings[0].nameDisplayMode='real';d.settings[0].classroomShowScores=true;
+ const source=readFileSync(new URL('../js/tabs/classroom.js',import.meta.url),'utf8');
+ const context={C,settings:()=>d.settings[0],db:()=>d,esc:C.esc};
+ vm.createContext(context);
+ vm.runInContext(source.slice(source.indexOf('export function displayName'),source.indexOf('const dismissedCountdowns')).replace('export ',''),context);
+ vm.runInContext(source.slice(source.indexOf('function classroomStudent'),source.indexOf('let classroomResizeObserver')),context);
+ const withMascot=context.classroomStudent(d.students[0],C.today());
+ assert(withMascot.includes('class="classroom-mascot"'));
+ assert(withMascot.includes('assets/avatar/mascot_bunny.webp'));
+ assert(!withMascot.includes('<video'));assert(!withMascot.includes('mascot_star.mp4'));
+ const plain=context.classroomStudent(d.students[1],C.today());
+ assert(plain.includes('assets/avatar/mascot_star.webp'));
+ assert(!plain.includes('<video'));assert(!plain.includes('mascot_star.mp4'));
+});

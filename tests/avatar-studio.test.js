@@ -57,7 +57,8 @@ test('설정 아바타는 교사 화면에서 캐릭터·옷장을 그리고 학
   const f = fixture();
   const html = f.context.avatarStudioView();
   assert(html.includes('student-character-scene'));
-  assert(html.includes('assets/character-default.webp'));
+  assert(html.includes('assets/avatar/mascot_star.webp'));
+  assert(!html.includes('assets/character-default.webp'));
   assert(html.includes('내 옷장') && html.includes('옷 가게'));
   assert(html.includes('1번 가온') && html.includes('2번 다온'));
   // 다른 학생을 고르면 그 학생의 장착 상태가 무대에 올라온다.

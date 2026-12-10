@@ -194,8 +194,8 @@ try {
   assert.equal(await rootHome.count(), 1);
   assert.equal(await page.locator('.student-profile-main > .student-profile-areas').count(), 1);
   assert.equal(await page.locator('.student-home-topbar .economy-subtabs').count(), 1);
-  // 캐릭터는 2026-12-08부터 학생 화면에 없다. 캐릭터가 있던 자리에 빈 무대·상자가 남지 않는다.
-  assert.equal(await page.locator('.student-character-scene,.student-avatar-stage,.student-character-equipment,.student-profile-art,.student-wardrobe-open').count(), 0);
+  // 학생 화면 프로필 카드에는 기본 별 마스코트 무대와 옷장 진입점이 있다.
+  assert.equal(await page.locator('.student-character-scene,.student-avatar-stage,.student-character-equipment,.student-profile-art,.student-wardrobe-open').count(), 4);
   assert.equal(await page.locator('.student-profile-score strong').innerText(), String(expected.total));
   assert.ok((await page.locator('.student-profile-name').innerText()).includes('이름이아주긴우리반가온'));
   assert.ok((await page.locator('.student-profile-card .kingdom-badge').innerText()).includes('든든한 수호자'));

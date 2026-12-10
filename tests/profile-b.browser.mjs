@@ -132,7 +132,7 @@ try {
         cols: getComputedStyle(el.querySelector('.student-profile-areas')).gridTemplateColumns.split(' ').length
       };
     });
-    assert.equal(layout.character, 0);
+    assert.equal(layout.character, 3);
     assert.ok(layout.ordered);
     assert.ok(!layout.overflow);
     assert.equal(layout.cols, 6);

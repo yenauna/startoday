@@ -32,11 +32,11 @@ try {
  const layout=await teacher.evaluate(el=>({subject:el.querySelector('.slot-main').getBoundingClientRect().bottom,memos:el.querySelector('.slot-memos').getBoundingClientRect().top}));assert(layout.memos>=layout.subject);
  await page.evaluate(async()=>{(await import('/js/app.js')).navigate('대시보드');window.scrollTo(0,700);});
  await page.evaluate(async id=>(await import('/js/tabs/student-view.js')).previewStudent(id),seed.s);assert.equal(await page.evaluate(()=>scrollY),0);
- // 학생 화면에는 캐릭터와 옷장 진입점이 없다(캐릭터는 설정 > 아바타에만 있다).
- assert.equal(await page.locator('.student-wardrobe-open,.student-character-scene,.student-profile-art').count(),0);
+ // 학생 화면에는 캐릭터 무대와 옷장 진입점이 있다(기본 별 마스코트).
+ assert.equal(await page.locator('.student-wardrobe-open,.student-character-scene,.student-profile-art').count(),2);
  const studentMemo=page.locator('.student-timetable-card .slot-memos').first();assert((await studentMemo.innerText()).includes('PUBLIC33'));assert((await studentMemo.innerText()).includes('SAME33'));assert(!/[📢🔒📌]/u.test(await studentMemo.innerText()));const memoStyles=await studentMemo.evaluate(e=>[...e.children].slice(0,2).map(el=>{const s=getComputedStyle(el),b=el.getBoundingClientRect();return {font:s.fontSize,color:s.color,bg:s.backgroundColor,border:s.borderTopWidth,h:b.height};}));assert.deepEqual(memoStyles[0],memoStyles[1]);assert(memoStyles[0].h<30);assert(!(await page.locator('.student-shell').innerText()).includes('SECRET33'));
  await page.evaluate(()=>window.scrollTo(0,400));await page.evaluate(async()=>(await import('/js/app.js')).render());assert.equal(await page.evaluate(()=>scrollY),400);
  await page.getByRole('button',{name:'교사 화면으로 돌아가기',exact:true}).click();await page.evaluate(async()=>{(await import('/js/app.js')).navigate('경제');});
  const history=page.locator('section.panel').filter({has:page.getByRole('heading',{name:'최근 학급 경제 거래',exact:true})});assert.deepEqual(await history.locator('th').allTextContents(),['일시','학생','종류','내용']);
- assert.deepEqual(errors,[]);console.log('PASS: identical date fonts, full-width calendar memo groups and teacher/student icon boundaries, entry/section scroll top with same-section retention, no student character entry point, four-column teacher ledger');
+ assert.deepEqual(errors,[]);console.log('PASS: identical date fonts, full-width calendar memo groups and teacher/student icon boundaries, entry/section scroll top with same-section retention, student character stage and wardrobe entry, four-column teacher ledger');
 }finally{await browser?.close();await new Promise(r=>server.close(r));}
