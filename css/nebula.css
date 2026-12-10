@@ -1911,3 +1911,21 @@ body > .tools-board .tools-window-grip { color: #8FA3BD; }
  .check-value-card .elastic-stepper input{appearance:textfield;-moz-appearance:textfield}
  .check-value-card .elastic-stepper input::-webkit-inner-spin-button,.check-value-card .elastic-stepper input::-webkit-outer-spin-button{appearance:none;margin:0}
 }
+
+/* 표 복원 설정은 미리보기 곁에 모으고, 개인 자료는 줄마다 바로 복사한다. */
+@media screen {
+ .resource-import-controls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--space-2);margin-block:var(--space-2);min-width:0}
+ .resource-import-controls>label{display:flex;flex-direction:column;align-items:flex-start;gap:var(--space-1);margin:0;min-width:0;font-size:var(--type-label)}
+ .resource-import-controls select,.resource-import-controls input{min-width:0;max-width:100%}
+ .resource-import-controls select{width:100%}.resource-import-controls .resource-item-labels{grid-column:1/-1}.resource-item-labels input{width:100%}
+ .resource-import-controls .elastic-stepper{display:inline-flex;align-items:center;gap:var(--space-1);max-width:100%}
+ .resource-import-controls .elastic-stepper input{width:52px;min-width:0;text-align:center;padding-inline:4px;appearance:textfield;-moz-appearance:textfield}
+ .resource-import-controls .elastic-stepper input::-webkit-inner-spin-button,.resource-import-controls .elastic-stepper input::-webkit-outer-spin-button{appearance:none;margin:0}
+ .resource-import-note{padding:var(--space-1) var(--space-2);background:var(--nebula-glass);border:1px solid var(--st-control-edge);border-radius:var(--st-radius-input);font-size:var(--type-label)}
+ .resource-copy-lines{display:grid;gap:var(--space-1);margin-block:var(--space-2);min-width:0}
+ .resource-copy-line{display:flex;align-items:flex-start;justify-content:space-between;gap:var(--space-1);min-width:0;padding-block:4px;border-bottom:1px solid var(--nebula-edge)}
+ .resource-copy-line p{margin:0;min-width:0;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.7}
+ .resource-copy-line .resource-line-copy{flex:0 0 auto;font-size:var(--type-label)}
+ @media(max-width:760px){.resource-import-controls{grid-template-columns:repeat(2,minmax(0,1fr))}.resource-import-controls>label:has(select#resource-name-column){grid-column:1/-1}}
+ @media(max-width:380px){.resource-import-controls{grid-template-columns:minmax(0,1fr)}.resource-import-controls .resource-item-labels{grid-column:auto}}
+}

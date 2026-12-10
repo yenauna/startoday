@@ -30,7 +30,7 @@ export function checklistRecordRows(draft,students,areas=[]){
   const rule=group.rule||draft.groupRules[group.key]||{},template=String(rule.text||'').trim();
   if(!template){skipped+=group.students.length;continue;}
   if(!CHECK_KINDS.some(([kind])=>kind===rule.kind)||template.length>5000||!Array.isArray(rule.areas)||rule.areas.some(area=>!areas.includes(area)))throw Error('기록 종류·분야·문구를 확인해 주세요.');
-  for(const student of group.students){const value=String(draft.freeValues[student.id]??'').trim();if(value.length>80)throw Error('입력값은 80자 이내로 적어 주세요.');if(draft.presentation==='free'&&!value&&template.includes('{값}')){skipped++;continue;}const text=template.replaceAll('{값}',draft.presentation==='free'?value:group.label);if(text.length>5000)throw Error('완성된 문구는 5000자 이내로 적어 주세요.');rows.push({studentId:student.id,kind:rule.kind,areas:[...rule.areas],text,group:group.label});}
+  for(const student of group.students){const value=String(draft.freeValues[student.id]??'').trim();if(value.length>80)throw Error('입력값은 80자 이내로 적어 주세요.');if(draft.presentation==='free'&&!value&&template.includes('{값}')){skipped++;continue;}const text=template.replaceAll('{값}',()=>draft.presentation==='free'?value:group.label);if(text.length>5000)throw Error('완성된 문구는 5000자 이내로 적어 주세요.');rows.push({studentId:student.id,kind:rule.kind,areas:[...rule.areas],text,group:group.label});}
  }
  return {rows,skipped};
 }
