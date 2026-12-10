@@ -66,7 +66,9 @@ function studentAvatarScene(data, options = {}) {
     // 교실화면 학생 카드는 정적 WebP만 쓴다.
     video = options.moving ? C.avatarMascotVideo(avatar) : null,
     portrait = video
-      ? `<video class="student-profile-image" src="${esc(video)}" poster="${esc(C.MASCOT_DEFAULT_IMAGE)}" muted loop autoplay playsinline draggable="false"><img src="${esc(C.MASCOT_DEFAULT_IMAGE)}" alt="" class="student-profile-image" draggable="false"></video>`
+      // mp4 원본은 흰 배경이라, 흰색이 뒤 배경과 섞이도록 multiply로 그린다.
+      // 포스터는 투명 WebP라 로딩 전에도 흰 네모가 보이지 않는다. 소리는 없다.
+      ? `<video class="student-profile-image student-profile-video" src="${esc(video)}" poster="${esc(C.MASCOT_STAR_POSTER)}" muted loop autoplay playsinline draggable="false"><img src="${esc(C.MASCOT_STAR_POSTER)}" alt="" class="student-profile-image" draggable="false"></video>`
       : `<img src="${esc(C.avatarMascotImage(avatar))}" alt="" class="student-profile-image" draggable="false">`;
   return `<div class="student-character-scene"><div class="student-avatar-background" data-character-slot="background">${avatarLayer(data,'배경')}</div><div class="student-avatar-objects" data-character-slot="objects"></div><span class="student-character-shadow" aria-hidden="true"></span>${btn(`${portrait}<span class="student-character-equipment" data-character-slot="equipment" aria-hidden="true">${layers.map(category=>avatarLayer(data,category)).join('')}</span><span class="student-character-greeting" aria-hidden="true"></span>`, bounceStudentCharacter, 'student-character-layers', 'aria-label="캐릭터 인사" title="눌러서 캐릭터와 인사해요"')}</div>`;
 }
