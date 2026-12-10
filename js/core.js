@@ -1988,7 +1988,7 @@ export function studentEconomySnapshot(database, studentId) {
 }
 // 체험(demo) 시드 전용 값입니다. 클라우드 학급 인증에는 쓰지 않으며, 교사가 정한 반 공통 초기 비밀번호만 인증에 쓰입니다.
 export const DEMO_INITIAL_PASSWORD = '바람123';
-export const DEMO_SEED_VERSION = 2;
+export const DEMO_SEED_VERSION = 3;
 export function demoDB() {
   const database = initialDB(),
     year = Number(today().slice(0, 4)),
@@ -2202,10 +2202,25 @@ export function demoDB() {
     return r < 65 ? '완료' : r < 78 ? '늦게완료' : r < 88 ? '진행중' : '안함';
   };
   for (const a of database.assignments.filter(a => !a.isQuest && a.date === today())) for (const s of roster) pushState(a, today(), s, mixStatus(a, today(), s));
-  for (const a of [dailyMath, dailyReading]) for (const date of recentDays) for (const s of roster) pushState(a, date, s, mixStatus(a, date, s));
+  // 매일 반복 과제는 시작일부터 오늘까지 실제로 생기는 모든 날(주말 포함)의 상태를 채운다.
+  // 과거 날짜는 대부분 완료로 두어, 오늘 화면에 지난 미완료가 쌓이지 않게 한다.
+  const occurredDates = a => {
+    const list = [];
+    for (let date = a.date; date <= today(); date = addDays(date, 1)) if (occurs(a, date)) list.push(date);
+    return list;
+  };
+  for (const a of [dailyMath, dailyReading]) for (const date of occurredDates(a)) for (const s of roster) {
+    if (date === today()) { pushState(a, date, s, mixStatus(a, date, s)); continue; }
+    const past = hash(s.no, a.title.length, Date.parse(date) / 86400000);
+    pushState(a, date, s, past < 80 ? '완료' : past < 92 ? '늦게완료' : '안함');
+  }
   const weeklyDates = [];
   for (let d = schoolDay(-9); d <= today(); d = addDays(d, 1)) if ([1, 3, 5].includes(weekday(d))) weeklyDates.push(d);
-  for (const date of weeklyDates) for (const s of roster) pushState(weeklyEnglish, date, s, mixStatus(weeklyEnglish, date, s));
+  for (const date of weeklyDates) for (const s of roster) {
+    if (date === today()) { pushState(weeklyEnglish, date, s, mixStatus(weeklyEnglish, date, s)); continue; }
+    const past = hash(s.no, weeklyEnglish.title.length, Date.parse(date) / 86400000);
+    pushState(weeklyEnglish, date, s, past < 82 ? '완료' : past < 94 ? '늦게완료' : '안함');
+  }
   for (const s of roster) {
     const done1 = hash(s.no, 1) < 70 ? 5 : hash(s.no, 1) % 5,
       subs = quest1.questSubtasks.slice(0, done1),
@@ -2220,22 +2235,50 @@ export function demoDB() {
   for (const [offset, text] of [[-1, '운동회 준비를 위해 모둠별로 역할을 나누고 함께 연습했어요.'], [-6, '교실 대청소 때 맡은 구역을 끝까지 깨끗하게 정리했어요.']]) {
     database.records.push({id: uid(), studentIds: groupIds, date: schoolDay(offset), period: '', kind: '칭찬', text, areas: ['관계'], createdAt: stamp});
   }
+  // 사건 하나에 관찰·칭찬·지도·상담 기록이 함께 묶여 있도록 사건마다 3~4건을 둔다.
+  // days는 사건 날짜로부터의 등교일 차이다(0이면 사건 당일).
   const incidentDefs = [
-    {title: '친구와 다툼 후 화해', date: schoolDay(-8), status: '종결', description: '쉬는 시간에 놀이 순서를 두고 다퉜다가 서로 사과하고 화해했어요.', record: {kind: '추가기록', extraType: '사건', areas: ['관계'], text: '놀이 순서를 두고 친구와 다퉜다가, 서로의 이야기를 듣고 사과하며 화해했어요.', students: [2, 5]}},
-    {title: '급식 알레르기 주의', date: schoolDay(-5), status: '진행중', description: '급식 메뉴에 알레르기 유발 식품이 있어 주의가 필요해요.', record: {kind: '추가기록', extraType: '메모', areas: ['생활'], text: '급식 시간에 알레르기 유발 식품을 확인하고 따로 챙겨 먹었어요.', students: [7]}},
-    {title: '학용품 분실과 찾기', date: schoolDay(-4), status: '종결', description: '잃어버린 필통을 분실물함에서 찾았어요.', record: {kind: '추가기록', extraType: '사건', areas: ['생활'], text: '잃어버린 필통을 친구들과 함께 찾아 분실물함에서 찾았어요.', students: [11]}},
-    {title: '발표 불안에 대한 상담', date: schoolDay(-3), status: '진행중', description: '앞에서 발표하는 것이 어려워 상담을 진행했어요.', record: {kind: '추가기록', extraType: '상담', areas: ['도전'], text: '발표할 때 떨리는 마음을 이야기하고, 작은 발표부터 연습하기로 했어요.', students: [14], counseling: {method: '대면', attendees: {student: true, guardian: true, guardianInfo: '어머니', additional: false, additionalInfo: null}}}},
-    {title: '복도에서 넘어짐', date: schoolDay(-6), status: '종결', description: '복도에서 뛰다가 넘어져 무릎을 다쳤어요.', record: {kind: '지도', areas: ['생활'], text: '복도에서 뛰다가 넘어져 무릎을 다쳤어요. 복도에서는 걷기로 약속했어요.', students: [18]}}
+    {title: '친구와 다툼 후 화해', day: -8, status: '종결', description: '쉬는 시간에 놀이 순서를 두고 다툰 뒤 서로 사과하고 화해했어요.', records: [
+      {days: 0, kind: '추가기록', extraType: '사건', areas: ['관계'], students: [2, 5], text: '놀이 순서를 두고 친구와 다툰 뒤, 서로의 이야기를 끝까지 듣고 사과하며 화해했어요.'},
+      {days: -1, kind: '관찰', areas: ['관계'], students: [2], text: '쉬는 시간에 먼저 다가가 놀이 순서를 양보하며 함께 놀자고 말했어요.'},
+      {days: 1, kind: '칭찬', areas: ['관계'], students: [2, 5], text: '다툰 친구와 같은 모둠에서 역할을 나눠 함께 활동했어요.'},
+      {days: 2, kind: '칭찬', areas: ['관계'], students: [5], text: '친구의 의견을 끝까지 듣고 자기 생각을 차분히 말했어요.'}
+    ]},
+    {title: '급식 알레르기 주의', day: -5, status: '진행중', description: '급식 메뉴에 알레르기 유발 식품이 있어 주의가 필요해요.', records: [
+      {days: 0, kind: '추가기록', extraType: '메모', areas: ['생활'], students: [7], text: '급식 시간에 알레르기 유발 식품을 확인하고 따로 챙겨 먹었어요.'},
+      {days: -1, kind: '관찰', areas: ['생활'], students: [7], text: '급식실에서 메뉴 표시를 먼저 확인하고 먹을 수 있는 반찬을 골랐어요.'},
+      {days: 0, kind: '지도', areas: ['생활'], students: [7], text: '급식 전에 알레르기 유발 식품을 함께 확인하고, 급식실 선생님께 미리 알리기로 했어요.'}
+    ]},
+    {title: '학용품 분실과 찾기', day: -4, status: '종결', description: '잃어버린 필통을 분실물함에서 찾았어요.', records: [
+      {days: 0, kind: '추가기록', extraType: '사건', areas: ['생활'], students: [11], text: '잃어버린 필통을 친구들과 함께 찾아 분실물함에서 찾았어요.'},
+      {days: -1, kind: '관찰', areas: ['생활'], students: [11], text: '쉬는 시간마다 사물함과 책상 아래를 다시 살펴보며 필통을 찾았어요.'},
+      {days: 1, kind: '칭찬', areas: ['관계'], students: [11], text: '같이 찾아 준 친구들에게 고마운 마음을 담아 인사하고, 물건을 제자리에 정리했어요.'}
+    ]},
+    {title: '발표 불안에 대한 상담', day: -3, status: '진행중', description: '앞에서 발표하는 것이 어려워 상담을 진행했어요.', records: [
+      {days: 0, kind: '추가기록', extraType: '상담', areas: ['도전'], students: [14], text: '발표할 때 떨리는 마음을 이야기하고, 작은 발표부터 연습하기로 했어요.', counseling: {method: '대면', attendees: {student: true, guardian: true, guardianInfo: '어머니', additional: false, additionalInfo: null}}},
+      {days: -2, kind: '관찰', areas: ['도전'], students: [14], text: '모둠 발표에서 목소리가 작아지고 대본만 보는 모습이 있었어요.'},
+      {days: 0, kind: '지도', areas: ['도전'], students: [14], text: '모둠 안에서 한 문장씩 말하는 연습부터 시작하기로 했어요.', action: '작은 역할부터 맡아 보기'}
+    ]},
+    {title: '복도에서 넘어짐', day: -6, status: '종결', description: '복도에서 뛰다가 넘어져 무릎을 다쳤어요.', records: [
+      {days: 0, kind: '지도', areas: ['생활'], students: [18], text: '복도에서 뛰다가 넘어져 무릎을 다쳤어요. 복도에서는 걷기로 약속했어요.'},
+      {days: -3, kind: '관찰', areas: ['생활'], students: [18], text: '쉬는 시간에 복도에서 친구들과 뛰어가는 모습이 있었어요.'},
+      {days: 1, kind: '칭찬', areas: ['생활'], students: [18], text: '복도에서 걸어가며 친구에게도 천천히 걷자고 알려 주었어요.'}
+    ]}
   ];
   for (const def of incidentDefs) {
-    const incident = {id: uid(), title: def.title, date: def.date, studentIds: [], status: def.status, description: def.description, linkedIds: [], createdAt: stamp, updatedAt: stamp};
+    const incident = {id: uid(), title: def.title, date: schoolDay(def.day), studentIds: [], status: def.status, description: def.description, linkedIds: [], createdAt: stamp, updatedAt: stamp};
     database.incidents.push(incident);
-    const ids = def.record.students.map(n => studentNo(n).id),
-      rec = {id: uid(), studentIds: ids, date: def.date, period: '', kind: def.record.kind, text: def.record.text, areas: def.record.areas, incidentId: incident.id, createdAt: stamp};
-    if (def.record.extraType) rec.extraType = def.record.extraType;
-    if (def.record.counseling) rec.counseling = def.record.counseling;
-    database.records.push(rec);
-    incident.studentIds = ids;
+    const ids = new Set();
+    for (const row of def.records) {
+      const studentIds = row.students.map(n => studentNo(n).id),
+        rec = {id: uid(), studentIds, date: schoolDay(def.day + (row.days || 0)), period: '', kind: row.kind, text: row.text, areas: row.areas, incidentId: incident.id, createdAt: stamp};
+      if (row.extraType) rec.extraType = row.extraType;
+      if (row.action) rec.action = row.action;
+      if (row.counseling) rec.counseling = row.counseling;
+      database.records.push(rec);
+      for (const id of studentIds) ids.add(id);
+    }
+    incident.studentIds = [...ids];
   }
   // 알림장 3건 (학생별 읽음 확인은 없는 구조라 넣지 않는다)
   const noticeLife = ['오늘도 서로를 배려하는 하루를 보내요.', '작은 칭찬이 우리 반을 더 따뜻하게 만들어요.', '준비물을 챙기고, 오늘 할 일을 스스로 확인해요.'];
@@ -2383,13 +2426,11 @@ export function demoDB() {
     database.economy_tx.push({id: uid(), studentId: s.id, type: '아바타구매', amount: -item.price, itemId: item.id, itemName: item.name, itemCategory: item.category, status: null, memo: '', createdAt: at(schoolDay(-3), '12:00')});
   }
   for (const [no, itemId] of [[1, 'mascot_bunny'], [2, 'mascot_dragon_fire'], [3, 'mascot_cat_persian'], [4, 'mascot_penguin']]) studentNo(no).avatarEquipped = {'캐릭터': itemId};
-  const s5 = studentNo(5);
-  for (const itemId of ['hair_1', 'outfit_1']) {
-    const item = AVATAR_CATALOG.find(i => i.id === itemId);
-    s5.avatarOwned = [...(s5.avatarOwned || []), itemId];
-    database.economy_tx.push({id: uid(), studentId: s5.id, type: '아바타구매', amount: -item.price, itemId: item.id, itemName: item.name, itemCategory: item.category, status: null, memo: '', createdAt: at(schoolDay(-3), '12:00')});
-  }
-  s5.avatarEquipped = {'머리': 'hair_1', '옷': 'outfit_1'};
+  // 5번 학생은 사람용 머리·옷 파츠 대신 지금 옷장에 있는 마스코트를 장착한다.
+  const s5 = studentNo(5), mascot5 = AVATAR_CATALOG.find(i => i.id === 'mascot_cat_scottish');
+  s5.avatarOwned = [...(s5.avatarOwned || []), mascot5.id];
+  database.economy_tx.push({id: uid(), studentId: s5.id, type: '아바타구매', amount: -mascot5.price, itemId: mascot5.id, itemName: mascot5.name, itemCategory: mascot5.category, status: null, memo: '', createdAt: at(schoolDay(-3), '12:00')});
+  s5.avatarEquipped = {'캐릭터': mascot5.id};
   // 금융: 예금 2건(진행 중·만기) + 주식 시세·보유·주문
   const starsOf = s => scores(database, s.id, '', today()).total,
     bankTier = stars => [{minStars: 0, ratePercent: 2}, {minStars: 10, ratePercent: 3}, {minStars: 30, ratePercent: 4}, {minStars: 50, ratePercent: 5}].filter(t => t.minStars <= stars).at(-1);
@@ -2684,16 +2725,50 @@ function behaviorCompletion(database,studentId,days,from,table,lookups=behaviorL
 }
 const behaviorKindCounts = records => ({praise:records.filter(r=>delta(r)>0).length,advice:records.filter(r=>delta(r)<0).length,record:records.filter(r=>delta(r)===0).length});
 const behaviorRecordData = record => ({date:record.date,kind:recordLabel(record),areas:recordAreas(record),text:record.text||'',action:record.action||record.guidance||''});
-const BEHAVIOR_KEYWORD_STOP = new Set(['학생','학생들','친구','친구들','오늘','함께','매우','정말','항상','이번','위해','통해','하는','하여','하고','으며','에서','대한','관련','모습','보임','있음','없음','기록','칭찬','조언','관찰','연락처','이메일','개인정보']);
+const BEHAVIOR_KEYWORD_STOP = new Set(['학생','학생들','친구','친구들','오늘','함께','같이','매우','정말','아주','너무','조금','많이','항상','자주','가끔','계속','다시','먼저','서로','스스로','모두','여러','각','이번','위해','통해','하는','하여','하고','으며','에서','대한','관련','모습','보임','있음','없음','기록','칭찬','조언','관찰','연락처','이메일','개인정보','그리고','그러나','하지만','또한','그래서','때문','경우','정도','부분','다른','같은','이런','그런','저런','어떤','무슨','이것','그것','저것','여기','거기','끝까지','꾸준히','제대로','충분히','우선','결국','아직','이미','방금','일찍','늦게','두고','듣고','끊고','찾아','가서','가져다가','계산하여','내세움','괜찮은지']);
+// '2교시'·'3단원'처럼 수량에 붙는 단위와 단위 낱말 자체는 관찰 키워드로 세지 않는다.
+const BEHAVIOR_KEYWORD_UNITS = new Set(['교시','시간','단원','학년','차시','개월','주일','번째','마리','가지']);
+// 끝에 붙는 서술·부사형은 낱말과 함께 버리고, 조사만 떼어 낸다.
+const BEHAVIOR_KEYWORD_ENDING = /(하였음|하였으며|했으며|했음|하였다|했다|한다|하는|하게|하며|하여|되어|함|음|임)$/u;
+// '강하게'처럼 부사형으로 끝나는 낱말은 조사만 떼어 내도 낱말이 되지 않는다.
+const BEHAVIOR_KEYWORD_DROP_ENDING = new Set(['하게']);
+const BEHAVIOR_KEYWORD_PARTICLE = /(에게서|에게|에서|으로|부터|까지|보다|처럼|만큼|이라|라는|라고|다고|자고|은지|는지|다가|어서|아서|면서|도록|지만|는데|을|를|은|는|와|과|의|도|에|가)$/u;
+// 연결·인용 어미는 떼어 낸 나머지가 낱말이 아니므로 낱말째 버린다.
+const BEHAVIOR_KEYWORD_DROP_PARTICLE = new Set(['이라','라는','은지','는지','다가','어서','아서','면서','도록','지만','는데','자고']);
+function behaviorKeywordWord(word) {
+  const ending = word.match(BEHAVIOR_KEYWORD_ENDING);
+  if (ending) {
+    if (BEHAVIOR_KEYWORD_DROP_ENDING.has(ending[1])) return '';
+    const stem = word.slice(0, -ending[1].length);
+    if (stem.length < 2) return '';
+    word = stem;
+  }
+  const particle = word.match(BEHAVIOR_KEYWORD_PARTICLE);
+  if (particle) {
+    if (BEHAVIOR_KEYWORD_DROP_PARTICLE.has(particle[1])) return '';
+    const stem = word.slice(0, -particle[1].length);
+    // 조사를 떼고 한 글자만 남는 낱말은('말을'·'개를') 관찰 키워드로 쓰지 않는다.
+    if (stem.length < 2) return '';
+    word = stem;
+  }
+  // '구체적인'·'논리적' 같은 성상 관형사와 '닦아줌'·'물어봄' 같은 서술 명사형,
+  // '보았'·'찾았' 같은 과거 서술 어간은 낱말로 세지 않는다.
+  if (/(적으로|적인|적)$/u.test(word) || (word.length >= 3 && /(줌|봄|냄|감|심|움)$/u.test(word)) || /(았|었|였)(고|지|서|다|네|면|더라|음)?$/u.test(word)) return '';
+  if (word.endsWith('들') && word.length > 2) word = word.slice(0, -1);
+  if (word.length < 2 || BEHAVIOR_KEYWORD_STOP.has(word) || BEHAVIOR_KEYWORD_UNITS.has(word) || word.startsWith('학생')) return '';
+  return word;
+}
 export function behaviorKeywords(database,records,limit=4) {
   const result={praise:[],advice:[],record:[]};
   for(const kind of Object.keys(result)){
     const counts=new Map();
     for(const record of records.filter(r=>(delta(r)>0?'praise':delta(r)<0?'advice':'record')===kind)){
-      const words=new Set();
-      for(let word of anonymizeBehaviorText(database,record.text).normalize('NFKC').toLowerCase().match(/[\p{L}]{2,}/gu)||[]){
-        for(const suffix of [/(하였음|하였으며|했으며|했음|하는|하게|하며|함)$/u,/(에게|에서|으로|을|를|은|는|와|과|의|도)$/u]){const stem=word.replace(suffix,'');if(stem.length>=2)word=stem;}
-        if(!BEHAVIOR_KEYWORD_STOP.has(word)&&!word.startsWith('학생'))words.add(word);
+      const text=anonymizeBehaviorText(database,record.text).normalize('NFKC').toLowerCase(),words=new Set();
+      for(const match of text.matchAll(/[\p{L}]{2,}/gu)){
+        // 바로 앞에 숫자가 붙어 있으면 '2교시'·'3단원'처럼 수량에 딸린 단위다.
+        if(/\d$/u.test(text.slice(0,match.index).replace(/[\s.,·]+$/u,'')))continue;
+        const word=behaviorKeywordWord(match[0]);
+        if(word)words.add(word);
       }
       for(const word of words)counts.set(word,(counts.get(word)||0)+1);
     }
@@ -2782,12 +2857,23 @@ export function behaviorSummary(database,studentId,from,to,analysis=null) {
 export function behaviorDraft(summary) {
   if(!summary.records.length&&!summary.assignments.total&&!summary.routines.total)return '선택한 기간의 관찰 근거가 부족하여 구체적인 학교생활 모습을 확인할 추가 기록이 필요함.';
   const sentences=[],strength=[...summary.areas].sort((a,b)=>b.praise-a.praise).find(a=>a.praise>0);
-  if(strength)sentences.push(`${strength.area} 분야에서 ${strength.praise}건의 칭찬 기록이 확인되며 긍정적인 모습을 보임.`);
-  const evidence=strength?summary.records.filter(r=>r.kind==='칭찬'&&r.areas?.includes(strength.area)&&r.text?.trim()).slice(-2):[];
-  if(evidence.length)sentences.push(evidence.map(r=>`“${r.text.trim()}”`).join(', ')+' 등의 구체적인 학교생활 모습이 기록됨.');
-  for(const [key,label] of [['assignments','과제'],['routines','루틴']]){const m=summary[key];if(m.total)sentences.push(`${label} ${m.total}회 중 ${m.done}회를 이행함(이행률 ${m.rate}%).`);}
+  // 강점 분야의 최근 칭찬 기록을 앞에 세우고 그 분야의 칭찬 건수를 함께 밝힌다.
+  if(strength){
+    const evidence=summary.records.filter(r=>r.kind==='칭찬'&&r.areas?.includes(strength.area)&&r.text?.trim()).slice(-2);
+    sentences.push(`${evidence.length?evidence.map(r=>`“${r.text.trim()}”`).join(', ')+' 등 ':''}${strength.area} 분야에서 ${strength.praise}건의 칭찬 기록이 확인됨.`);
+  }
+  for(const [key,label] of [['assignments','과제'],['routines','루틴']]){
+    const m=summary[key];
+    if(!m.total)continue;
+    const detail=m.late?`(제때 ${m.onTime}회·늦게 ${m.late}회)`:'';
+    sentences.push(`${label} ${m.total}회 가운데 ${m.done}회를 이행하여 이행률 ${m.rate}%임${detail}.`);
+  }
   const advice=summary.records.filter(r=>r.kind==='조언');
-  if(advice.length){const r=advice.at(-1);sentences.push(`“${r.text || '기본 생활 습관 점검'}”에 관한 조언을 받았으며${r.action?` “${r.action.trim()}”의 지도 내용을 바탕으로`:''} 꾸준한 실천과 점검이 필요함.`);}
+  if(advice.length){
+    const r=advice.at(-1),guidance=r.action?.trim(),quote=`“${r.text || '기본 생활 습관 점검'}”`;
+    sentences.push(guidance?`${quote}에 관한 조언이 있었으며, “${guidance}”의 지도가 함께 이루어짐.`:`${quote}에 관한 조언이 있었음.`);
+    sentences.push('같은 모습이 이어지지 않도록 꾸준한 실천과 점검이 필요함.');
+  }
   else if(summary.records.length)sentences.push('기록에서 확인된 긍정적인 태도를 꾸준히 이어가는 것이 기대됨.');
   return sentences.join(' ');
 }

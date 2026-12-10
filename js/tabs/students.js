@@ -277,16 +277,27 @@ function showReports(reports, from, to, mode, timestamps = false) {
   root.scrollIntoView();
 }
 
+// 클립보드 API가 막힌 환경(권한·비보안 화면·구형 브라우저)에서도 복사되도록 옛 방식을 남겨 둔다.
+function fallbackCopy(text) {
+  const field=document.createElement('textarea'),previous=document.activeElement;
+  field.value=text;field.readOnly=true;field.style.cssText='position:fixed;top:0;left:0;opacity:0';
+  (document.querySelector('dialog[open] .dialog-body')||document.body).append(field);
+  try{field.select();return !!document.execCommand('copy');}
+  catch{return false;}
+  finally{field.remove();previous?.focus?.({preventScroll:true});}
+}
 async function copyBehavior(text) {
   text=C.maskContactNumbers(text);
+  if(!text.trim()){toast('복사할 내용이 없습니다.');throw Error('복사할 내용이 없습니다.');}
   try {
     if(navigator.clipboard?.writeText)await navigator.clipboard.writeText(text);
-    else {const field=document.createElement('textarea'),previous=document.activeElement;field.value=text;field.readOnly=true;field.style.cssText='position:fixed;top:0;left:0;opacity:0';(document.querySelector('dialog[open] .dialog-body')||document.body).append(field);try{field.select();if(!document.execCommand('copy'))throw Error('copy');}finally{field.remove();previous?.focus({preventScroll:true});}}
-    return true;
+    else if(!fallbackCopy(text))throw Error('copy');
   } catch {
-    toast('복사하지 못했습니다. 문장을 선택해 직접 복사해 주세요.');
-    throw Error('복사하지 못했습니다.');
+    // 브라우저가 클립보드 쓰기를 거부해도 옛 방식으로 한 번 더 시도하고, 그것도 안 되면 알린다.
+    if(!fallbackCopy(text)){toast('복사하지 못했습니다. 문장을 선택해 직접 복사해 주세요.');throw Error('복사하지 못했습니다.');}
   }
+  toast('복사했습니다.');
+  return true;
 }
 // Drafts stay on this device, keyed by class and student id.
 const BEHAVIOR_DRAFT_KEY = 'startoday-behavior-drafts-v1';
