@@ -2,6 +2,7 @@
 // icon은 교사 화면과 같은 1.5px 라인 SVG 이름이다(js/components/icons.js).
 export const STUDENT_MAIN_TABS = [
   {key: 'home', label: '별빛 교실', icon: 'home'},
+  {key: 'avatar', label: '아바타', icon: 'sparkles'},
   {key: 'economy', label: '시장', icon: 'market'},
   {key: 'square', label: '광장', icon: 'plaza'}
 ];
