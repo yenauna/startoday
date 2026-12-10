@@ -22,6 +22,21 @@ test('아바타 구매는 카탈로그 가격만 차감하며 중복·미보유�
  for(const id of ['mascot_dragon_fire','mascot_dragon_wood','mascot_dragon_glowing','mascot_dragon_water','mascot_dragon_cloud'])assert.equal(C.AVATAR_CATALOG.find(x=>x.id===id).price,100);assert.throws(()=>C.avatarOps(d,'s','mascot_dragon_fire','buy'),/잔액/);
  // 고양이 3종(30)은 일반 마스코트 가격이다.
  for(const id of ['mascot_cat_persian','mascot_cat_siamese','mascot_cat_scottish'])assert.equal(C.AVATAR_CATALOG.find(x=>x.id===id).price,30);
+ // 배경 24종: 일반 12종 30, 인기 7종 60, 특별 5종 100. 배경도 월급으로 사고
+ // 옷장에서 장착하며, 가진 배경끼리 바꾸는 건 무료다. 구매만으로는 장착되지 않는다.
+ for(const id of ['bg_pastel_meadow','bg_sunny_window','bg_blue_sky','bg_green_forest','bg_beach','bg_snowy_field','bg_autumn_leaves','bg_night_sky','bg_library','bg_playground','bg_camping','bg_classroom_sunset'])assert.equal(C.AVATAR_CATALOG.find(x=>x.id===id).price,30);
+ for(const id of ['bg_aurora_sky','bg_cherry_blossom','bg_savanna_sunset','bg_underwater_sea','bg_christmas_village','bg_halloween_night','bg_rainbow_bridge'])assert.equal(C.AVATAR_CATALOG.find(x=>x.id===id).price,60);
+ for(const id of ['bg_rainbow_castle','bg_galaxy','bg_magic_castle','bg_dragon_palace','bg_jewel_cave'])assert.equal(C.AVATAR_CATALOG.find(x=>x.id===id).price,100);
+ let d2=fixture();d2=C.applyOps(d2,C.teacherBalanceAdjustOps(d2,'s',100));
+ d2=C.applyOps(d2,C.avatarOps(d2,'s','bg_night_sky','buy'));assert.equal(C.studentBalance(d2,'s'),70);
+ assert.deepEqual(C.avatarSnapshot(d2.students[0]).equipped,{}); // 구매만으로는 장착 안 됨
+ d2=C.applyOps(d2,C.avatarOps(d2,'s','bg_night_sky','equip'));assert.equal(C.avatarSnapshot(d2.students[0]).equipped['배경'],'bg_night_sky');
+ assert.equal(C.avatarBackgroundImage(C.avatarSnapshot(d2.students[0])),'assets/background/bg_night_sky.webp');
+ assert.throws(()=>C.avatarOps(d2,'s','bg_galaxy','buy'),/잔액/); // 잔액 70으로는 특별 배경 100을 못 삼
+ d2=C.applyOps(d2,C.teacherBalanceAdjustOps(d2,'s',30));d2=C.applyOps(d2,C.avatarOps(d2,'s','bg_galaxy','buy'));
+ d2=C.applyOps(d2,C.avatarOps(d2,'s','bg_galaxy','equip'));assert.equal(C.avatarSnapshot(d2.students[0]).equipped['배경'],'bg_galaxy');assert.equal(C.studentBalance(d2,'s'),0);
+ d2=C.applyOps(d2,C.avatarOps(d2,'s','bg_night_sky','equip'));assert.equal(C.avatarSnapshot(d2.students[0]).equipped['배경'],'bg_night_sky');assert.equal(C.studentBalance(d2,'s'),0); // 가진 배경끼리 바꾸는 건 무료
+ d2=C.applyOps(d2,C.avatarOps(d2,'s','bg_night_sky','equip'));assert.deepEqual(C.avatarSnapshot(d2.students[0]).equipped,{});
  d=C.applyOps(d,C.avatarOps(d,'s','mascot_penguin','equip'));assert.equal(C.studentBalance(d,'s'),0);assert.equal(C.avatarSnapshot(d.students[0]).equipped['캐릭터'],'mascot_penguin');
  d=C.applyOps(d,C.avatarOps(d,'s','mascot_penguin','equip'));assert.deepEqual(C.avatarSnapshot(d.students[0]).equipped,{});assert.equal(C.avatarMascotImage(C.avatarSnapshot(d.students[0])),'assets/avatar/mascot_star.webp');
  assert.doesNotThrow(()=>C.validateBackup({app:'startoday',version:1,data:d}));assert.deepEqual(C.avatarSnapshot(JSON.parse(JSON.stringify(d.students[0]))).owned,['hair_1','mascot_bunny','mascot_penguin']);
