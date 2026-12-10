@@ -2239,30 +2239,30 @@ export function demoDB() {
   // days는 사건 날짜로부터의 등교일 차이다(0이면 사건 당일).
   const incidentDefs = [
     {title: '친구와 다툼 후 화해', day: -8, status: '종결', description: '쉬는 시간에 놀이 순서를 두고 다툰 뒤 서로 사과하고 화해했어요.', records: [
-      {days: 0, kind: '추가기록', extraType: '사건', areas: ['관계'], students: [2, 5], text: '놀이 순서를 두고 친구와 다툰 뒤, 서로의 이야기를 끝까지 듣고 사과하며 화해했어요.'},
-      {days: -1, kind: '관찰', areas: ['관계'], students: [2], text: '쉬는 시간에 먼저 다가가 놀이 순서를 양보하며 함께 놀자고 말했어요.'},
-      {days: 1, kind: '칭찬', areas: ['관계'], students: [2, 5], text: '다툰 친구와 같은 모둠에서 역할을 나눠 함께 활동했어요.'},
-      {days: 2, kind: '칭찬', areas: ['관계'], students: [5], text: '친구의 의견을 끝까지 듣고 자기 생각을 차분히 말했어요.'}
+      {days: 0, kind: '추가기록', extraType: '사건', areas: ['관계'], students: [2, 5], text: '놀이 순서를 두고 친구와 다툰 뒤, 서로의 이야기를 끝까지 듣고 사과하며 화해함.'},
+      {days: -1, kind: '관찰', areas: ['관계'], students: [2], text: '쉬는 시간에 먼저 다가가 놀이 순서를 양보하며 함께 놀자고 말함.'},
+      {days: 1, kind: '칭찬', areas: ['관계'], students: [2, 5], text: '다툰 친구와 같은 모둠에서 역할을 나눠 함께 활동함.'},
+      {days: 2, kind: '칭찬', areas: ['관계'], students: [5], text: '친구의 의견을 끝까지 듣고 자기 생각을 차분히 말함.'}
     ]},
     {title: '급식 알레르기 주의', day: -5, status: '진행중', description: '급식 메뉴에 알레르기 유발 식품이 있어 주의가 필요해요.', records: [
-      {days: 0, kind: '추가기록', extraType: '메모', areas: ['생활'], students: [7], text: '급식 시간에 알레르기 유발 식품을 확인하고 따로 챙겨 먹었어요.'},
-      {days: -1, kind: '관찰', areas: ['생활'], students: [7], text: '급식실에서 메뉴 표시를 먼저 확인하고 먹을 수 있는 반찬을 골랐어요.'},
-      {days: 0, kind: '지도', areas: ['생활'], students: [7], text: '급식 전에 알레르기 유발 식품을 함께 확인하고, 급식실 선생님께 미리 알리기로 했어요.'}
+      {days: 0, kind: '추가기록', extraType: '메모', areas: ['생활'], students: [7], text: '급식 시간에 알레르기 유발 식품을 확인하고 따로 챙겨 먹음.'},
+      {days: -1, kind: '관찰', areas: ['생활'], students: [7], text: '급식실에서 메뉴 표시를 먼저 확인하고 먹을 수 있는 반찬을 골랐음.'},
+      {days: 0, kind: '지도', areas: ['생활'], students: [7], text: '급식 전에 알레르기 유발 식품을 함께 확인하고, 급식실 선생님께 미리 알리기로 함.'}
     ]},
     {title: '학용품 분실과 찾기', day: -4, status: '종결', description: '잃어버린 필통을 분실물함에서 찾았어요.', records: [
-      {days: 0, kind: '추가기록', extraType: '사건', areas: ['생활'], students: [11], text: '잃어버린 필통을 친구들과 함께 찾아 분실물함에서 찾았어요.'},
-      {days: -1, kind: '관찰', areas: ['생활'], students: [11], text: '쉬는 시간마다 사물함과 책상 아래를 다시 살펴보며 필통을 찾았어요.'},
-      {days: 1, kind: '칭찬', areas: ['관계'], students: [11], text: '같이 찾아 준 친구들에게 고마운 마음을 담아 인사하고, 물건을 제자리에 정리했어요.'}
+      {days: 0, kind: '추가기록', extraType: '사건', areas: ['생활'], students: [11], text: '잃어버린 필통을 친구들과 함께 찾아 분실물함에서 찾음.'},
+      {days: -1, kind: '관찰', areas: ['생활'], students: [11], text: '쉬는 시간마다 사물함과 책상 아래를 다시 살펴보며 필통을 찾음.'},
+      {days: 1, kind: '칭찬', areas: ['관계'], students: [11], text: '같이 찾아 준 친구들에게 고마운 마음을 담아 인사하고, 물건을 제자리에 정리함.'}
     ]},
     {title: '발표 불안에 대한 상담', day: -3, status: '진행중', description: '앞에서 발표하는 것이 어려워 상담을 진행했어요.', records: [
-      {days: 0, kind: '추가기록', extraType: '상담', areas: ['도전'], students: [14], text: '발표할 때 떨리는 마음을 이야기하고, 작은 발표부터 연습하기로 했어요.', counseling: {method: '대면', attendees: {student: true, guardian: true, guardianInfo: '어머니', additional: false, additionalInfo: null}}},
-      {days: -2, kind: '관찰', areas: ['도전'], students: [14], text: '모둠 발표에서 목소리가 작아지고 대본만 보는 모습이 있었어요.'},
-      {days: 0, kind: '지도', areas: ['도전'], students: [14], text: '모둠 안에서 한 문장씩 말하는 연습부터 시작하기로 했어요.', action: '작은 역할부터 맡아 보기'}
+      {days: 0, kind: '추가기록', extraType: '상담', areas: ['도전'], students: [14], text: '발표할 때 떨리는 마음을 이야기하고, 작은 발표부터 연습하기로 함.', counseling: {method: '대면', attendees: {student: true, guardian: true, guardianInfo: '어머니', additional: false, additionalInfo: null}}},
+      {days: -2, kind: '관찰', areas: ['도전'], students: [14], text: '모둠 발표에서 목소리가 작아지고 대본만 보는 모습이 있었음.'},
+      {days: 0, kind: '지도', areas: ['도전'], students: [14], text: '모둠 안에서 한 문장씩 말하는 연습부터 시작하기로 함.', action: '작은 역할부터 맡아 보기'}
     ]},
     {title: '복도에서 넘어짐', day: -6, status: '종결', description: '복도에서 뛰다가 넘어져 무릎을 다쳤어요.', records: [
-      {days: 0, kind: '지도', areas: ['생활'], students: [18], text: '복도에서 뛰다가 넘어져 무릎을 다쳤어요. 복도에서는 걷기로 약속했어요.'},
-      {days: -3, kind: '관찰', areas: ['생활'], students: [18], text: '쉬는 시간에 복도에서 친구들과 뛰어가는 모습이 있었어요.'},
-      {days: 1, kind: '칭찬', areas: ['생활'], students: [18], text: '복도에서 걸어가며 친구에게도 천천히 걷자고 알려 주었어요.'}
+      {days: 0, kind: '지도', areas: ['생활'], students: [18], text: '복도에서 뛰다가 넘어져 무릎을 다침. 복도에서는 걷기로 약속함.'},
+      {days: -3, kind: '관찰', areas: ['생활'], students: [18], text: '쉬는 시간에 복도에서 친구들과 뛰어가는 모습이 있었음.'},
+      {days: 1, kind: '칭찬', areas: ['생활'], students: [18], text: '복도에서 걸어가며 친구에게도 천천히 걷자고 알려 주었음.'}
     ]}
   ];
   for (const def of incidentDefs) {
@@ -2729,7 +2729,7 @@ const BEHAVIOR_KEYWORD_STOP = new Set(['학생','학생들','친구','친구들'
 // '2교시'·'3단원'처럼 수량에 붙는 단위와 단위 낱말 자체는 관찰 키워드로 세지 않는다.
 const BEHAVIOR_KEYWORD_UNITS = new Set(['교시','시간','단원','학년','차시','개월','주일','번째','마리','가지']);
 // 끝에 붙는 서술·부사형은 낱말과 함께 버리고, 조사만 떼어 낸다.
-const BEHAVIOR_KEYWORD_ENDING = /(하였음|하였으며|했으며|했음|하였다|했다|한다|하는|하게|하며|하여|되어|함|음|임)$/u;
+const BEHAVIOR_KEYWORD_ENDING = /(하였음|하였으며|했으며|했음|하였다|했다|한다|하는|하게|하며|하여|되어|하고|하며|함|음|임)$/u;
 // '강하게'처럼 부사형으로 끝나는 낱말은 조사만 떼어 내도 낱말이 되지 않는다.
 const BEHAVIOR_KEYWORD_DROP_ENDING = new Set(['하게']);
 const BEHAVIOR_KEYWORD_PARTICLE = /(에게서|에게|에서|으로|부터|까지|보다|처럼|만큼|이라|라는|라고|다고|자고|은지|는지|다가|어서|아서|면서|도록|지만|는데|을|를|은|는|와|과|의|도|에|가)$/u;
@@ -2753,7 +2753,7 @@ function behaviorKeywordWord(word) {
   }
   // '구체적인'·'논리적' 같은 성상 관형사와 '닦아줌'·'물어봄' 같은 서술 명사형,
   // '보았'·'찾았' 같은 과거 서술 어간은 낱말로 세지 않는다.
-  if (/(적으로|적인|적)$/u.test(word) || (word.length >= 3 && /(줌|봄|냄|감|심|움)$/u.test(word)) || /(았|었|였)(고|지|서|다|네|면|더라|음)?$/u.test(word)) return '';
+  if (/(적으로|적인|적)$/u.test(word) || (word.length >= 3 && /(줌|봄|냄|감|심|움)$/u.test(word)) || /(았|었|였)(고|지|서|다|네|면|더라|음)?$/u.test(word) || /(어요|아요|해요|예요|에요|며)$/u.test(word)) return '';
   if (word.endsWith('들') && word.length > 2) word = word.slice(0, -1);
   if (word.length < 2 || BEHAVIOR_KEYWORD_STOP.has(word) || BEHAVIOR_KEYWORD_UNITS.has(word) || word.startsWith('학생')) return '';
   return word;
