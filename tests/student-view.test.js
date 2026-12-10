@@ -65,6 +65,8 @@ function fixture() {
     rememberStudentLogin: value => memory.remembered.push(value),
     forgetStudentLogin: () => { memory.forgotten += 1; },
     toast: () => {},
+    // 옷장 화면(studentAvatarView)이 쓰는 points를 vm 안에 넣어 준다.
+    points: value => C.esc(C.formatPoints(value, store.db?.settings?.[0])),
     state,
     store,
     render() {},
@@ -465,7 +467,7 @@ test('recent3 편지함은 최신 칭찬 3건만 반환하고 장기과제는 �
  assert.equal(items.length,0);
 });
 
-test('학생 화면 프로필 카드에는 기본 별 마스코트가 보이고 아바타 탭·옷장 진입점이 있다', () => {
+test('학생 화면 프로필 카드에는 기본 별 마스코트가 보이고 옷장 진입점이 있다', () => {
   const f = fixture(),
     snapshot = f.context.studentSnapshot(f.source, f.source.students[0]);
   f.state.studentUser = snapshot.student;
@@ -473,11 +475,80 @@ test('학생 화면 프로필 카드에는 기본 별 마스코트가 보이고 
   f.state.viewMode = 'student';
   const html = f.context.renderStudentShell();
   assert(html.includes('오늘의 과제'));
-  for (const present of ['student-character-scene', 'student-avatar-stage', 'assets/avatar/mascot_star_alpha.webp', 'student-wardrobe-open', '내 옷장', '아바타']) assert(html.includes(present), present);
+  for (const present of ['student-character-scene', 'student-avatar-stage', 'assets/avatar/mascot_star_alpha.webp', 'student-wardrobe-open', '내 옷장']) assert(html.includes(present), present);
+  // 학생 화면에는 '아바타' 탭을 따로 두지 않는다.
+  assert(!html.includes('아바타'));
   assert(!html.includes('character-default.webp'));
   // 학생 대시보드(home)에서는 기본 별이 무음 영상으로 보인다. 흰 배경이 네모로
   // 보이지 않도록 영상은 multiply로 그리고 포스터는 투명 WebP를 쓴다.
   for (const present of ['<video', 'student-profile-video', 'assets/avatar/mascot_star.mp4', 'muted', 'loop', 'autoplay', 'playsinline', 'poster="assets/avatar/mascot_star_alpha.webp"']) assert(html.includes(present), present);
+});
+test('학생 화면에는 아바타 탭이 따로 없고 옷장에서만 옷 가게에 들어갔다 나온다', () => {
+  const f = fixture(),
+    snapshot = f.context.studentSnapshot(f.source, f.source.students[0]);
+  f.state.studentUser = snapshot.student;
+  f.state.studentSnapshot = snapshot;
+  f.state.viewMode = 'student';
+  f.context.renderStudentShell();
+  assert.deepEqual(f.context.STUDENT_MAIN_TABS.map(tab => tab.label), ['별빛 교실', '시장', '광장']);
+  f.buttons.find(b => b.label === '내 옷장').callback();
+  let html = f.context.renderStudentShell();
+  assert(html.includes('<h1>내 옷장</h1>'));
+  assert(!html.includes('아바타'));
+  assert(html.includes('옷 가게 가기'));
+  f.buttons.find(b => b.label === '옷 가게 가기').callback();
+  html = f.context.renderStudentShell();
+  assert(html.includes('내 옷장으로 돌아가기'));
+  assert(html.includes('캐릭터'));
+  f.buttons.find(b => b.label === '← 내 옷장으로 돌아가기').callback();
+  html = f.context.renderStudentShell();
+  assert(html.includes('<h1>내 옷장</h1>'));
+  assert(html.includes('옷 가게 가기'));
+});
+test('옷 가게 미리보기는 구매·장착 없이 무대에 임시로만 보여 주고 끄면 원래 모습으로 돌아간다', () => {
+  const f = fixture(),
+    snapshot = f.context.studentSnapshot(f.source, f.source.students[0]);
+  f.state.studentUser = snapshot.student;
+  f.state.studentSnapshot = snapshot;
+  f.state.viewMode = 'student';
+  f.context.renderStudentShell();
+  f.buttons.find(b => b.label === '내 옷장').callback();
+  f.context.renderStudentShell();
+  f.buttons.find(b => b.label === '옷 가게 가기').callback();
+  f.context.renderStudentShell();
+  const firstCharacter = C.AVATAR_CATALOG.find(item => item.category === '캐릭터');
+  f.buttons.find(b => b.label === '미리보기').callback();
+  let html = f.context.renderStudentShell();
+  assert(html.includes(`data-preview-item="${firstCharacter.id}"`));
+  assert(html.includes('data-avatar-preview="true"'));
+  assert(html.includes('미리보기 중'));
+  assert(html.includes('미리보기 끄기'));
+  // 미리보기만으로는 잔액·소유·거래 기록이 전혀 바뀌지 않는다.
+  assert.equal(f.source.economy_tx.length, 0);
+  assert.deepEqual(f.source.students[0].avatarOwned || [], []);
+  f.buttons.find(b => b.label === '미리보기 끄기').callback();
+  html = f.context.renderStudentShell();
+  assert(!html.includes('data-preview-item='));
+  assert(!html.includes('미리보기 중'));
+  assert(html.includes('assets/avatar/mascot_star.webp'));
+});
+test('학생 프로필 카드는 정보 패널과 캐릭터 정사각형으로 나뉘고 점수는 한 줄을 유지한다', () => {
+  const f = fixture(),
+    snapshot = f.context.studentSnapshot(f.source, f.source.students[0]);
+  f.state.studentUser = snapshot.student;
+  f.state.studentSnapshot = snapshot;
+  f.state.viewMode = 'student';
+  const html = f.context.renderStudentShell();
+  const infoIndex = html.indexOf('student-profile-info-panel');
+  const stageIndex = html.indexOf('student-avatar-stage', infoIndex);
+  assert(infoIndex !== -1 && stageIndex > infoIndex);
+  assert(html.includes('student-profile-areas'));
+  const css = readFileSync(new URL('../css/common.css', import.meta.url), 'utf8');
+  assert(css.includes('.student-home-village .student-profile-info-panel'));
+  assert(css.includes('.student-avatar-manager .student-avatar-stage{aspect-ratio:1/1'));
+  assert(css.includes('@media (min-width:641px) and (orientation:landscape)'));
+  assert(css.includes('.student-home-village .student-avatar-stage{order:-1'));
+  assert(css.includes('min-height:44px'));
 });
 test('달력은 공개 메모 수업·일정·일반 과제만 표시하고 메모2/3·빈 수업·루틴·장기과제는 제외',()=>{
  const f=fixture(),date=C.today(),calendar={
