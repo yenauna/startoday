@@ -2294,8 +2294,9 @@ export const AVATAR_CATALOG = [
 export const MASCOT_DEFAULT_IMAGE = 'assets/avatar/mascot_star.webp';
 // 움직이는 별 영상은 소리가 없는 무음 영상이다(학교용). 학생화면 대시보드에서
 // 기본 별이 보일 때만 영상으로 보여 주고, 마스코트를 장착하면 그 마스코트의
-// 정적 WebP를 보여 준다. 교실화면 학생 카드는 정적 WebP만 쓰고, 교사 대시보드에는
-// 캐릭터를 보여 주지 않는다.
+// 정적 WebP를 보여 준다. 교실화면에서는 마스코트를 보여 주지 않고, 랜덤뽑기
+// 결과에서 뽑힌 학생의 마스코트를 크게 보여 준다. 교사 대시보드에는 캐릭터를
+// 보여 주지 않는다.
 export const MASCOT_STAR_VIDEO = 'assets/avatar/mascot_star.mp4';
 // 움직이는 별 영상의 흰 배경을 없앤 투명 포스터. mp4·WebP 원본은 흰 배경이라
 // 대시보드에서 네모난 흰 사각형으로 보이므로, 포스터는 흰색을 키잉한 투명 WebP를 쓴다.
@@ -2309,6 +2310,13 @@ export function avatarMascotItem(avatar) {
 }
 export function avatarMascotImage(avatar) {
   return avatarMascotItem(avatar)?.image || MASCOT_DEFAULT_IMAGE;
+}
+// 랜덤뽑기 결과용: 뽑힌 항목이 학생이면 그 학생의 마스코트 이미지 경로를,
+// 학생이 아니거나(직접 입력·저장 목록) 찾을 수 없으면 null을 돌려준다.
+// 장착한 마스코트가 없으면 기본 크림별이 나온다.
+export function drawWinnerMascot(database, itemId) {
+  const student = database?.students?.find(s => String(s.id) === String(itemId));
+  return student ? avatarMascotImage(avatarSnapshot(student)) : null;
 }
 export function avatarSnapshot(student) {
   const owned = AVATAR_CATALOG.filter(item => Array.isArray(student?.avatarOwned) && student.avatarOwned.includes(item.id)).map(item=>item.id);
