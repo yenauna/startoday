@@ -2222,12 +2222,84 @@ export const AVATAR_CATALOG = [
     "price": 30,
     "image": "assets/avatar/mascot_hedgehog.webp",
     "description": "뾰족한 가시의 갈색 고슴도치"
+  },
+  {
+    "id": "mascot_dragon_fire",
+    "name": "불 용",
+    "category": "캐릭터",
+    "price": 100,
+    "image": "assets/avatar/mascot_dragon_fire.webp",
+    "description": "몸에서 불이 새어나오는 스페셜 불 용"
+  },
+  {
+    "id": "mascot_dragon_wood",
+    "name": "나무 용",
+    "category": "캐릭터",
+    "price": 100,
+    "image": "assets/avatar/mascot_dragon_wood.webp",
+    "description": "꽃이 가득한 스페셜 나무 용"
+  },
+  {
+    "id": "mascot_dragon_glowing",
+    "name": "빛나는 용",
+    "category": "캐릭터",
+    "price": 100,
+    "image": "assets/avatar/mascot_dragon_glowing.webp",
+    "description": "몸 자체가 빛나는 스페셜 빛나는 용"
+  },
+  {
+    "id": "mascot_dragon_water",
+    "name": "물 용",
+    "category": "캐릭터",
+    "price": 100,
+    "image": "assets/avatar/mascot_dragon_water.webp",
+    "description": "얼굴과 몸이 물결인 스페셜 물 용"
+  },
+  {
+    "id": "mascot_dragon_cloud",
+    "name": "구름 용",
+    "category": "캐릭터",
+    "price": 100,
+    "image": "assets/avatar/mascot_dragon_cloud.webp",
+    "description": "반투명한 구름 몸의 스페셜 구름 용"
+  },
+  {
+    "id": "mascot_cat_persian",
+    "name": "페르시안",
+    "category": "캐릭터",
+    "price": 30,
+    "image": "assets/avatar/mascot_cat_persian.webp",
+    "description": "우아한 긴 털의 페르시안 고양이"
+  },
+  {
+    "id": "mascot_cat_siamese",
+    "name": "샴",
+    "category": "캐릭터",
+    "price": 30,
+    "image": "assets/avatar/mascot_cat_siamese.webp",
+    "description": "긴 수염의 샴 고양이"
+  },
+  {
+    "id": "mascot_cat_scottish",
+    "name": "스코티시 폴드",
+    "category": "캐릭터",
+    "price": 30,
+    "image": "assets/avatar/mascot_cat_scottish.webp",
+    "description": "접힌 귀의 스코티시 폴드 고양이"
   }
 ];
 // 마스코트는 별이 기본이다. 아무것도 장착하지 않으면 크림별이 나온다.
 // 사람용 머리·옷 레이어는 동물 마스코트에는 맞지 않으므로, 마스코트를
 // 장착한 무대에서는 머리·옷 레이어를 올리지 않는다(배경·효과만 유지).
 export const MASCOT_DEFAULT_IMAGE = 'assets/avatar/mascot_star.webp';
+// 움직이는 별 영상은 소리가 없는 무음 영상이다(학교용). 학생화면 대시보드에서
+// 기본 별이 보일 때만 영상으로 보여 주고, 마스코트를 장착하면 그 마스코트의
+// 정적 WebP를 보여 준다. 교실화면 학생 카드는 정적 WebP만 쓰고, 교사 대시보드에는
+// 캐릭터를 보여 주지 않는다.
+export const MASCOT_STAR_VIDEO = 'assets/avatar/mascot_star.mp4';
+export function avatarMascotVideo(avatar) {
+  return avatarMascotItem(avatar) ? null : MASCOT_STAR_VIDEO;
+}
 export function avatarMascotItem(avatar) {
   const id = avatar?.equipped?.['캐릭터'];
   return AVATAR_CATALOG.find(item => item.category === '캐릭터' && item.id === id) || null;
