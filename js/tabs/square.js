@@ -1,3 +1,4 @@
+import {resourcesView} from '../components/resources-view.js';
 import {teacherBooksView} from '../components/books-teacher.js';
 import {teacherConstitutionView} from '../components/constitution-view.js';
 import {db, commit, up} from '../shared/data.js';
@@ -42,6 +43,12 @@ export function teacherSquareView() {
     teacherSquareTab = key;
     render();
   }, teacherSquareTab === key ? 'active' : '', `aria-label="${esc(label)}" ${counts[key]?`aria-description="처리 대기 ${counts[key]}건"`:''} aria-pressed="${teacherSquareTab === key}" data-square-tab="${key}"`)).join('')}</nav>`;
-  const body = teacherSquareTab === 'books' ? teacherBooksView() : teacherSquareTab === 'constitution' ? teacherConstitutionView(settings(),text=>commit([up('settings',{...db().settings[0],classConstitution:text})]),render,store.mode+':'+store.classId+':'+settings().academicYear) : teacherSquareTab === 'minutes' ? meetingsView('minutes') : teacherSquareTab === 'praise' ? teacherPraisePane(openReportRecord) : teacherSquareTab === 'survey' ? teacherSurveys() : teacherSquareTab === 'songs' ? teacherSongPane() : meetingsView('votes');
+  const body = teacherSquareTab === 'resources' ? resourcesView(C.resourceProjection(db(),null,true),teacherResourceAct,render,store.mode+':'+store.classId+':'+settings().academicYear,C.activeStudents(db())) : teacherSquareTab === 'books' ? teacherBooksView() : teacherSquareTab === 'constitution' ? teacherConstitutionView(settings(),text=>commit([up('settings',{...db().settings[0],classConstitution:text})]),render,store.mode+':'+store.classId+':'+settings().academicYear) : teacherSquareTab === 'minutes' ? meetingsView('minutes') : teacherSquareTab === 'praise' ? teacherPraisePane(openReportRecord) : teacherSquareTab === 'survey' ? teacherSurveys() : teacherSquareTab === 'songs' ? teacherSongPane() : meetingsView('votes');
   return `<main class="teacher-square" data-square-section="${esc(teacherSquareTab)}">${nav}<div class="teacher-square-body">${body}</div></main>`;
+}
+
+let resourceSaving=false;
+async function teacherResourceAct(action,payload={}){
+ if(resourceSaving)throw Error('처리 중입니다. 잠시 후 다시 시도하세요.');resourceSaving=true;
+ try{await store.resourcesAction(action,payload);render();}catch(error){throw Error(C.resourcesMessage(error));}finally{resourceSaving=false;}
 }

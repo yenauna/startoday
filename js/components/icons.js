@@ -54,6 +54,7 @@ palette:'<path d="M12 3a9 9 0 1 0 0 18c1.6 0 2.4-1.1 2.4-2.2 0-1.4-1.2-1.8-1.2-2
  arrow:'<path d="M4 12h14m-5.5-5.5L19 12l-5.5 5.5"/>',
  plus:'<path d="M12 5v14M5 12h14"/>',
  minus:'<path d="M5 12h14"/>',
+ link:'<path d="m10 13 4-4M8 15l-1 1a3 3 0 0 1-4-4l4-4a3 3 0 0 1 4 0M13 16a3 3 0 0 0 4 0l4-4a3 3 0 0 0-4-4l-1 1"/>', 'external-link':'<path d="M14 4h6v6m0-6-9 9M10 4H4v16h16v-6"/>',trash:'<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 10v7M14 10v7"/>',
  close:'<path d="m6 6 12 12M18 6 6 18"/>',edit:'<path d="m16 3 5 5-12 12-6 1 1-6Z M13 6l5 5"/>',export:'<path d="M12 15V3m-4 4 4-4 4 4M4 13v7h16v-7"/>',menu:'<path d="M4 6h16M4 12h16M4 18h16"/>',sort:'<path d="M8 3v18m-4-4 4 4 4-4M16 21V3m-4 4 4-4 4 4"/>',calendar:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 11h18"/>'};
 export function icon(name){if(name==='gold-star')return `<svg class="ui-icon gold-star-icon" width="22" height="22" viewBox="0 0 100 100" aria-hidden="true" focusable="false"><path d="${LOGO_STAR_PATH}" fill="#F6C344"/></svg>`;// 1.5px 라인 아이콘: 이모지 대신 쓰는 단색 선 아이콘의 굵기를 앱 전체에서 하나로 고정한다.
 return `<svg class="ui-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${paths[name]||paths.close}</svg>`;}

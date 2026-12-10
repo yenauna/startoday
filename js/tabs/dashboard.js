@@ -1,3 +1,4 @@
+import {loadChecklist,rememberChecks,saveChecklist,resetChecklist,checklistModes,detailedChecklistOn,detailedCheckView} from '../components/checklist-view.js';
 import {registerReloadGuard} from '../shared/pwa.js';
 import {teacherPending} from '../shared/teacher-pending.js';
 import {heroProgressDots} from '../components/hero-progress.js';
@@ -81,7 +82,6 @@ export function studentCard(s) {
     date: d
   }) => btn(esc(a.title), () => taskQuickStatus(a, d, s.id), 'task ' + (d < state.date ? 'overdue' : ''))).join('')}${missing.length > 2 ? btn('+ ' + (missing.length - 2) + '개', () => studentDetail(s.id), 'task pending-more') : ''}</div>${routines.length ? `<div class="routine-indicator"><div class="routine-names">${routines.slice(0, 2).map(r => btn(esc(r.title), () => completeRoutineWithUndo(r, state.date, s), 'routine-task', `title="${esc(r.title)}"`)).join('')}${routines.length > 2 ? btn('+ ' + (routines.length - 2) + '개', () => routineChecklist(s, routines), 'routine-task routine-more', 'aria-label="남은 루틴 전체 보기"') : ''}</div></div>` : ''}</article>`;
 }
-const checkDrafts = new Map();
 const recordKinds = [['칭찬', '칭찬', 'praise'], ['관찰', '기록', 'note'], ['지도', '조언', 'advice']];
 export function recordButtons(save) {
   return recordKinds.map(([kind, label, cls]) => btn(label, () => save(kind), 'record-action record-' + cls)).join('');
@@ -399,23 +399,7 @@ async function flushNotice(draft) {
 window.addEventListener('online', () => {
   for (const draft of noticeDrafts.values()) if (draft.dirty) queueNotice(draft);
 });
-function checkKey() {
-  return `startoday-checklist-v1:${store.mode}:${store.classId}:${settings().academicYear}:${state.date}`;
-}
-function rememberChecks() {
-  checkDrafts.set(checkKey(), [...state.checks]);
-}
-export function enterChecklist() {
-  const key = checkKey();
-  let ids = checkDrafts.get(key);
-  if (!ids) {
-    try {
-      const saved = JSON.parse(localStorage.getItem(key));
-      if (Array.isArray(saved)) ids = saved;
-    } catch {}
-  }
-  state.checks = new Set(ids || students().filter(s => !C.excluded(db(), s.id, state.date)).map(s => s.id));
-}
+export function enterChecklist(){loadChecklist();}
 export function checkView() {
   const attendance = state.dashMode === 'attendance',
     all = students(),
@@ -423,7 +407,8 @@ export function checkView() {
     ex = all.filter(s => C.excluded(db(), s.id, state.date)),
     checkedList = list.filter(s => state.checks.has(s.id)),
     missing = list.filter(s => !state.checks.has(s.id));
-  return `<div class="toolbar"><h2>${attendance ? '출결 · 제외 표시' : '빠른 인원 점검'}</h2><div class="row">${!attendance ? btn('전원 체크', () => {
+  if(!attendance&&detailedChecklistOn())return detailedCheckView();
+  return `${attendance?'':checklistModes()}<div class="toolbar"><h2>${attendance ? '출결 · 제외 표시' : '빠른 인원 점검'}</h2><div class="row">${!attendance ? btn('전원 체크', () => {
     state.checks = new Set(list.map(s => s.id));
     rememberChecks();
     render();
@@ -432,14 +417,9 @@ export function checkView() {
     rememberChecks();
     render();
   }) + btn('저장', () => {
-    localStorage.setItem(checkKey(), JSON.stringify([...state.checks]));
-    rememberChecks();
-    toast('체크 상태를 이 기기에 저장했습니다.');
+    saveChecklist();
   }, 'primary') + btn('초기화', () => {
-    localStorage.removeItem(checkKey());
-    checkDrafts.delete(checkKey());
-    state.checks = new Set(list.map(s => s.id));
-    rememberChecks();
+    resetChecklist();
     render();
   }) : ''}${btn('끝내기', () => {
     if (!attendance) rememberChecks();

@@ -1,3 +1,4 @@
+import {resourceOps} from './resources.js';
 import {waitForRuntime} from './shared/runtime-ready.js';
 import {booksOps} from './books.js';
 import {jobsOps} from './jobs.js';
@@ -347,6 +348,18 @@ export class Store {
     } finally {
       this.busy = false;
     }
+  }
+  async resourcesAction(action,payload={},studentId=null){
+    this.assertComplete();
+    const scope=this.mode+':'+this.classId+':'+(this.user?.id||'');
+    if(this.mode==='cloud'){
+      if(this.busy)throw Error('저장 중입니다.');this.busy=true;
+      try{const {data,error}=await this.client.rpc('startoday_teacher_resources',{p_class_id:this.classId,p_action:action,p_payload:payload,p_student_id:studentId});if(error)throw error;if(scope!==this.mode+':'+this.classId+':'+(this.user?.id||''))throw Error('화면이 변경되었습니다.');this.db=normalizeDB(data.data);this.revision=data.revision;this.resourcesPreview=data.resourcesPreview;this.publishSync();}finally{this.busy=false;}
+    }else{
+      if(!['demo','local'].includes(this.mode))throw Error('로그인이 필요합니다.');
+      await this.commit(latest=>{if(scope!==this.mode+':'+this.classId+':'+(this.user?.id||''))throw Error('화면이 변경되었습니다.');return resourceOps(latest,studentId,action,payload,studentId===null);});
+    }
+    return this.db;
   }
   async booksAction(action,payload={},studentId=null){
     this.assertComplete();

@@ -1,3 +1,5 @@
+import {RESOURCE_TABLES,validateResources} from './resources.js';
+export * from './resources.js';
 import {pointUnit} from './currency.js';
 export * from './currency.js';
 import {approvedBookCount,validateBooksState} from './books.js';
@@ -22,7 +24,7 @@ import {icon as uiIcon} from './components/icons.js';
 export const DEFAULT_AREAS = ['학습', '과제', '관계', '도전', '생활', '알바'];
 export const KINDS = ['칭찬', '지도', '관찰', '추가기록'];
 export const STATUSES = ['진행중', '완료', '늦게완료', '안함', '면제'];
-export const TABLES = ['students', 'incidents', 'records', 'assignments', 'assignmentStates', 'events', 'routines', 'routineStates', 'subject_rules', 'timetables', 'quests', 'settings', 'attendance', 'areas', 'shop_items', 'economy_tx', 'group_buy_contribs', 'surveys', 'survey_responses', 'notices', 'job_posts', 'job_applications', 'book_logs', 'book_awards'];
+export const TABLES = ['students', 'incidents', 'records', 'assignments', 'assignmentStates', 'events', 'routines', 'routineStates', 'subject_rules', 'timetables', 'quests', 'settings', 'attendance', 'areas', 'shop_items', 'economy_tx', 'group_buy_contribs', 'surveys', 'survey_responses', 'notices', 'job_posts', 'job_applications', 'book_logs', 'book_awards', ...RESOURCE_TABLES];
 // '자료 모두 지우기'에서 남기는 표: 학생 명단과 학급 설정(분야·과목·칭호 기준)만 남긴다.
 export const RESET_KEEP_TABLES = ['students', 'settings', 'areas', 'subject_rules'];
 // 자료로 보는 표 전체(설정 표 포함). 지우기는 RESET_KEEP_TABLES만 남기고 전부 지운다.
@@ -430,6 +432,7 @@ export function applyOps(db, ops) {
       if (i >= 0) list[i] = data;else list.push(data);
     }
   }
+  validateResources(copy);
   return copy;
 }
 // '자료 모두 지우기'가 보낼 삭제 작업. 학급 설정(settings·areas·subject_rules)만 남깁니다.
@@ -676,6 +679,7 @@ export function redact(text, db, s) {
 }
 export function validateBackup(x) {
   if (!x || x.app !== 'startoday' || x.version !== 1 || !x.data) throw Error('오늘의 별 버전 1 백업 파일이 아닙니다.');
+  for(const table of RESOURCE_TABLES)x.data[table]??=[];
   x.data.shop_items ??= [];
   x.data.economy_tx ??= [];
   x.data.group_buy_contribs ??= [];
@@ -723,6 +727,7 @@ export function validateBackup(x) {
   financeConfig(x.data.settings[0]);
   validateFinanceState(x.data);
   validateBooksState(x.data);
+  validateResources(x.data);
   normalizeDB(x.data);
   const d = x.data,
     studentIds = new Set(d.students.map(s => s.id)),
@@ -769,6 +774,7 @@ export function areaNames(db, includeDeleted = false) {
   return areaRows(db, includeDeleted).map(a => a.name);
 }
 export function normalizeDB(db) {
+  for(const table of RESOURCE_TABLES)db[table]??=[];
   db.notices ??= [];db.job_posts??=[];db.job_applications??=[];db.book_logs??=[];db.book_awards??=[];
   for(const table of MEETING_TABLES)db[table]??=[];
   for(const table of PRAISE_TABLES)db[table]??=[];

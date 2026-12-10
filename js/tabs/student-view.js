@@ -1,3 +1,4 @@
+import {resourcesView} from '../components/resources-view.js';
 import {studentBooksView,openBookRegistration,booksMessage,resetStudentBooks} from '../components/books-view.js';
 import {studentConstitutionView} from '../components/constitution-view.js';
 import {jobsMessage} from '../components/jobs-view.js';
@@ -64,6 +65,7 @@ export function studentSnapshot(source, student, date = C.today()) {
       equippedTitle: student.equippedTitle || null
     },
     books: C.bookProjection(source,student.id),
+    resources: C.resourceProjection(source,student.id),
     survey: C.surveySnapshot(source,student.id),
     meeting: C.meetingSnapshot(source,student.id),
     square: C.praiseStudentBoard(source, student.id, date),
@@ -393,7 +395,7 @@ function studentSquareView(data, student) {
   if (!isSquareTab(studentSquareTab, songRequestsOn)) studentSquareTab = firstSquareTab(songRequestsOn);
   const nav = `<nav class="economy-subtabs square-subtabs" aria-label="광장 구역">${squareTabs(songRequestsOn).map(({key,label})=>btn(label,()=>{studentSquareTab=key;render();},studentSquareTab===key?'active':'',`aria-pressed="${studentSquareTab===key}" data-square-tab="${key}"`)).join('')}</nav>`;
   const scope = store.mode + ':' + store.classId;
-  const body = studentSquareTab === 'books' ? studentBooksView(data.books,studentBooksAct,searchStudentBooks,scope+':'+student.id,render,loadStudentBookPalettes) : studentSquareTab === 'constitution' ? studentConstitutionView(data.classConstitution || C.DEFAULT_CLASS_CONSTITUTION,render,scope) : studentSquareTab === 'minutes' ? meetingView(data.meeting, studentMeetingAct, render, scope + ':minutes', 'minutes') : studentSquareTab === 'songs' ? studentSongView(data.songs, student, studentSongAct, render) : studentSquareTab === 'survey' ? `<div class="row">${btn('설문 새로고침',()=>studentEconomyAct('refresh'))}</div>${studentSurveyView(data.survey, student.id, submitStudentSurvey)}` : studentSquareTab === 'praise' ? studentPraiseView(data.square, student, studentPraiseAct, render) : meetingView(data.meeting, studentMeetingAct, render, scope + ':votes', 'votes');
+  const body = studentSquareTab === 'resources' ? resourcesView(data.resources,studentResourcesAct,render,scope+':'+(data.className||'')) : studentSquareTab === 'books' ? studentBooksView(data.books,studentBooksAct,searchStudentBooks,scope+':'+student.id,render,loadStudentBookPalettes) : studentSquareTab === 'constitution' ? studentConstitutionView(data.classConstitution || C.DEFAULT_CLASS_CONSTITUTION,render,scope) : studentSquareTab === 'minutes' ? meetingView(data.meeting, studentMeetingAct, render, scope + ':minutes', 'minutes') : studentSquareTab === 'songs' ? studentSongView(data.songs, student, studentSongAct, render) : studentSquareTab === 'survey' ? `<div class="row">${btn('설문 새로고침',()=>studentEconomyAct('refresh'))}</div>${studentSurveyView(data.survey, student.id, submitStudentSurvey)}` : studentSquareTab === 'praise' ? studentPraiseView(data.square, student, studentPraiseAct, render) : meetingView(data.meeting, studentMeetingAct, render, scope + ':votes', 'votes');
   setTimeout(bindPraiseDraft, 0);
   return `<main class="student-square" data-square-section="${esc(studentSquareTab)}">${nav}<div class="student-square-body">${body}</div></main>`;
 }
@@ -1001,4 +1003,24 @@ export function openStudentNotifications(){
  if(!snapshot?.student?.id)return;
  const key=studentNotificationScope(snapshot),notices=unreadNotifications(snapshot,key);
  modal('알림',`<div class="student-notification-list">${notices.map(notice=>`<article class="student-notification-entry" data-notification-id="${esc(notice.id)}"><div><small>${esc(notice.kind)}</small><strong>${esc(notice.text)}</strong>${notice.date?`<time>${esc(notice.date.length>10?C.formatTimestamp(notice.date):C.formatDate(notice.date))}</time>`:''}</div>${btn('확인',()=>{acknowledgeNotification(key,notice.id);render();openStudentNotifications();},'student-notification-ack',`aria-label="${esc(notice.text)} 확인"`)}</article>`).join('')||'<p class="student-notifications-empty">새 알림이 없어요.</p>'}</div>`);
+}
+
+let resourceSaving=false;
+async function studentResourcesAct(action,payload={}){
+ if(resourceSaving)throw Error('처리 중입니다. 잠시 후 다시 시도하세요.');
+ const id=state.impersonatingStudentId||state.studentUser?.id,credentials=checkerCredentials,preview=!!state.impersonatingStudentId;resourceSaving=true;
+ try{
+  let resources;
+  if(preview||['demo','local'].includes(store.mode)){
+   if(!preview){const raw=localStorage.getItem('startoday-demo-v1');if(raw)store.db=C.normalizeDB(JSON.parse(raw));const student=credentials&&localStudentMatch(credentials.identity),info=student&&studentPasswordInfo(student,store.db.settings[0]);if(student?.id!==id||!info||info.mustChangePassword||info.password!==credentials.password)throw Error('다시 로그인해 주세요.');}
+   await store.resourcesAction(action,payload,id);
+   if(id!==(state.impersonatingStudentId||state.studentUser?.id))throw Error('화면이 변경되었습니다.');
+   resources=store.mode==='cloud'?store.resourcesPreview:C.resourceProjection(store.db,id);
+  }else{
+   if(!credentials||!store.client)throw Error('다시 로그인해 주세요.');
+   const {data,error}=await store.client.rpc('startoday_student_resources',{...studentRpcIdentity(credentials.identity),p_password:credentials.password,p_name:String(credentials.identity.name||''),p_action:action,p_payload:payload});
+   if(error)throw error;if(credentials!==checkerCredentials||id!==state.studentUser?.id||!data?.resources)throw Error('다시 로그인해 주세요.');resources=data.resources;store.signalChange('cloud',data.classId,data.revision);
+  }
+  if(!preview&&state.studentSnapshot?.student?.id===id)state.studentSnapshot={...state.studentSnapshot,resources};render();return resources;
+ }catch(error){throw Error(C.resourcesMessage(error));}finally{resourceSaving=false;}
 }
