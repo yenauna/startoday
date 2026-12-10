@@ -3,9 +3,11 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import path from 'node:path';
+import {rootTokens,resolveTokens} from './css-tokens.js';
 const root = path.resolve(fileURLToPath(new URL('..', import.meta.url)));
 const css = readFileSync(path.join(root, 'css/nebula.css'), 'utf8');
-const sky = css.slice(css.indexOf('  .sky-light {'), css.indexOf('Neutral reading surfaces'));
+const palette=rootTokens(readFileSync(path.join(root,'css/common.css'),'utf8'),css);
+const sky = resolveTokens(css.slice(css.indexOf('  .sky-light {'), css.indexOf('Neutral reading surfaces')),palette);
 
 test('배경은 화이트 맑은 하늘로 고정되고 애니메이션이 없다', () => {
   assert.match(sky, /background-color: #FBFAF8;/);

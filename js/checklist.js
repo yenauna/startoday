@@ -1,6 +1,8 @@
 // 기기별 점검 초안과 기록 미리보기. 학생 원자료는 바꾸지 않는다.
+import {recordLabel} from './core.js';
 const own=(object,key)=>Object.hasOwn(object||{},key);
-export const CHECK_KINDS=[['칭찬','칭찬'],['관찰','관찰'],['지도','조언']];
+// 저장 키는 기존 기록·점수 계약을 유지하고 화면 이름은 기록 목록과 공유한다.
+export const CHECK_KINDS=['칭찬','관찰','지도'].map(kind=>[kind,recordLabel({kind})]);
 export const CHECK_PRESET_KEY='startoday-check-presets-v1';
 export function checklistDraft(saved,ids=[]){
  const source=saved&&!Array.isArray(saved)&&typeof saved==='object'?saved:{checks:Array.isArray(saved)?saved:ids};

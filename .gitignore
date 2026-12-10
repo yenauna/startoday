@@ -1,3 +1,9 @@
 node_modules/
 dist/
 startoday-demo.html
+
+# 환경 설정과 개인 키는 저장소에 넣지 않는다.
+.env
+.env.*
+*.pem
+*.key

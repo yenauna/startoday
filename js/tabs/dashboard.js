@@ -49,7 +49,7 @@ export function dashboard() {
   return `${alerts}${classScoreDashboard()}<div class="dashboard-top-grid ${composer?'has-quick-composer':''}">${heroBar}${composer}${announcementEditor()}<section class="panel dashboard-schedule"><div class="row between"><div class="row dashboard-today-events"><strong>오늘 일정</strong>${C.calendarEvents(db()).filter(e => e.date === state.date && C.eventTimePeriod(e) == null).map(e => btn(esc(e.title) + (e.description ? `<small class="event-description">${esc(e.description)}</small>` : ''), () => dayEditor(state.date, '일정', null, e), 'event')).join('') || '<small class="muted today-events-empty">종일 일정이 없습니다.</small>'}${C.calendarEvents(db()).filter(e => e.isDday).sort((a, b) => a.date.localeCompare(b.date)).map(e => badge(e.title + ' ' + C.dday(e.date, state.date))).join('')}</div>${btn('+ 일정', () => dayEditor(state.date))}</div><div class="schedule registered-schedule" style="margin-top:12px">${timeSlots(state.date, false, false)}</div>${weekSummary() ? `<div class="ticker">${esc(weekSummary())}</div>` : ''}</section></div><div class="toolbar"><strong>우리 반 학생 <span class="muted">${list.length}명</span></strong><div class="row dashboard-student-controls">${btn(state.compact ? '자세히' : '간단히', () => {
     state.compact = !state.compact;
     render();
-  })}${btn('체크', () => {
+  })}${btn('빠른 점검', () => {
     state.dashMode = 'check';
     enterChecklist();
     render();
@@ -408,7 +408,7 @@ export function checkView() {
     checkedList = list.filter(s => state.checks.has(s.id)),
     missing = list.filter(s => !state.checks.has(s.id));
   if(!attendance&&detailedChecklistOn())return detailedCheckView();
-  return `${attendance?'':checklistModes()}<div class="toolbar"><h2>${attendance ? '출결 · 제외 표시' : '빠른 인원 점검'}</h2><div class="row">${!attendance ? btn('전원 체크', () => {
+  return `${attendance?'':checklistModes()}<div class="toolbar"><h2>${attendance ? '출결 · 제외 표시' : '빠른 점검'}</h2><div class="row">${!attendance ? btn('전원 체크', () => {
     state.checks = new Set(list.map(s => s.id));
     rememberChecks();
     render();

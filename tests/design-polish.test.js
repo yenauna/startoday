@@ -2,6 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {existsSync, readFileSync} from 'node:fs';
 import vm from 'node:vm';
+import {rootTokens,resolveTokens} from './css-tokens.js';
 
 const read = path => readFileSync(new URL(path, import.meta.url), 'utf8');
 
@@ -181,5 +182,5 @@ test('색감 시안은 기본 맑은 하늘 하나로 확정하고 임시 디자
   assert.equal(existsSync(new URL('../js/shared/design-theme.js', import.meta.url)), false);
   const nebula = read('../css/nebula.css');
   assert.equal(nebula.includes('data-design'), false);
-  assert.match(nebula, /--nebula-page: #FBFAF8/);
+  assert.equal(resolveTokens('var(--nebula-page)',rootTokens(read('../css/common.css'),nebula)),'#FBFAF8');
 });
