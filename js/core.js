@@ -2134,8 +2134,107 @@ export const AVATAR_CATALOG = [
     "price": 10,
     "image": "assets/avatar/outfit_1.png",
     "description": "흰 셔츠와 베이지 니트 조끼, 갈색 바지"
+  },
+  {
+    "id": "mascot_bunny",
+    "name": "분홍 토끼",
+    "category": "캐릭터",
+    "price": 30,
+    "image": "assets/avatar/mascot_bunny.webp",
+    "description": "귀를 쫑긋 세운 밝은 분홍 토끼"
+  },
+  {
+    "id": "mascot_bear",
+    "name": "민트 곰",
+    "category": "캐릭터",
+    "price": 30,
+    "image": "assets/avatar/mascot_bear.webp",
+    "description": "둥글둥글한 민트빛 곰"
+  },
+  {
+    "id": "mascot_chick",
+    "name": "노란 병아리",
+    "category": "캐릭터",
+    "price": 30,
+    "image": "assets/avatar/mascot_chick.webp",
+    "description": "머리에 작은 솜털을 단 노란 병아리"
+  },
+  {
+    "id": "mascot_penguin",
+    "name": "파란 펭귄",
+    "category": "캐릭터",
+    "price": 60,
+    "image": "assets/avatar/mascot_penguin.webp",
+    "description": "인기 마스코트 파란 펭귄"
+  },
+  {
+    "id": "mascot_lion",
+    "name": "사자",
+    "category": "캐릭터",
+    "price": 60,
+    "image": "assets/avatar/mascot_lion.webp",
+    "description": "푹신한 갈기를 뽐내는 귀여운 사자"
+  },
+  {
+    "id": "mascot_elephant",
+    "name": "코끼리",
+    "category": "캐릭터",
+    "price": 30,
+    "image": "assets/avatar/mascot_elephant.webp",
+    "description": "커다란 귀와 긴 코를 가진 회색 코끼리"
+  },
+  {
+    "id": "mascot_shiba",
+    "name": "시바",
+    "category": "캐릭터",
+    "price": 30,
+    "image": "assets/avatar/mascot_shiba.webp",
+    "description": "주황빛 털과 말린 꼬리의 시바"
+  },
+  {
+    "id": "mascot_poodle",
+    "name": "푸들",
+    "category": "캐릭터",
+    "price": 30,
+    "image": "assets/avatar/mascot_poodle.webp",
+    "description": "하얀 곱슬털의 푸들"
+  },
+  {
+    "id": "mascot_husky",
+    "name": "허스키",
+    "category": "캐릭터",
+    "price": 30,
+    "image": "assets/avatar/mascot_husky.webp",
+    "description": "파란 눈의 회색 허스키"
+  },
+  {
+    "id": "mascot_crocodile",
+    "name": "악어",
+    "category": "캐릭터",
+    "price": 30,
+    "image": "assets/avatar/mascot_crocodile.webp",
+    "description": "민트빛 털의 귀여운 악어"
+  },
+  {
+    "id": "mascot_hedgehog",
+    "name": "고슴도치",
+    "category": "캐릭터",
+    "price": 30,
+    "image": "assets/avatar/mascot_hedgehog.webp",
+    "description": "뾰족한 가시의 갈색 고슴도치"
   }
 ];
+// 마스코트는 별이 기본이다. 아무것도 장착하지 않으면 크림별이 나온다.
+// 사람용 머리·옷 레이어는 동물 마스코트에는 맞지 않으므로, 마스코트를
+// 장착한 무대에서는 머리·옷 레이어를 올리지 않는다(배경·효과만 유지).
+export const MASCOT_DEFAULT_IMAGE = 'assets/avatar/mascot_star.webp';
+export function avatarMascotItem(avatar) {
+  const id = avatar?.equipped?.['캐릭터'];
+  return AVATAR_CATALOG.find(item => item.category === '캐릭터' && item.id === id) || null;
+}
+export function avatarMascotImage(avatar) {
+  return avatarMascotItem(avatar)?.image || MASCOT_DEFAULT_IMAGE;
+}
 export function avatarSnapshot(student) {
   const owned = AVATAR_CATALOG.filter(item => Array.isArray(student?.avatarOwned) && student.avatarOwned.includes(item.id)).map(item=>item.id);
   const equipped = Object.fromEntries(AVATAR_CATALOG.filter(item => owned.includes(item.id) && student?.avatarEquipped?.[item.category] === item.id).map(item=>[item.category,item.id]));
