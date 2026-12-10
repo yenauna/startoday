@@ -70,18 +70,17 @@ function studentAvatarScene(data, options = {}) {
     preview = avatarPreviewItem(),
     // 미리보기 중인 머리·옷은 마스코트를 장착했어도 무대에 올려 본다.
     layers = preview && (preview.category === '머리' || preview.category === '옷') ? ['옷', '머리', '효과'] : mascot ? ['효과'] : ['옷', '머리', '효과'],
-    // 미리보기 중에는 움직이는 영상을 멈추고 미리보는 물건을 정적으로 크게 보여 준다.
-    // 학생화면 대시보드(home)에서는 기본 별을 무음 영상으로 보여 준다.
-    // 마스코트를 장착했으면 영상은 없고 그 마스코트의 정적 이미지가 나온다.
+    // 미리보기 중에는 움직이는 버전을 멈추고 미리보는 물건을 정적으로 크게 보여 준다.
+    // 학생화면 대시보드(home)에서는 기본 별을 투명 배경의 움직이는 WebP로 보여 준다.
+    // 마스코트를 장착했으면 움직이는 버전은 없고 그 마스코트의 정적 이미지가 나온다.
     // 옷장 화면은 정적 WebP만 쓴다. 교사 대시보드에는 캐릭터가 없고,
     // 교실화면 학생 카드는 정적 WebP만 쓴다.
-    video = !preview && options.moving ? C.avatarMascotVideo(avatar) : null,
+    moving = !preview && options.moving ? C.avatarMascotMoving(avatar) : null,
     portrait = preview && preview.category === '캐릭터'
       ? `<img src="${esc(preview.image)}" alt="" class="student-profile-image" draggable="false" data-avatar-preview="true">`
-      : video
-      // mp4 원본은 흰 배경이라, 흰색이 뒤 배경과 섞이도록 multiply로 그린다.
-      // 포스터는 투명 WebP라 로딩 전에도 흰 네모가 보이지 않는다. 소리는 없다.
-      ? `<video class="student-profile-image student-profile-video" src="${esc(video)}" poster="${esc(C.MASCOT_STAR_POSTER)}" muted loop autoplay playsinline draggable="false"><img src="${esc(C.MASCOT_STAR_POSTER)}" alt="" class="student-profile-image" draggable="false"></video>`
+      : moving
+      // 애니메이션 WebP 자체가 투명 배경이라 흰 네모가 보이지 않는다. 소리는 없다.
+      ? `<img src="${esc(moving)}" alt="" class="student-profile-image student-profile-moving" draggable="false">`
       : `<img src="${esc(C.avatarMascotImage(avatar))}" alt="" class="student-profile-image" draggable="false">`;
   return `<div class="student-character-scene"><div class="student-avatar-background" data-character-slot="background">${avatarLayer(data,'배경')}</div><div class="student-avatar-objects" data-character-slot="objects"></div><span class="student-character-shadow" aria-hidden="true"></span>${btn(`${portrait}<span class="student-character-equipment" data-character-slot="equipment" aria-hidden="true">${layers.map(category=>avatarLayer(data,category)).join('')}</span><span class="student-character-greeting" aria-hidden="true"></span>`, bounceStudentCharacter, 'student-character-layers', 'aria-label="캐릭터 인사" title="눌러서 캐릭터와 인사해요"')}</div>`;
 }

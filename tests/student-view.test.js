@@ -475,13 +475,15 @@ test('학생 화면 프로필 카드에는 기본 별 마스코트가 보이고 
   f.state.viewMode = 'student';
   const html = f.context.renderStudentShell();
   assert(html.includes('오늘의 과제'));
-  for (const present of ['student-character-scene', 'student-avatar-stage', 'assets/avatar/mascot_star_alpha.webp', 'student-wardrobe-open', '내 옷장']) assert(html.includes(present), present);
+  for (const present of ['student-character-scene', 'student-avatar-stage', 'assets/avatar/mascot_star_anim.webp', 'student-wardrobe-open', '내 옷장']) assert(html.includes(present), present);
   // 학생 화면에는 '아바타' 탭을 따로 두지 않는다.
   assert(!html.includes('아바타'));
   assert(!html.includes('character-default.webp'));
-  // 학생 대시보드(home)에서는 기본 별이 무음 영상으로 보인다. 흰 배경이 네모로
-  // 보이지 않도록 영상은 multiply로 그리고 포스터는 투명 WebP를 쓴다.
-  for (const present of ['<video', 'student-profile-video', 'assets/avatar/mascot_star.mp4', 'muted', 'loop', 'autoplay', 'playsinline', 'poster="assets/avatar/mascot_star_alpha.webp"']) assert(html.includes(present), present);
+  // 학생 대시보드(home)에서는 기본 별이 투명 배경의 움직이는 WebP로 보인다.
+  // mp4는 투명 배경을 담을 수 없어 애니메이션 WebP로 바꿨다.
+  for (const present of ['student-profile-moving', 'assets/avatar/mascot_star_anim.webp']) assert(html.includes(present), present);
+  assert(!html.includes('<video'));
+  assert(!html.includes('mascot_star.mp4'));
 });
 test('학생 화면에는 아바타 탭이 따로 없고 옷장에서만 옷 가게에 들어갔다 나온다', () => {
   const f = fixture(),

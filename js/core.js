@@ -2607,17 +2607,16 @@ export const AVATAR_CATALOG = [
 // 사람용 머리·옷 레이어는 동물 마스코트에는 맞지 않으므로, 마스코트를
 // 장착한 무대에서는 머리·옷 레이어를 올리지 않는다(배경·효과만 유지).
 export const MASCOT_DEFAULT_IMAGE = 'assets/avatar/mascot_star.webp';
-// 움직이는 별 영상은 소리가 없는 무음 영상이다(학교용). 학생화면 대시보드에서
-// 기본 별이 보일 때만 영상으로 보여 주고, 마스코트를 장착하면 그 마스코트의
+// 움직이는 별은 소리가 없는 무음 애니메이션이다(학교용). 학생화면 대시보드에서
+// 기본 별이 보일 때만 움직이는 버전으로 보여 주고, 마스코트를 장착하면 그 마스코트의
 // 정적 WebP를 보여 준다. 교실화면에서는 마스코트를 보여 주지 않고, 랜덤뽑기
 // 결과에서 뽑힌 학생의 마스코트를 크게 보여 준다. 교사 대시보드에는 캐릭터를
 // 보여 주지 않는다.
-export const MASCOT_STAR_VIDEO = 'assets/avatar/mascot_star.mp4';
-// 움직이는 별 영상의 흰 배경을 없앤 투명 포스터. mp4·WebP 원본은 흰 배경이라
-// 대시보드에서 네모난 흰 사각형으로 보이므로, 포스터는 흰색을 키잉한 투명 WebP를 쓴다.
-export const MASCOT_STAR_POSTER = 'assets/avatar/mascot_star_alpha.webp';
-export function avatarMascotVideo(avatar) {
-  return avatarMascotItem(avatar) ? null : MASCOT_STAR_VIDEO;
+// mp4는 투명 배경을 담을 수 없고 이 환경의 VP9/VP8 인코더는 알파를 저장하지
+// 못하므로, 움직이는 별은 투명 배경의 애니메이션 WebP로 제공한다.
+export const MASCOT_STAR_ANIM = 'assets/avatar/mascot_star_anim.webp';
+export function avatarMascotMoving(avatar) {
+  return avatarMascotItem(avatar) ? null : MASCOT_STAR_ANIM;
 }
 export function avatarMascotItem(avatar) {
   const id = avatar?.equipped?.['캐릭터'];

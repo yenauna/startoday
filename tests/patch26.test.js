@@ -59,7 +59,7 @@ test('교실화면 학급 점수 영역은 작아지고 점수별 항목은 2열
  assert(css.includes('.class-score-rules { flex:1 1 auto; display:grid; grid-template-columns:repeat(2,minmax(0,1fr))'),'rules are two columns');
  const classroomCss=readFileSync(new URL('../css/classroom.css',import.meta.url),'utf8');
  assert(/\.lockscreen \.classroom-student \.classroom-student-name \{[^}]*white-space:nowrap/.test(classroomCss),'classroom student name does not wrap');
- assert(css.includes('video.student-profile-video{background:transparent;mix-blend-mode:multiply}'),'moving star video blends its white background away');
+ assert(!css.includes('video.student-profile-video'),'moving star is a transparent animated WebP now, no video multiply hack');
 });
 test('교실화면 학생 카드에는 마스코트를 보여 주지 않는다',()=>{
  const d=fixture();
