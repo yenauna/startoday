@@ -2,10 +2,11 @@
 // icon은 교사 화면과 같은 1.5px 라인 SVG 이름이다(js/components/icons.js).
 export const STUDENT_MAIN_TABS = [
   {key: 'home', label: '별빛 교실', icon: 'home'},
-  {key: 'avatar', label: '아바타', icon: 'sparkles'},
   {key: 'economy', label: '시장', icon: 'market'},
   {key: 'square', label: '광장', icon: 'plaza'}
 ];
+// 학생 화면에는 캐릭터(아바타) 탭을 따로 두지 않는다. 옷장은 프로필 카드의
+// '내 옷장' 버튼으로만 들어가고, 옷 가게도 옷장 안에서만 갈 수 있다.
 export const STUDENT_SQUARE_TABS = [
   {key: 'votes', label: '투표'},
   {key: 'books', label: '책방'},
