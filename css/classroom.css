@@ -50,7 +50,7 @@
 .lockscreen .students.classroom-students { flex:1 1 0; min-height:0; width:100%; display:grid; grid-template-columns:repeat(var(--classroom-cols,5),minmax(0,1fr)); grid-template-rows:repeat(var(--classroom-rows,5),minmax(0,1fr)); gap:8px; }
 .lockscreen .classroom-student { min-width:0; min-height:0; height:100%; display:flex; flex-direction:column; align-items:stretch; justify-content:flex-start; overflow:hidden; padding:8px 10px; cursor:default; }
 .lockscreen .classroom-student .student-head { flex:0 0 auto; margin:0 0 4px; padding:0; background:none; border-radius:0; box-shadow:none; }
-.lockscreen .classroom-student .classroom-student-name { font-size:18px; font-weight:700; line-height:1.35; background:none; color:var(--st-text); white-space:normal; overflow-wrap:anywhere; }
+.lockscreen .classroom-student .classroom-student-name { font-size:18px; font-weight:700; line-height:1.35; background:none; color:var(--st-text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .lockscreen .classroom-score { flex:0 0 auto; display:flex; gap:4px; align-items:baseline; margin:0 0 4px; }
 .lockscreen .classroom-score .score-star { color:#F59E0B; font-size:19px; }
 .lockscreen .classroom-score .score-total { color:#232120; font-size:18px; font-weight:700; }
