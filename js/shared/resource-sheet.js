@@ -1,12 +1,9 @@
 // 첫 시트의 저장된 셀 값만 읽는다. 수식·외부 링크·매크로는 실행하지 않는다.
-import {unzipSync} from '../../vendor/resource-zip-0.8.2.js';
-const LIMIT=8*1024*1024;
-export function readResourceXlsx(bytes){try{return readSheet(bytes);}catch(error){if(/[가-힣]/u.test(error.message))throw error;throw Error('XLSX 파일을 읽지 못했습니다. CSV 파일이나 붙여넣기를 이용해 주세요.');}}
-const elements=(node,name)=>[...(node?.getElementsByTagNameNS('*',name)||[])];
-function readSheet(bytes){
- if(!(bytes instanceof Uint8Array)||bytes.length>5*1024*1024)throw Error('파일은 5MB 이내로 올려 주세요.');
- let count=0,total=0;const files=unzipSync(bytes,{filter:entry=>{if(++count>200||entry.originalSize>LIMIT||(total+=entry.originalSize)>LIMIT)throw Error('압축을 푼 파일이 너무 큽니다. 첫 시트의 내용만 줄여 주세요.');return /^(?:xl\/(?:sharedStrings\.xml|styles\.xml|workbook\.xml|_rels\/workbook\.xml\.rels|worksheets\/sheet[^/]*\.xml))$/.test(entry.name);}});
- const xml=name=>{const data=files[name];if(!data)return null;const text=new TextDecoder().decode(data);if(/<!DOCTYPE|<!ENTITY/iu.test(text))throw Error('읽을 수 없는 문서 형식입니다.');const doc=new DOMParser().parseFromString(text,'application/xml');if(doc.querySelector('parsererror'))throw Error('시트 내용을 읽을 수 없습니다.');return doc;};
+import {resourceArchive,resourceXml,xmlElements as elements} from './resource-archive.js';
+export function readResourceXlsx(bytes,Parser){try{return readSheet(bytes,Parser);}catch(error){if(/[가-힣]/u.test(error.message))throw error;throw Error('XLSX 파일을 읽지 못했습니다. CSV 파일이나 붙여넣기를 이용해 주세요.');}}
+function readSheet(bytes,Parser){
+ const files=resourceArchive(bytes,name=>/^(?:xl\/(?:sharedStrings\.xml|styles\.xml|workbook\.xml|_rels\/workbook\.xml\.rels|worksheets\/sheet[^/]*\.xml))$/.test(name));
+ const xml=name=>resourceXml(files[name],Parser);
  const workbook=xml('xl/workbook.xml'),first=elements(workbook,'sheet')[0],relId=first?.getAttribute('r:id'),rels=xml('xl/_rels/workbook.xml.rels');
  const relation=elements(rels,'Relationship').find(row=>row.getAttribute('Id')===relId);if(relation?.getAttribute('TargetMode')==='External')throw Error('외부 시트는 읽을 수 없습니다.');
  const target=relation?.getAttribute('Target')||'worksheets/sheet1.xml';if(!/^(?:\/xl\/)?(?:worksheets\/sheet[^/]*\.xml)$/u.test(target))throw Error('첫 시트를 찾을 수 없습니다.');
