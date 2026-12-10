@@ -2431,6 +2431,14 @@ export function demoDB() {
   s5.avatarOwned = [...(s5.avatarOwned || []), mascot5.id];
   database.economy_tx.push({id: uid(), studentId: s5.id, type: '아바타구매', amount: -mascot5.price, itemId: mascot5.id, itemName: mascot5.name, itemCategory: mascot5.category, status: null, memo: '', createdAt: at(schoolDay(-3), '12:00')});
   s5.avatarEquipped = {'캐릭터': mascot5.id};
+  // 배경 구매·장착 (마스코트와 따로 사서 조합한다. 5번은 고양이와 은하수 우주,
+  // 7번은 기본 크림별과 무지개 성을 조합해 배경만으로도 무대가 바뀌는 것을 보여 준다.)
+  for (const [no, itemId] of [[5, 'bg_galaxy'], [7, 'bg_rainbow_castle']]) {
+    const s = studentNo(no), item = AVATAR_CATALOG.find(i => i.id === itemId);
+    s.avatarOwned = [...(s.avatarOwned || []), itemId];
+    database.economy_tx.push({id: uid(), studentId: s.id, type: '아바타구매', amount: -item.price, itemId: item.id, itemName: item.name, itemCategory: item.category, status: null, memo: '', createdAt: at(schoolDay(-3), '12:00')});
+    s.avatarEquipped = {...(s.avatarEquipped || {}), '배경': itemId};
+  }
   // 금융: 예금 2건(진행 중·만기) + 주식 시세·보유·주문
   const starsOf = s => scores(database, s.id, '', today()).total,
     bankTier = stars => [{minStars: 0, ratePercent: 2}, {minStars: 10, ratePercent: 3}, {minStars: 30, ratePercent: 4}, {minStars: 50, ratePercent: 5}].filter(t => t.minStars <= stars).at(-1);
@@ -2642,6 +2650,198 @@ export const AVATAR_CATALOG = [
     "price": 30,
     "image": "assets/avatar/mascot_cat_scottish.webp",
     "description": "접힌 귀의 스코티시 폴드 고양이"
+  },
+  {
+    "id": "bg_pastel_meadow",
+    "name": "파스텔 들판",
+    "category": "배경",
+    "price": 30,
+    "image": "assets/background/bg_pastel_meadow.webp",
+    "description": "부드러운 파스텔 색의 넓은 들판"
+  },
+  {
+    "id": "bg_sunny_window",
+    "name": "햇살 창가",
+    "category": "배경",
+    "price": 30,
+    "image": "assets/background/bg_sunny_window.webp",
+    "description": "햇살이 들어오는 따뜻한 창가"
+  },
+  {
+    "id": "bg_blue_sky",
+    "name": "푸른 하늘 구름",
+    "category": "배경",
+    "price": 30,
+    "image": "assets/background/bg_blue_sky.webp",
+    "description": "파란 하늘에 둥둥 뜬 하얀 구름"
+  },
+  {
+    "id": "bg_green_forest",
+    "name": "숲속",
+    "category": "배경",
+    "price": 30,
+    "image": "assets/background/bg_green_forest.webp",
+    "description": "초록 잎이 무성한 고요한 숲속"
+  },
+  {
+    "id": "bg_beach",
+    "name": "해변",
+    "category": "배경",
+    "price": 30,
+    "image": "assets/background/bg_beach.webp",
+    "description": "파도가 찰랑이는 맑은 해변"
+  },
+  {
+    "id": "bg_snowy_field",
+    "name": "눈밭",
+    "category": "배경",
+    "price": 30,
+    "image": "assets/background/bg_snowy_field.webp",
+    "description": "하얗게 쌓인 눈이 반짝이는 눈밭"
+  },
+  {
+    "id": "bg_autumn_leaves",
+    "name": "가을 낙엽",
+    "category": "배경",
+    "price": 30,
+    "image": "assets/background/bg_autumn_leaves.webp",
+    "description": "노랗고 빨간 낙엽이 흩날리는 가을 숲"
+  },
+  {
+    "id": "bg_night_sky",
+    "name": "밤하늘 별",
+    "category": "배경",
+    "price": 30,
+    "image": "assets/background/bg_night_sky.webp",
+    "description": "별이 총총한 고요한 밤하늘"
+  },
+  {
+    "id": "bg_library",
+    "name": "도서관",
+    "category": "배경",
+    "price": 30,
+    "image": "assets/background/bg_library.webp",
+    "description": "책이 가득한 아늑한 도서관"
+  },
+  {
+    "id": "bg_playground",
+    "name": "놀이터",
+    "category": "배경",
+    "price": 30,
+    "image": "assets/background/bg_playground.webp",
+    "description": "미끄럼틀과 그네가 있는 신나는 놀이터"
+  },
+  {
+    "id": "bg_camping",
+    "name": "캠핑장",
+    "category": "배경",
+    "price": 30,
+    "image": "assets/background/bg_camping.webp",
+    "description": "노을 지는 저녁의 아늑한 캠핑장"
+  },
+  {
+    "id": "bg_classroom_sunset",
+    "name": "석양 교실",
+    "category": "배경",
+    "price": 30,
+    "image": "assets/background/bg_classroom_sunset.webp",
+    "description": "석양빛이 드는 따뜻한 교실"
+  },
+  {
+    "id": "bg_aurora_sky",
+    "name": "오로라 하늘",
+    "category": "배경",
+    "price": 60,
+    "image": "assets/background/bg_aurora_sky.webp",
+    "description": "인기 배경 초록빛 오로라가 흐르는 신비한 하늘"
+  },
+  {
+    "id": "bg_cherry_blossom",
+    "name": "벚꽃 정원",
+    "category": "배경",
+    "price": 60,
+    "image": "assets/background/bg_cherry_blossom.webp",
+    "description": "인기 배경 벚꽃잎이 흩날리는 분홍빛 정원"
+  },
+  {
+    "id": "bg_savanna_sunset",
+    "name": "해질녘 사바나",
+    "category": "배경",
+    "price": 60,
+    "image": "assets/background/bg_savanna_sunset.webp",
+    "description": "인기 배경 해가 지는 황금빛 사바나"
+  },
+  {
+    "id": "bg_underwater_sea",
+    "name": "바닷속",
+    "category": "배경",
+    "price": 60,
+    "image": "assets/background/bg_underwater_sea.webp",
+    "description": "인기 배경 물고기가 헤엄치는 푸른 바닷속"
+  },
+  {
+    "id": "bg_christmas_village",
+    "name": "크리스마스 마을",
+    "category": "배경",
+    "price": 60,
+    "image": "assets/background/bg_christmas_village.webp",
+    "description": "인기 배경 눈 내리는 따뜻한 크리스마스 마을"
+  },
+  {
+    "id": "bg_halloween_night",
+    "name": "할로윈 밤",
+    "category": "배경",
+    "price": 60,
+    "image": "assets/background/bg_halloween_night.webp",
+    "description": "인기 배경 호박등이 반짝이는 신나는 할로윈 밤"
+  },
+  {
+    "id": "bg_rainbow_bridge",
+    "name": "무지개 다리",
+    "category": "배경",
+    "price": 60,
+    "image": "assets/background/bg_rainbow_bridge.webp",
+    "description": "인기 배경 구름 위를 가로지르는 무지개 다리"
+  },
+  {
+    "id": "bg_rainbow_castle",
+    "name": "무지개 성",
+    "category": "배경",
+    "price": 100,
+    "image": "assets/background/bg_rainbow_castle.webp",
+    "description": "스페셜 배경 무지개가 걸린 반짝이는 성"
+  },
+  {
+    "id": "bg_galaxy",
+    "name": "은하수 우주",
+    "category": "배경",
+    "price": 100,
+    "image": "assets/background/bg_galaxy.webp",
+    "description": "스페셜 배경 은하수가 흐르는 신비한 우주"
+  },
+  {
+    "id": "bg_magic_castle",
+    "name": "마법 성",
+    "category": "배경",
+    "price": 100,
+    "image": "assets/background/bg_magic_castle.webp",
+    "description": "스페셜 배경 별빛이 반짝이는 신비한 마법 성"
+  },
+  {
+    "id": "bg_dragon_palace",
+    "name": "용궁",
+    "category": "배경",
+    "price": 100,
+    "image": "assets/background/bg_dragon_palace.webp",
+    "description": "스페셜 배경 바닷속 반짝이는 신비한 용궁"
+  },
+  {
+    "id": "bg_jewel_cave",
+    "name": "보석 동굴",
+    "category": "배경",
+    "price": 100,
+    "image": "assets/background/bg_jewel_cave.webp",
+    "description": "스페셜 배경 보석이 반짝이는 신비한 보석 동굴"
   }
 ];
 // 마스코트는 별이 기본이다. 아무것도 장착하지 않으면 크림별이 나온다.
@@ -2665,6 +2865,15 @@ export function avatarMascotItem(avatar) {
 }
 export function avatarMascotImage(avatar) {
   return avatarMascotItem(avatar)?.image || MASCOT_DEFAULT_IMAGE;
+}
+// 장착한 배경: 없으면 null이다. 배경은 마스코트 뒤의 정사각형 무대에 깔리고,
+// 마스코트가 없어도(기본 크림별) 함께 쓸 수 있다.
+export function avatarBackgroundItem(avatar) {
+  const id = avatar?.equipped?.['배경'];
+  return AVATAR_CATALOG.find(item => item.category === '배경' && item.id === id) || null;
+}
+export function avatarBackgroundImage(avatar) {
+  return avatarBackgroundItem(avatar)?.image || null;
 }
 // 랜덤뽑기 결과용: 뽑힌 항목이 학생이면 그 학생의 마스코트 이미지 경로를,
 // 학생이 아니거나(직접 입력·저장 목록) 찾을 수 없으면 null을 돌려준다.
