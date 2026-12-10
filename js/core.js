@@ -2297,6 +2297,9 @@ export const MASCOT_DEFAULT_IMAGE = 'assets/avatar/mascot_star.webp';
 // 정적 WebP를 보여 준다. 교실화면 학생 카드는 정적 WebP만 쓰고, 교사 대시보드에는
 // 캐릭터를 보여 주지 않는다.
 export const MASCOT_STAR_VIDEO = 'assets/avatar/mascot_star.mp4';
+// 움직이는 별 영상의 흰 배경을 없앤 투명 포스터. mp4·WebP 원본은 흰 배경이라
+// 대시보드에서 네모난 흰 사각형으로 보이므로, 포스터는 흰색을 키잉한 투명 WebP를 쓴다.
+export const MASCOT_STAR_POSTER = 'assets/avatar/mascot_star_alpha.webp';
 export function avatarMascotVideo(avatar) {
   return avatarMascotItem(avatar) ? null : MASCOT_STAR_VIDEO;
 }

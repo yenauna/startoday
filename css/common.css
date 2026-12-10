@@ -1556,6 +1556,9 @@ button.subject-color.subject-stripe:focus-visible { outline:2px solid var(--subj
 .student-home-village .student-avatar-stage .student-profile-image,
 .student-home-village .student-avatar-stage .student-character-greeting{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 .student-home-village .student-avatar-stage .student-profile-image{-webkit-user-drag:none;user-drag:none}
+/* 움직이는 별 mp4는 흰 배경이라, 흰색이 뒤의 무대와 섞이도록 multiply로 그린다.
+   포스터는 투명 WebP라 로딩 전에도 흰 네모가 보이지 않는다. */
+.student-home-village .student-avatar-stage video.student-profile-video{background:transparent;mix-blend-mode:multiply}
 .student-home-village .student-avatar-stage .student-character-layers:focus{outline:none}
 .student-home-village .student-avatar-stage .student-character-layers:focus-visible{outline:3px solid var(--st-focus);outline-offset:-3px}
 .student-home-village .student-avatar-stage .student-character-layers.is-pointer-focused:focus-visible{outline:none}
@@ -3310,14 +3313,14 @@ input[type="checkbox"]:not(:where([role="switch"],.toggle,.switch,[data-custom-s
 .class-score-band-row .class-score-band-delete { align-self:start; margin-top:var(--space-3); }
 .class-score-settings-actions { margin-top:var(--space-2); }
 .class-score-settings [role=status] { font-size:var(--type-label); }
-.classroom-score-layout { display:grid; grid-template-columns:minmax(0,1fr) clamp(160px,24vw,240px); gap:var(--space-1); height:384px; }
+.classroom-score-layout { display:grid; grid-template-columns:minmax(0,1fr) clamp(160px,24vw,240px); gap:var(--space-1); height:224px; }
 #app .classroom-score-layout>.classroom-schedule { min-width:0; min-height:0; margin:0; overflow:auto; pointer-events:auto; touch-action:pan-y; overscroll-behavior:contain; }
 #app .class-score-classroom { display:flex; flex-direction:column; align-items:stretch; justify-content:start; gap:var(--space-1); height:100%; min-width:0; min-height:0; padding:var(--space-1); margin:0; }
-#app .class-score-classroom .class-score-total { font-size:calc(clamp(56px,6vw,80px) / var(--score-scale)); }
+#app .class-score-classroom .class-score-total { font-size:calc(clamp(36px,4vw,48px) / var(--score-scale)); }
 .class-score-classroom-metric { display:flex; align-items:center; justify-content:center; gap:var(--space-1); text-align:center; flex:0 0 auto; }
-.class-score-rules { flex:1 1 auto; display:grid; grid-template-columns:minmax(0,1fr); align-content:start; list-style:none; padding:0; margin:0; gap:var(--space-1); min-height:0; overflow-y:auto; font-size:var(--type-label); }
+.class-score-rules { flex:1 1 auto; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); align-content:start; list-style:none; padding:0; margin:0; gap:4px; min-height:0; overflow-y:auto; font-size:11px; }
 
-.class-score-rule { display:block; text-align:start; gap:var(--space-1); padding:var(--space-1); min-width:0; word-break:keep-all; overflow-wrap:anywhere; font-size:inherit; }
+.class-score-rule { display:block; text-align:start; gap:4px; padding:4px 6px; min-width:0; word-break:keep-all; overflow-wrap:anywhere; font-size:inherit; line-height:1.3; }
 #app .class-score-rule>strong { font-size:inherit; font-weight:600; }
 #app .class-score-rule.is-applied,#app .class-score-rule.is-applied>strong { font-weight:800; }
 @media(max-width:640px) {
@@ -3328,7 +3331,8 @@ input[type="checkbox"]:not(:where([role="switch"],.toggle,.switch,[data-custom-s
  .class-score-band-row .class-score-band-delete { grid-column:3; grid-row:1; }
  .classroom-score-layout { grid-template-columns:minmax(0,1fr); height:auto; }
  #app .classroom-score-layout>.classroom-schedule { height:224px; }
- #app .classroom-score-layout>.class-score-classroom { display:grid; grid-template-columns:auto minmax(0,1fr); height:240px; }
+ #app .classroom-score-layout>.class-score-classroom { display:grid; grid-template-columns:auto minmax(0,1fr); height:180px; }
+ #app .class-score-classroom .class-score-rules { grid-template-columns:minmax(0,1fr); }
  .class-score-classroom-metric { flex-direction:column; gap:0; }
  #app .classroom-score-layout .schedule.registered-schedule { grid-template-columns:repeat(2,minmax(0,1fr)); gap:var(--space-1); }
  #app .classroom-score-layout .slot { padding:var(--space-1); }

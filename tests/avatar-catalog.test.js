@@ -8,6 +8,7 @@ test('새 카탈로그는 PNG 머리·교복 2개와 마스코트 19종이며 �
  assert.deepEqual(C.AVATAR_CATALOG.filter(x=>x.category==='캐릭터').map(x=>x.name),['분홍 토끼','민트 곰','노란 병아리','파란 펭귄','사자','코끼리','시바','푸들','허스키','악어','고슴도치','불 용','나무 용','빛나는 용','물 용','구름 용','페르시안','샴','스코티시 폴드']);
  assert.equal(C.avatarMascotImage(C.avatarSnapshot({})),'assets/avatar/mascot_star.webp');
  assert.equal(C.avatarMascotVideo(C.avatarSnapshot({})),'assets/avatar/mascot_star.mp4');
+ assert.equal(C.MASCOT_STAR_POSTER,'assets/avatar/mascot_star_alpha.webp');
  assert.equal(C.avatarMascotVideo(C.avatarSnapshot({avatarOwned:['mascot_bunny'],avatarEquipped:{'캐릭터':'mascot_bunny'}})),null);
  assert.equal(C.avatarMascotImage(C.avatarSnapshot({avatarOwned:['mascot_bunny'],avatarEquipped:{'캐릭터':'mascot_bunny'}})),'assets/avatar/mascot_bunny.webp');
  for(const avatarOwned of [undefined,null,{},'hair_1',42])assert.deepEqual(C.avatarSnapshot({avatarOwned}).owned,[]);
