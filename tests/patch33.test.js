@@ -18,6 +18,10 @@ test('아바타 구매는 카탈로그 가격만 차감하며 중복·미보유�
  d=C.applyOps(d,C.avatarOps(d,'s','mascot_penguin','buy'));assert.equal(C.studentBalance(d,'s'),0);
  // 새로 추가된 사자(60)는 잔액이 0이면 살 수 없다.
  assert.throws(()=>C.avatarOps(d,'s','mascot_lion','buy'),/잔액/);assert.equal(C.AVATAR_CATALOG.find(x=>x.id==='mascot_lion').price,60);
+ // 스페셜 용 5종(100)은 잔액이 0이면 살 수 없고, 카탈로그에 전부 있다.
+ for(const id of ['mascot_dragon_fire','mascot_dragon_wood','mascot_dragon_glowing','mascot_dragon_water','mascot_dragon_cloud'])assert.equal(C.AVATAR_CATALOG.find(x=>x.id===id).price,100);assert.throws(()=>C.avatarOps(d,'s','mascot_dragon_fire','buy'),/잔액/);
+ // 고양이 3종(30)은 일반 마스코트 가격이다.
+ for(const id of ['mascot_cat_persian','mascot_cat_siamese','mascot_cat_scottish'])assert.equal(C.AVATAR_CATALOG.find(x=>x.id===id).price,30);
  d=C.applyOps(d,C.avatarOps(d,'s','mascot_penguin','equip'));assert.equal(C.studentBalance(d,'s'),0);assert.equal(C.avatarSnapshot(d.students[0]).equipped['캐릭터'],'mascot_penguin');
  d=C.applyOps(d,C.avatarOps(d,'s','mascot_penguin','equip'));assert.deepEqual(C.avatarSnapshot(d.students[0]).equipped,{});assert.equal(C.avatarMascotImage(C.avatarSnapshot(d.students[0])),'assets/avatar/mascot_star.webp');
  assert.doesNotThrow(()=>C.validateBackup({app:'startoday',version:1,data:d}));assert.deepEqual(C.avatarSnapshot(JSON.parse(JSON.stringify(d.students[0]))).owned,['hair_1','mascot_bunny','mascot_penguin']);
