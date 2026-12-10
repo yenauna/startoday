@@ -32,6 +32,12 @@ let studentEconomyTab = 'assets',
   studentEconomySaving = false,
   studentSquareTab = 'votes';
 let avatarTab = 'closet', avatarCategory = '캐릭터', avatarSaving = false;
+// 옷 가게 미리보기: 상점에서 누른 물건을 무대에 임시로만 올려 본다.
+// 구매·장착·잔액에 전혀 손대지 않는 화면 상태라 store/db에는 저장하지 않는다.
+let avatarPreview = null;
+function avatarPreviewItem() {
+  return avatarPreview ? C.AVATAR_CATALOG.find(item => item.id === avatarPreview) || null : null;
+}
 
 export function studentViewScrollKey() {
   return [state.impersonatingStudentId || state.studentUser?.id || 'login', studentSection, studentSquareTab, praiseStudentMode(), studentEconomyTab, studentEconomyCategory, avatarTab, avatarCategory].join(':');
@@ -53,19 +59,26 @@ function avatarViewState(data) {
   return C.avatarSnapshot({avatarOwned:data.avatar?.owned,avatarEquipped:data.avatar?.equipped});
 }
 function avatarLayer(data, category) {
+  const preview = avatarPreviewItem();
+  if (preview && preview.category === category) return `<img src="${esc(preview.image)}" class="avatar-layer avatar-layer-${category}" alt="" draggable="false" data-avatar-item="${esc(preview.id)}" data-avatar-preview="true">`;
   const avatar = avatarViewState(data);
   const item = C.AVATAR_CATALOG.find(item => item.category === category && avatar.owned.includes(item.id) && avatar.equipped[category] === item.id);
   return item ? `<img src="${esc(item.image)}" class="avatar-layer avatar-layer-${category}" alt="" draggable="false" data-avatar-item="${esc(item.id)}">` : '';
 }
 function studentAvatarScene(data, options = {}) {
   const avatar = avatarViewState(data), mascot = C.avatarMascotItem(avatar),
-    layers = mascot ? ['효과'] : ['옷', '머리', '효과'],
+    preview = avatarPreviewItem(),
+    // 미리보기 중인 머리·옷은 마스코트를 장착했어도 무대에 올려 본다.
+    layers = preview && (preview.category === '머리' || preview.category === '옷') ? ['옷', '머리', '효과'] : mascot ? ['효과'] : ['옷', '머리', '효과'],
+    // 미리보기 중에는 움직이는 영상을 멈추고 미리보는 물건을 정적으로 크게 보여 준다.
     // 학생화면 대시보드(home)에서는 기본 별을 무음 영상으로 보여 준다.
     // 마스코트를 장착했으면 영상은 없고 그 마스코트의 정적 이미지가 나온다.
-    // 아바타 탭은 정적 WebP만 쓴다. 교사 대시보드에는 캐릭터가 없고,
+    // 옷장 화면은 정적 WebP만 쓴다. 교사 대시보드에는 캐릭터가 없고,
     // 교실화면 학생 카드는 정적 WebP만 쓴다.
-    video = options.moving ? C.avatarMascotVideo(avatar) : null,
-    portrait = video
+    video = !preview && options.moving ? C.avatarMascotVideo(avatar) : null,
+    portrait = preview && preview.category === '캐릭터'
+      ? `<img src="${esc(preview.image)}" alt="" class="student-profile-image" draggable="false" data-avatar-preview="true">`
+      : video
       // mp4 원본은 흰 배경이라, 흰색이 뒤 배경과 섞이도록 multiply로 그린다.
       // 포스터는 투명 WebP라 로딩 전에도 흰 네모가 보이지 않는다. 소리는 없다.
       ? `<video class="student-profile-image student-profile-video" src="${esc(video)}" poster="${esc(C.MASCOT_STAR_POSTER)}" muted loop autoplay playsinline draggable="false"><img src="${esc(C.MASCOT_STAR_POSTER)}" alt="" class="student-profile-image" draggable="false"></video>`
@@ -75,10 +88,13 @@ function studentAvatarScene(data, options = {}) {
 function studentAvatarView(data) {
   const avatar=avatarViewState(data);
   const balance=Number.isFinite(data.economy?.balance)?data.economy.balance:0;
+  const preview=avatarPreviewItem();
   const list=C.AVATAR_CATALOG.filter(item=>avatarTab==='closet' ? avatar.owned.includes(item.id) : item.category===avatarCategory);
-  return `<main class="student-avatar-manager student-home-village"><h1>아바타</h1><p>보유 ${points(balance)}</p><div class="student-avatar-stage">${studentAvatarScene(data)}</div><nav class="economy-subtabs">${[['closet','내 옷장'],['shop','옷 가게']].map(([tab,label])=>btn(label,()=>{avatarTab=tab;render();},avatarTab===tab?'active':'')).join('')}</nav>${avatarTab==='shop'?`<nav class="economy-subtabs">${['캐릭터','머리','옷','효과','배경'].map(category=>btn(category,()=>{avatarCategory=category;render();},avatarCategory===category?'active':'')).join('')}</nav>`:''}<div class="avatar-catalog">${list.map(item=>{
+  // 학생 화면에는 '아바타' 탭을 따로 두지 않고 '내 옷장'만 둔다. 옷 가게는
+  // 옷장 안의 버튼으로만 들어갔다가 '내 옷장으로 돌아가기'로 돌아온다.
+  return `<main class="student-avatar-manager student-home-village"><h1>내 옷장</h1><p>보유 ${points(balance)}</p><div class="student-avatar-stage"${preview?` data-preview-item="${esc(preview.id)}"`:''}>${studentAvatarScene(data)}</div>${preview?`<p class="student-avatar-preview-note">미리보기 중: ${esc(preview.name)} · 아직 구매하지 않았어요 ${btn('미리보기 끄기',()=>{avatarPreview=null;render();},'student-preview-close','aria-label="미리보기 끄기"')}</p>`:''}${avatarTab==='closet'?btn('옷 가게 가기',()=>{avatarTab='shop';avatarPreview=null;render();},'student-shop-open','aria-label="옷 가게 가기"'):`<div class="student-avatar-shop-actions">${btn('← 내 옷장으로 돌아가기',()=>{avatarTab='closet';avatarPreview=null;render();},'student-closet-back','aria-label="내 옷장으로 돌아가기"')}</div><nav class="economy-subtabs">${['캐릭터','머리','옷','효과','배경'].map(category=>btn(category,()=>{avatarCategory=category;render();},avatarCategory===category?'active':'')).join('')}</nav>`}<div class="avatar-catalog">${list.map(item=>{
     const owned=avatar.owned.includes(item.id),equipped=avatar.equipped[item.category]===item.id,action=avatarTab==='closet'?'equip':'buy';
-    return `<article class="avatar-item" data-avatar-id="${esc(item.id)}" data-avatar-category="${esc(item.category)}"><div class="avatar-item-thumb"><img src="${esc(item.image)}" alt="${esc(item.name)}" draggable="false"></div><h3>${esc(item.name)}</h3><small>${esc(item.category)} · ${points(item.price)}</small><p>${esc(item.description || '')}</p>${btn(avatarTab==='closet'?(equipped?'장착 해제':'장착'):(owned?'보유 중':'구매'),()=>studentAvatarAct(action,item.id),'',avatarSaving || avatarTab==='shop'&&(owned || balance<item.price)?'disabled':'')}</article>`;
+    return `<article class="avatar-item" data-avatar-id="${esc(item.id)}" data-avatar-category="${esc(item.category)}"><div class="avatar-item-thumb"><img src="${esc(item.image)}" alt="${esc(item.name)}" draggable="false"></div><h3>${esc(item.name)}</h3><small>${esc(item.category)} · ${points(item.price)}</small><p>${esc(item.description || '')}</p>${btn(avatarTab==='closet'?(equipped?'장착 해제':'장착'):(owned?'보유 중':'구매'),()=>studentAvatarAct(action,item.id),'',avatarSaving || avatarTab==='shop'&&(owned || balance<item.price)?'disabled':'')}${avatarTab==='shop'?btn(avatarPreview?.id===item.id?'미리보기 끄기':'미리보기',()=>{avatarPreview=avatarPreview===item.id?null:item.id;render();},'student-preview-toggle',`aria-label="${avatarPreview?.id===item.id?'미리보기 끄기':'미리보기'}: ${esc(item.name)}"`):''}</article>`;
   }).join('') || `<p class="muted">${avatarTab==='closet'?'옷 가게에서 나만의 물건을 골라 보세요.':'이 카테고리는 아직 준비 중이에요.'}</p>`}</div></main>`;
 }
 async function studentAvatarAct(action,itemId) {
@@ -104,7 +120,7 @@ async function studentAvatarAct(action,itemId) {
       state.studentSnapshot=data.snapshot;store.signalChange('cloud',data.classId,data.revision);
     }
     if(id!==(state.impersonatingStudentId || state.studentUser?.id))return;
-    if(action==='buy')avatarTab='closet';
+    if(action==='buy'){avatarTab='closet';avatarPreview=null;}
     avatarSaving=false;
     render();rendered=true;toast(action==='buy'?'옷장에 담았어요.':'장착 상태를 저장했어요.');
   } finally {
@@ -455,6 +471,7 @@ export function renderStudentShell() {
     studentEconomyCategory = '전체';
     avatarTab = 'closet';
     avatarCategory = '캐릭터';
+    avatarPreview = null;
   }
   const economyNavigation = `<nav class="economy-subtabs" aria-label="학생 화면">${STUDENT_MAIN_TABS.map(({key,label,icon:tabIcon})=>btn(icon(tabIcon)+`<span>${label}</span>`,()=>{studentSection=key;render();if(key==='economy')studentFinanceAct('refresh').catch(error=>toast(economyMessage(error)));},studentSection===key?'active':'',`aria-pressed="${studentSection===key}"`)).join('')}</nav>`;
   const economyContent = () => studentEconomyView(data.economy, studentEconomyTab, studentEconomyCategory, tab => {
@@ -470,10 +487,13 @@ export function renderStudentShell() {
   const profileAreas = Object.fromEntries(C.areaScoreEntries(data.score.areas || {}));
   const progress=C.studentTodayProgress(data);
   const profileHeading=`<div class="student-profile-info"><small class="student-profile-class">${esc(data.className)}</small><div class="student-profile-topline"><h1 class="student-profile-name">${esc(student.no)}번 ${esc(student.name)}</h1><div class="student-profile-score" aria-label="누적 별 ${esc(data.score.total)}개"><span class="student-profile-star" aria-hidden="true">${C.scoreStar()}</span><strong>${esc(data.score.total)}</strong></div></div><div class="student-profile-nickname"><span>${esc(data.student.nickname || '별명 설정')}</span>${btn('✎',studentNicknameDialog,'student-nickname-open student-profile-edit','aria-label="별명 설정" title="별명 설정"')}</div></div>`;
-  const profileCard = `<section class="student-card student-growth student-profile-card" aria-label="내 프로필"><div class="student-profile-main">${constellationHero('오늘 내 별자리',progress.done,progress.total,'개',{content:profileHeading,className:'student-profile-header'})}<div class="student-avatar-stage">${studentAvatarScene(data, {moving:true})}</div><div class="student-profile-controls">${titleButton()}${btn('내 옷장',()=>{studentSection='avatar';render();},'student-wardrobe-open','aria-label="아바타 옷장 열기"')}</div><div class="student-profile-areas" aria-label="영역별 별 개수">${C.KINGDOM_DOMAINS.map(domain => {
+  // 프로필 카드: 왼쪽은 히어로(별자리·이름·별 개수) + 칭호·옷장 버튼 + 영역별
+  // 점수를 합친 정사각형 정보 패널, 오른쪽은 캐릭터 무대 정사각형 프레임.
+  // 태블릿 가로에서는 나란히, 세로·좁은 화면에서는 캐릭터가 위로 쌓인다.
+  const profileCard = `<section class="student-card student-growth student-profile-card" aria-label="내 프로필"><div class="student-profile-main"><div class="student-profile-info-panel">${constellationHero('오늘 내 별자리',progress.done,progress.total,'개',{content:profileHeading,className:'student-profile-header'})}<div class="student-profile-controls">${titleButton()}${btn('내 옷장',()=>{studentSection='avatar';avatarTab='closet';avatarPreview=null;render();},'student-wardrobe-open','aria-label="내 옷장 열기"')}</div><div class="student-profile-areas" aria-label="영역별 별 개수">${C.KINGDOM_DOMAINS.map(domain => {
     const label = data.titleConfig?.labels?.[domain.id] || domain.label;
     return `<div><span>${esc(label)}</span><strong>${esc(profileAreas[label] || 0)}</strong></div>`;
-  }).join('')}</div></div></section>`;
+  }).join('')}</div></div><div class="student-avatar-stage">${studentAvatarScene(data, {moving:true})}</div></div></section>`;
   const taskList = (list, routine = false) => list.map(task => {
     const done = ['완료', '늦게완료', '면제'].includes(task.status);
     return `${routine ? `<button type="button" class="student-task student-routine-toggle ${done ? 'is-complete' : 'is-pending'}" data-routine-id="${esc(task.id || '')}" ${task.status === '면제' || !task.id ? 'disabled' : ''} aria-pressed="${done}">` : `<div class="student-task ${task.overdue ? 'is-overdue ' : ''}${done ? 'is-complete' : 'is-pending'}">`}<div><strong class="${routine ? 'student-routine-title' : ''}">${esc(task.title)}</strong>${task.isQuest && task.startDate ? `<small>${esc(C.formatDate(task.startDate))} ~ ${task.endDate ? esc(C.formatDate(task.endDate)) : '무기한'}</small>` : task.date ? `<small>${esc(C.formatDate(task.date))}</small>` : ''}${!routine && task.memo ? `<p class="assignment-public-memo">${esc(task.memo)}</p>` : ''}${!routine && checkerLabel(task.checkerName) ? `<small class="assignment-checker">🔍 확인 : ${checkerLabel(task.checkerName)}</small>` : ''}</div><span>${task.isQuest ? `${task.status === '면제' ? '면제 · ' : ''}🏅 ${task.stamps}/${task.goal}` : (done ? '✓ ' : '') + esc(task.status)}</span>${task.isQuest ? questStampBoard(task.stamps, task.goal) + studentQuestSubtasks(task) : ''}${routine ? '</button>' : '</div>'}`;
