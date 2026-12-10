@@ -10,7 +10,7 @@
     "build": "npm run build:engine && python3 build-demo.py",
     "test:responsive": "node tests/eight-width-responsive.browser.mjs",
     "build:site": "npm run build:engine && node scripts/build-site.mjs",
-    "build:engine": "node scripts/build-coupon-engine.mjs"
+    "build:engine": "node scripts/build-coupon-engine.mjs && node scripts/build-resources.mjs"
   },
   "devDependencies": {
     "@electric-sql/pglite": "0.5.15",
@@ -20,6 +20,7 @@
     "pngjs": "7.0.0"
   },
   "dependencies": {
+    "fflate": "0.8.2",
     "polygon-clipping": "0.15.7",
     "three": "0.180.0"
   }

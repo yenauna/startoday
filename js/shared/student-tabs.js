@@ -8,6 +8,7 @@ export const STUDENT_MAIN_TABS = [
 export const STUDENT_SQUARE_TABS = [
   {key: 'votes', label: '투표'},
   {key: 'books', label: '책방'},
+  {key: 'resources', label: '자료실'},
   {key: 'minutes', label: '회의록'},
   {key: 'constitution', label: '학급 헌법'},
   {key: 'praise', label: '칭찬·신고'},

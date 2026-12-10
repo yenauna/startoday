@@ -1,7 +1,8 @@
 // CSV parsing and column detection used by the record import dialog.
 // Kept free of DOM access so the parsing rules can be tested on their own.
 
-export function parseCSV(text) {
+export function parseCSV(text,delimiter=',',strict=false) {
+  if(![',','\t'].includes(delimiter))throw Error('구분자를 확인하세요.');
   let src = String(text ?? '');
   if (src.charCodeAt(0) === 0xfeff) src = src.slice(1);
   const rows = [];
@@ -31,7 +32,7 @@ export function parseCSV(text) {
       i += 1;
       continue;
     }
-    if (c === ',') {
+    if (c === delimiter) {
       row.push(field);
       field = '';
       i += 1;
@@ -57,6 +58,7 @@ export function parseCSV(text) {
     field += c;
     i += 1;
   }
+  if(strict&&inQuotes)throw Error('따옴표가 닫히지 않은 행을 확인해 주세요.');
   if (field !== '' || row.length) {
     row.push(field);
     rows.push(row);

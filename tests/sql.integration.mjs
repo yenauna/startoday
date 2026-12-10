@@ -433,3 +433,4 @@ await import('./class-score.sql.mjs');
 await import('./books.sql.mjs');
 
 await import('./ui-settings.sql.mjs');
+await import('./resources.sql.mjs');

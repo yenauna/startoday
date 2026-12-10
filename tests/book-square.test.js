@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {STUDENT_SQUARE_TABS,TEACHER_SQUARE_TABS,squareTabs,revealSelectedSquareTab} from '../js/shared/student-tabs.js';
 import {teacherRoute} from '../js/shared/teacher-navigation.js';
 test('학생·교사는 같은 광장 탭을 쓰고 책방을 두 번째에 한 번만 표시한다',()=>{
- const expected=['투표','책방','회의록','학급 헌법','칭찬·신고','설문','노래 신청'];
+ const expected=['투표','책방','자료실','회의록','학급 헌법','칭찬·신고','설문','노래 신청'];
  assert.deepEqual(STUDENT_SQUARE_TABS.map(t=>t.label),expected);assert.deepEqual(TEACHER_SQUARE_TABS,STUDENT_SQUARE_TABS);
  for(const teacher of [true,false])for(const enabled of [true,false]){const tabs=squareTabs(enabled,teacher);assert.equal(tabs[1].key,'books');assert.equal(tabs.filter(t=>t.key==='books').length,1);assert.equal(tabs.some(t=>t.key==='songs'),enabled);}
 });
