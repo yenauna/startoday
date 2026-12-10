@@ -265,7 +265,7 @@
     border-color: transparent;
   }
 
-  #app :is(.top button, .student-home-topbar button, .login button, .record-action) {
+  #app :is(.top button, .student-home-topbar button, .login button, .record-action):not(.brand-home) {
     box-shadow: var(--glass-bevel);
   }
 
@@ -1061,6 +1061,10 @@
  .survey-student-choice,.seat-student-card{min-height:36px;border-radius:9px;padding:6px 10px;background:#FFFFFFD9;color:var(--st-ink-solid);border:1px solid var(--st-border-muted)}
  .survey-student-choice[aria-pressed=true]{background:rgba(255,255,255,.96);border-color:var(--st-selected-border);color:var(--st-text);box-shadow:inset 0 1px 0 var(--st-surface)}
  .incident-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:14px}
+ .incident-grid>article{display:grid;gap:var(--space-1);align-content:start}
+ .incident-meta{margin:0}
+ .incident-meta strong{font-variant-numeric:tabular-nums}
+ .incident-students{margin:0;font-size:var(--type-label);color:var(--st-text-muted);overflow-wrap:anywhere}
  .incident-record-picker{display:grid;gap:8px}
  .incident-record-picker>label{display:flex;align-items:start;gap:8px;padding:9px;border-radius:10px;background:#FFFFFF80}
  .incident-record-picker>label label{display:contents}
@@ -1689,6 +1693,11 @@ body > .tools-board .tools-window-grip { color: #8FA3BD; }
 .book-metadata img { width:auto; max-width:100%; height:190px; object-fit:contain; box-shadow:0 4px 10px rgba(54,56,59,.15); }
 .book-cover-fallback { display:grid; place-items:center; width:110px; height:150px; color:#556f88; background:#e3ecf3; border:1px solid #cad8e4; border-radius:var(--radius-action); }
 .book-cover-fallback svg { width:36px; height:36px; }
+/* 표지 이미지가 없는 책은 제목·저자를 인쇄한 기본 표지로 보여 준다. */
+.book-cover-fallback.is-printed { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:var(--space-1); padding:var(--space-2) var(--space-1); text-align:center; }
+.book-cover-fallback.is-printed svg { width:22px; height:22px; flex:none; }
+.book-cover-fallback.is-printed strong { font-size:var(--type-label); line-height:1.45; color:#2c4457; overflow-wrap:anywhere; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:4; overflow:clip; }
+.book-cover-fallback.is-printed small { font-size:11px; max-width:100%; color:#4a6275; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .book-metadata h3,.book-writing h3 { font-size:var(--type-title); margin:0; }
 .book-metadata p { margin:0; }
 .book-writing p,.book-review-writing { white-space:pre-wrap; overflow-wrap:anywhere; line-height:1.8; }

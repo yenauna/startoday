@@ -210,12 +210,12 @@ export class Store {
     // 까지 함께 확인한다.
     const storedSeedVersion = this.db?.settings?.[0]?.demoSeedVersion,
       demoNames = ['가온', '나래', '다온', '라온', '마루', '바다', '새봄', '아람', '여름', '지우'],
-      isOldDemoSeed = storedSeedVersion == null
-        && this.db?.settings?.[0]?.schoolName === '체험초등학교'
+      isDemoSeed = this.db?.settings?.[0]?.schoolName === '체험초등학교'
         && this.db?.settings?.[0]?.grade === 5
         && this.db?.settings?.[0]?.classGroup === '1'
         && ((this.db?.students?.length === 20 && demoNames.every((name, i) => this.db.students[i]?.name === name))
-          || (this.db?.shop_items || []).some(i => i.name === '금요일 보드게임 파티'));
+          || (this.db?.shop_items || []).some(i => i.name === '금요일 보드게임 파티')),
+      isOldDemoSeed = isDemoSeed && storedSeedVersion !== DEMO_SEED_VERSION;
     if (this.db && storedSeedVersion !== DEMO_SEED_VERSION && isOldDemoSeed) {
       try { localStorage.removeItem('startoday-demo-v1'); } catch {}
       this.db = null;

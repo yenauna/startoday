@@ -151,3 +151,32 @@ test('체험 학생마다 기록 원문이 중복되지 않고 획득 칭호가 
     assert.ok(student.equippedTitle.endsWith(':1'));
   }
 });
+test('체험 오늘 화면에는 지난 미완료가 쌓이지 않고, 사건마다 기록이 여러 건 묶여 있다', () => {
+  const d = C.demoDB(), today = C.today();
+  for (const s of d.students) assert.ok(C.dashboardPending(d, s.id, today).length <= 3, `${s.name} 오늘 미완료`);
+  for (const incident of d.incidents) {
+    const linked = d.records.filter(r => r.incidentId === incident.id);
+    assert.ok(linked.length >= 2, `${incident.title} 기록 수`);
+    assert.ok(linked.every(r => r.date <= today), `${incident.title} 미래 기록`);
+  }
+  // 5번 학생은 카탈로그에 있는 마스코트를 장착하고, 사람용 옛 파츠는 사지 않는다.
+  const s5 = d.students[4];
+  assert.deepEqual(s5.avatarEquipped, {캐릭터: 'mascot_cat_scottish'});
+  assert.ok(!s5.avatarOwned.includes('hair_1') && !s5.avatarOwned.includes('outfit_1'));
+  assert.ok(d.economy_tx.some(t => t.studentId === s5.id && t.type === '아바타구매' && t.itemId === 'mascot_cat_scottish'));
+});
+test('버전이 남아 있는 옛 체험 시드도 새 시드로 교체된다', () => {
+  const old = globalThis.localStorage, map = new Map();
+  globalThis.localStorage = {getItem: k => map.get(k) || null, setItem: (k, v) => map.set(k, v), removeItem: k => map.delete(k)};
+  try {
+    const store = new Store(), seed = C.demoDB();
+    seed.settings[0].demoSeedVersion = C.DEMO_SEED_VERSION - 1;
+    seed.records.push({id: 'old-only', studentIds: [seed.students[0].id], date: C.today(), kind: '관찰', text: '옛 시드에만 있던 기록', areas: ['학습']});
+    map.set('startoday-demo-v1', JSON.stringify(seed));
+    store.demo();
+    assert.equal(store.db.settings[0].demoSeedVersion, C.DEMO_SEED_VERSION);
+    assert.ok(!store.db.records.some(r => r.id === 'old-only'));
+  } finally {
+    globalThis.localStorage = old;
+  }
+});
