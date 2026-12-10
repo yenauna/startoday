@@ -26,7 +26,7 @@ try{
  const fixture=C.initialDB();fixture.students=['가온','나래','다온'].map((name,index)=>({id:'s'+(index+1),no:index+1,name}));fixture.records=[];fixture.assignments=[];fixture.routines=[];
  await page.addInitScript(data=>localStorage.setItem('startoday-demo-v1',JSON.stringify(data)),fixture);
  await page.goto(`http://127.0.0.1:${server.address().port}`);await page.getByRole('button',{name:'가상 명단으로 먼저 살펴보기',exact:true}).click();
- await page.getByRole('button',{name:'체크',exact:true}).click();await page.getByRole('button',{name:'자세한 체크',exact:true}).click();await page.locator('[data-check-student]').first().click();assert.match(await page.locator('[data-check-student]').first().innerText(),/잘함/);await page.getByRole('button',{name:'끝내기',exact:true}).click();
+ await page.getByRole('button',{name:'빠른 점검',exact:true}).click();await page.getByRole('button',{name:'자세한 체크',exact:true}).click();await page.locator('[data-check-student]').first().click();assert.match(await page.locator('[data-check-student]').first().innerText(),/잘함/);await page.getByRole('button',{name:'끝내기',exact:true}).click();
  await page.locator('#header-menu [data-header-tab="광장"]').click();await page.locator('[data-square-tab=resources]').click();await page.getByRole('button',{name:'나만의 자료',exact:true}).click();await page.locator('.resource-bulk summary').click();
  await page.locator('#resource-file').setInputFiles({name:'배포 확인.hwpx',mimeType:'application/zip',buffer:Buffer.from(makeHwpx(ballotRows))});
  await page.locator('.resource-preview tbody tr').first().waitFor();assert.equal(await page.locator('.resource-preview tbody tr').count(),3);assert.match(await page.locator('.resource-preview').innerText(),/부회장\(남\): 004567/);
