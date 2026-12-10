@@ -161,9 +161,14 @@ test('체험 오늘 화면에는 지난 미완료가 쌓이지 않고, 사건마
   }
   // 5번 학생은 카탈로그에 있는 마스코트를 장착하고, 사람용 옛 파츠는 사지 않는다.
   const s5 = d.students[4];
-  assert.deepEqual(s5.avatarEquipped, {캐릭터: 'mascot_cat_scottish'});
+  assert.deepEqual(s5.avatarEquipped, {캐릭터: 'mascot_cat_scottish', 배경: 'bg_galaxy'});
   assert.ok(!s5.avatarOwned.includes('hair_1') && !s5.avatarOwned.includes('outfit_1'));
   assert.ok(d.economy_tx.some(t => t.studentId === s5.id && t.type === '아바타구매' && t.itemId === 'mascot_cat_scottish'));
+  assert.ok(d.economy_tx.some(t => t.studentId === s5.id && t.type === '아바타구매' && t.itemId === 'bg_galaxy' && t.amount === -100));
+  // 7번 학생은 마스코트 없이 배경만 장착한다(기본 크림별 + 무지개 성).
+  const s7 = d.students[6];
+  assert.deepEqual(s7.avatarEquipped, {배경: 'bg_rainbow_castle'});
+  assert.ok(d.economy_tx.some(t => t.studentId === s7.id && t.type === '아바타구매' && t.itemId === 'bg_rainbow_castle' && t.amount === -100));
 });
 test('버전이 남아 있는 옛 체험 시드도 새 시드로 교체된다', () => {
   const old = globalThis.localStorage, map = new Map();

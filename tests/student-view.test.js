@@ -534,6 +534,54 @@ test('옷 가게 미리보기는 구매·장착 없이 무대에 임시로만 �
   assert(!html.includes('미리보기 중'));
   assert(html.includes('assets/avatar/mascot_star.webp'));
 });
+test('옷 가게 배경 미리보기는 마스코트 뒤 무대에 임시로만 보여 주고 끄면 원래 모습으로 돌아간다', () => {
+  const f = fixture(),
+    snapshot = f.context.studentSnapshot(f.source, f.source.students[0]);
+  f.state.studentUser = snapshot.student;
+  f.state.studentSnapshot = snapshot;
+  f.state.viewMode = 'student';
+  f.context.renderStudentShell();
+  f.buttons.find(b => b.label === '내 옷장').callback();
+  f.context.renderStudentShell();
+  f.buttons.find(b => b.label === '옷 가게 가기').callback();
+  f.context.renderStudentShell();
+  f.buttons.find(b => b.label === '배경').callback();
+  // buttons 배열은 렌더할 때마다 쌓이므로, 배경 카테고리로 바꾼 뒤의
+  // 최신 렌더에서 새로 생긴 미리보기 버튼만 골라야 한다.
+  const mark = f.buttons.length;
+  f.context.renderStudentShell();
+  const fresh = f.buttons.slice(mark);
+  const firstBackground = C.AVATAR_CATALOG.find(item => item.category === '배경');
+  fresh.find(b => b.label === '미리보기').callback();
+  let html = f.context.renderStudentShell();
+  assert(html.includes(`data-preview-item="${firstBackground.id}"`));
+  assert(html.includes('data-avatar-preview="true"'));
+  assert(html.includes('avatar-layer-배경'));
+  assert(html.includes('assets/background/bg_pastel_meadow.webp'));
+  assert(html.includes('미리보기 중'));
+  // 미리보기만으로는 잔액·소유·거래 기록이 전혀 바뀌지 않는다.
+  assert.equal(f.source.economy_tx.length, 0);
+  assert.deepEqual(f.source.students[0].avatarOwned || [], []);
+  f.buttons.find(b => b.label === '미리보기 끄기').callback();
+  html = f.context.renderStudentShell();
+  assert(!html.includes('data-preview-item='));
+  assert(!html.includes('미리보기 중'));
+  assert(!html.includes('data-avatar-preview="true"'));
+});
+test('장착한 배경은 학생 프로필 캐릭터 무대 뒤에 보인다', () => {
+  const f = fixture();
+  f.source.students[0].avatarOwned = ['mascot_bunny', 'bg_night_sky'];
+  f.source.students[0].avatarEquipped = {'캐릭터': 'mascot_bunny', '배경': 'bg_night_sky'};
+  const snapshot = f.context.studentSnapshot(f.source, f.source.students[0]);
+  f.state.studentUser = snapshot.student;
+  f.state.studentSnapshot = snapshot;
+  f.state.viewMode = 'student';
+  const html = f.context.renderStudentShell();
+  assert(html.includes('student-avatar-background'));
+  assert(html.includes('avatar-layer-배경'));
+  assert(html.includes('assets/background/bg_night_sky.webp'));
+  assert(html.includes('assets/avatar/mascot_bunny.webp'));
+});
 test('학생 프로필 카드는 정보 패널과 캐릭터 정사각형으로 나뉘고 점수는 한 줄을 유지한다', () => {
   const f = fixture(),
     snapshot = f.context.studentSnapshot(f.source, f.source.students[0]);
