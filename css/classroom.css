@@ -101,11 +101,11 @@
 @media(max-width:768px){.lockscreen .class-announcement{max-height:none;}}
 
 .classroom-student-top { flex:0 0 auto; min-width:0; }
-/* 교실화면 학생 카드의 마스코트는 이름 옆 작은 정적 썸네일이다. 영상은 쓰지 않는다. */
+/* 교실화면 학생 카드에는 마스코트를 보여 주지 않는다. 마스코트는 랜덤뽑기
+   결과에서 크게 보여 준다. */
 .lockscreen .classroom-student-top { display:flex; align-items:center; gap:6px; }
 .lockscreen .classroom-student-top .student-head { flex:1 1 auto; min-width:0; margin:0; }
 .lockscreen .classroom-student-top .classroom-score { flex:0 0 auto; margin:0; }
-.lockscreen .classroom-student .classroom-mascot { flex:0 0 auto; width:28px; height:28px; object-fit:contain; border-radius:9px; }
 /* Readable content takes priority over compressing every row to equal height. */
 .lockscreen .students.classroom-students.classroom-readable {
   grid-template-rows:var(--classroom-row-sizes,none);
@@ -163,7 +163,6 @@
   .lockscreen .classroom-schedule { padding:3px 6px; }
   .classroom-schedule .registered-schedule { margin-top:2px; }
   .lockscreen .classroom-student-top { display:flex; justify-content:space-between; align-items:center; gap:4px; height:18px; min-height:18px; }
-  .lockscreen .classroom-student .classroom-mascot { width:18px; height:18px; border-radius:6px; }
   .lockscreen .classroom-student-top .student-head { flex:1 1 auto; min-width:0; width:auto; margin:0; justify-content:flex-start; text-align:left; }
   .lockscreen .classroom-student-top .classroom-student-name { font-size:12px; line-height:18px; white-space:nowrap; text-overflow:ellipsis; overflow:hidden; text-align:left; }
   .lockscreen .classroom-student-top .classroom-score { flex:0 0 auto; margin:0; gap:2px; justify-content:flex-end; line-height:18px; }

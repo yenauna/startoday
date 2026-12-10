@@ -61,7 +61,7 @@ test('교실화면 학급 점수 영역은 작아지고 점수별 항목은 2열
  assert(/\.lockscreen \.classroom-student \.classroom-student-name \{[^}]*white-space:nowrap/.test(classroomCss),'classroom student name does not wrap');
  assert(css.includes('video.student-profile-video{background:transparent;mix-blend-mode:multiply}'),'moving star video blends its white background away');
 });
-test('교실화면 학생 카드는 정적 마스코트만 보이고 영상은 쓰지 않는다',()=>{
+test('교실화면 학생 카드에는 마스코트를 보여 주지 않는다',()=>{
  const d=fixture();
  d.students=[
    {id:'with',no:1,name:'가온',nickname:'반짝별',avatarOwned:['mascot_bunny'],avatarEquipped:{'캐릭터':'mascot_bunny'}},
@@ -74,10 +74,13 @@ test('교실화면 학생 카드는 정적 마스코트만 보이고 영상은 �
  vm.runInContext(source.slice(source.indexOf('export function displayName'),source.indexOf('const dismissedCountdowns')).replace('export ',''),context);
  vm.runInContext(source.slice(source.indexOf('function classroomStudent'),source.indexOf('let classroomResizeObserver')),context);
  const withMascot=context.classroomStudent(d.students[0],C.today());
- assert(withMascot.includes('class="classroom-mascot"'));
- assert(withMascot.includes('assets/avatar/mascot_bunny.webp'));
+ assert(!withMascot.includes('classroom-mascot'));
+ assert(!withMascot.includes('assets/avatar/'));
+ assert(withMascot.includes('가온'));
  assert(!withMascot.includes('<video'));assert(!withMascot.includes('mascot_star.mp4'));
  const plain=context.classroomStudent(d.students[1],C.today());
- assert(plain.includes('assets/avatar/mascot_star.webp'));
+ assert(!plain.includes('classroom-mascot'));
+ assert(!plain.includes('assets/avatar/'));
+ assert(plain.includes('다온'));
  assert(!plain.includes('<video'));assert(!plain.includes('mascot_star.mp4'));
 });

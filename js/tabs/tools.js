@@ -4,6 +4,7 @@ import { preferredKoreanVoice } from '../shared/tools-core.js';
 import { createFormatCards } from '../components/format-cards.js';
 import { formatToolRange } from '../shared/tool-rich.js';
 import { requestPwaInstall } from '../shared/pwa.js';
+import * as C from '../core.js';
 import { state, store } from '../shared/state.js';
 import { toolCandidates, parseToolList, shuffledTools, remainingTools, toolClockValue, formatToolTime, clampToolWindow, defaultToolRect, restoreToolRect, resizeToolWindow, makeToolPegs, createToolRaceBalls, stepToolRace, SOUND_LIGHT_LAMPS, soundLightSignal, soundLightLevel, smoothSoundLevel } from '../shared/tools-core.js';
 import { toolQrMatrix } from '../shared/tools-qr.js';
@@ -1167,6 +1168,7 @@ function buildToolRandom(w) {
     savedRow.hidden = source.value !== 'saved';
     privacy.hidden = source.value !== 'students';
     w.randomItems = source.value === 'students' ? toolCandidates(store.db.students, w.privateNames) : parseToolList(source.value === 'saved' ? toolSaved().lists[Number(saved.value)]?.text || '' : input.value);
+    w.randomSource = source.value;
     w.randomMode = method.value;
     action.textContent = method.value === 'boxes' ? '전체 열기' : method.value === 'cards' ? '카드 한 장 뽑기' : method.value === 'wheel' ? '돌림판 돌리기' : '레이스 시작';
     methodRow.dataset.mode = method.value;
@@ -1229,12 +1231,27 @@ function renderToolDraw(w) {
     } else paintToolRace(canvas, [], makeToolPegs());
   }
 }
+// 뽑기 결과에 이름과 함께 크게 보여 줄 마스코트 이미지. 학생 대상 뽑기일 때만
+// 학생을 찾아 마스코트를 돌려주고, 직접 입력·저장 목록이면 null이다.
+function toolWinnerMascot(w, item, cls = 'tool-random-winner-mascot') {
+  if (w.randomSource !== 'students') return null;
+  const src = C.drawWinnerMascot(store.db, item.id);
+  if (!src) return null;
+  const img = document.createElement('img');
+  img.src = src;
+  img.alt = '';
+  img.className = cls;
+  img.draggable = false;
+  return img;
+}
 function finishToolResult(w, items) {
   for (const item of items) if (!w.replacement) w.drawn.add(item.id);
   w.remainingUpdate();
   w.randomResult.replaceChildren();
   items.forEach((item, index) => {
     const row = toolElement('div', 'tool-random-winner');
+    const mascot = toolWinnerMascot(w, item);
+    if (mascot) row.append(mascot);
     row.append(toolElement('span', 'tool-random-winner-mark', items.length > 1 ? String(index + 1) : '🎉'), toolElement('strong', 'tool-random-winner-name', item.label));
     w.randomResult.append(row);
   });
@@ -1248,6 +1265,8 @@ function finishToolResult(w, items) {
       popup.remove();
       w.el.querySelector('.tool-random-go')?.focus();
     });
+    const mascot = toolWinnerMascot(w, items[0], 'tool-wheel-card-mascot');
+    if (mascot) card.append(mascot);
     card.append(toolElement('span', 'tool-wheel-card-kicker', '오늘의 뽑기 결과'), toolElement('strong', '', items[0].label), close);
     popup.append(card);
     w.el.append(popup);
