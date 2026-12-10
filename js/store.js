@@ -6,7 +6,7 @@ import {meetingOps} from './meetings.js';
 import {praiseOps,praiseReviewOps} from './praise.js';
 import {songOps,songReviewOps} from './songs.js';
 import {financeOrderOps,financeSettleOps,validSymbol} from './finance.js';
-import { surveySubmitOps, TABLES, normalizeDB, initialDB, applyOps, uid, now, assignmentPolicyOps, areaMigrationOps, mergeRewardTitles, demoDB, DEMO_INITIAL_PASSWORD, shopRandomCouponOps, shopBuyOps, shopRefundOps, shopUseOps, teacherGiftOps, teacherBalanceAdjustOps, shopFundGroupBuyOps, shopUseGroupBuyOps, teacherReclaimOps, teacherUndoGiftOps, resetClassOps, allTables, RESET_KEEP_TABLES } from './core.js';
+import { surveySubmitOps, TABLES, normalizeDB, initialDB, applyOps, uid, now, assignmentPolicyOps, areaMigrationOps, mergeRewardTitles, demoDB, DEMO_INITIAL_PASSWORD, DEMO_SEED_VERSION, shopRandomCouponOps, shopBuyOps, shopRefundOps, shopUseOps, teacherGiftOps, teacherBalanceAdjustOps, shopFundGroupBuyOps, shopUseGroupBuyOps, teacherReclaimOps, teacherUndoGiftOps, resetClassOps, allTables, RESET_KEEP_TABLES } from './core.js';
 export class Store {
   async submitLocalSurvey(studentId,surveyId,placements){
     if(!['demo','local'].includes(this.mode))throw Error('로컬 모드가 아닙니다.');
@@ -203,6 +203,23 @@ export class Store {
     try {
       this.db = JSON.parse(localStorage.getItem('startoday-demo-v1'));
     } catch {}
+    // 이전 버전의 체험 시드는 새 시드로 교체한다. 단, 체험 시드와 닮지 않은
+    // 직접 만든 자료(테스트용·로컬 모드)는 건드리지 않는다. demo()가 기본
+    // 학급 정보(체험초등학교·5학년·1반)를 모든 저장 자료에 채워 넣으므로,
+    // 학급 정보만으로는 구 체험 시드를 가릴 수 없어 체험 내용(명단·공동구매)
+    // 까지 함께 확인한다.
+    const storedSeedVersion = this.db?.settings?.[0]?.demoSeedVersion,
+      demoNames = ['가온', '나래', '다온', '라온', '마루', '바다', '새봄', '아람', '여름', '지우'],
+      isOldDemoSeed = storedSeedVersion == null
+        && this.db?.settings?.[0]?.schoolName === '체험초등학교'
+        && this.db?.settings?.[0]?.grade === 5
+        && this.db?.settings?.[0]?.classGroup === '1'
+        && ((this.db?.students?.length === 20 && demoNames.every((name, i) => this.db.students[i]?.name === name))
+          || (this.db?.shop_items || []).some(i => i.name === '금요일 보드게임 파티'));
+    if (this.db && storedSeedVersion !== DEMO_SEED_VERSION && isOldDemoSeed) {
+      try { localStorage.removeItem('startoday-demo-v1'); } catch {}
+      this.db = null;
+    }
     const created = !this.db;
     if (!this.db) {
       this.db = demoDB();

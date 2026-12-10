@@ -1988,17 +1988,45 @@ export function studentEconomySnapshot(database, studentId) {
 }
 // 체험(demo) 시드 전용 값입니다. 클라우드 학급 인증에는 쓰지 않으며, 교사가 정한 반 공통 초기 비밀번호만 인증에 쓰입니다.
 export const DEMO_INITIAL_PASSWORD = '바람123';
+export const DEMO_SEED_VERSION = 2;
 export function demoDB() {
   const database = initialDB(),
     year = Number(today().slice(0, 4)),
-    stamp = now();
+    stamp = now(),
+    weekStart = addDays(today(), -((weekday(today()) + 6) % 7));
   Object.assign(database.settings[0], {
     schoolName: '체험초등학교',
     grade: 5,
     classGroup: '1',
     defaultStudentPassword: DEMO_INITIAL_PASSWORD,
     allowRefund: true,
-    titleGoal: 15
+    titleGoal: 15,
+    demoSeedVersion: DEMO_SEED_VERSION,
+    randomCoupon: {enabled: true, title: '랜덤 쿠폰', price: 10, openingMode: 'box'},
+    classConstitution: `제1조 우리 반은 모두의 의견을 존중하는 민주 학급이다.
+제2조 서로의 다름을 존중하고, 상처 주는 말을 하지 않는다.
+제3조 학급의 중요한 일은 학급회의에서 1인 1표로 정한다.
+제4조 복도와 계단에서는 우측으로 걷고 차례를 지킨다.
+제5조 8시 55분까지 등교하여 수업을 준비한다.
+제6조 준비물을 챙기고, 빌린 물건은 제자리에 돌려놓는다.
+제7조 쓰레기는 분리배출하고 자기 자리를 정리한 뒤 하교한다.
+제8조 약속을 어겼을 때는 그 자리에서 다시 해보고, 같은 일이 이어지면 조언 기록으로 남긴다.`,
+    classScore: {
+      enabled: true,
+      startScore: 17,
+      bands: [
+        {min: 0, max: 4, rule: '쉬는 시간 5분 줄이기'},
+        {min: 5, max: 9, rule: '교실 정리 시간 5분'},
+        {min: 10, max: 14, rule: '자유 독서 10분'},
+        {min: 15, max: 19, rule: '보드게임 10분'},
+        {min: 20, max: 20, rule: '보드게임 20분'},
+        {min: 21, max: 21, rule: '특별 간식 시간'}
+      ],
+      current: {weekStart, score: 18, log: [{at: weekStart + 'T10:00:00.000Z', delta: 1, memo: '아침 조회 시간에 모두 제시간에 모였어요.'}, {at: addDays(weekStart, 1) + 'T13:00:00.000Z', delta: 1, memo: '모둠 활동에서 서로 도와줬어요.'}]},
+      applied: {weekStart, bandIndex: 3, fromScore: 18},
+      pending: null,
+      history: [{weekStart: addDays(weekStart, -7), finalScore: 16}, {weekStart: addDays(weekStart, -14), finalScore: 19}]
+    }
   });
   database.students = Array.from({
     length: 20
@@ -2048,14 +2076,13 @@ export function demoDB() {
   for (const [area, texts] of Object.entries(praisePools)) {
     for (const text of texts) examples.push([area, '칭찬', text]);
   }
-  const days = ['02', '04', '05', '06', '09', '10', '11'];
   function seedRecord(s, example, n) {
     const [area, kind, text] = example;
     if (database.records.some(r => r.studentIds.includes(s.id) && r.text === text)) return;
     database.records.push({
       id: uid(),
       studentIds: [s.id],
-      date: `${year}-11-${days[n % days.length]}`,
+      date: addDays(today(), -(n % 21)),
       period: '',
       kind,
       text,
@@ -2097,13 +2124,301 @@ export function demoDB() {
   database.shop_items.push(group);
   for (const [index, amount] of [[0, 30], [1, 25], [2, 10]]) {
     const sid = database.students[index].id;
-    // November praise records can still be in the future when this demo is opened earlier in the year.
+    // 체험 데이터는 잔액이 0에서 시작하므로, 공동구매 참여 전에 필요한 만큼 지급한다.
     const shortage = amount - studentBalance(database, sid);
     if (shortage > 0) Object.assign(database, applyOps(database, teacherBalanceAdjustOps(database, sid, shortage, '공동구매 체험 지원금')));
     const ops = shopFundGroupBuyOps(database, sid, group.id, amount);
     const next = applyOps(database, ops);
     Object.assign(database, next);
   }
+  // ---- 체험 데이터: 시간표·일정·출결·루틴·과제·장기과제 ----
+  const roster = database.students,
+    studentNo = n => roster[n - 1],
+    day = n => addDays(today(), n),
+    at = (date, time) => new Date(date + 'T' + time + ':00+09:00').toISOString(),
+    schoolDay = n => {
+      let d = today();
+      if (n === 0) { while ([0, 6].includes(weekday(d))) d = addDays(d, -1); return d; }
+      const step = n > 0 ? 1 : -1;
+      let remaining = Math.abs(n);
+      while (remaining > 0) { d = addDays(d, step); if (![0, 6].includes(weekday(d))) remaining--; }
+      return d;
+    },
+    hash = (...nums) => {
+      let h = 2166136261;
+      for (const n of nums) { h ^= n + 0x9e3779b9; h = Math.imul(h, 16777619); }
+      return (h >>> 0) % 100;
+    };
+  // 이번 주 시간표 (월~금, 1~6교시)
+  const weekPlan = [
+    ['국어', '수학', '사회', '과학', '체육', '음악'],
+    ['수학', '국어', '과학', '사회', '미술', '체육'],
+    ['국어', '영어', '수학', '도덕', '실과', '창체'],
+    ['사회', '수학', '국어', '과학', '음악', '체육'],
+    ['국어', '수학', '영어', '미술', '창체', '도덕']
+  ];
+  const memoBySubject = {과학: '준비물: 실험 관찰 기록장', 미술: '준비물: 색연필·스케치북', 체육: '준비물: 실내 운동화', 실과: '준비물: 바느질 도구 세트', 음악: '준비물: 리코더'};
+  for (let w = 0; w < 5; w++) {
+    const date = addDays(weekStart, w);
+    weekPlan[w].forEach((subjectCode, p) => {
+      const memo = memoBySubject[subjectCode] || '';
+      database.timetables.push({id: `${date}-${p + 1}`, date, period: p + 1, subjectCode, type: '일반', memo, publicMemo: memo, privateMemo: '', teacherMemo: '', locationOverride: null, teacherOverride: null, updatedAt: stamp});
+    });
+  }
+  // 학급 일정·디데이
+  for (const e of [
+    {title: '수학 2단원 평가', date: schoolDay(3), period: 2, timeOfDay: 'lesson', isDday: true, description: '2단원 분수와 소수 평가를 봐요.'},
+    {title: '현장체험학습 · 국립중앙과학관', date: schoolDay(5), period: null, timeOfDay: 'all', isDday: true, description: '도시락과 물통을 챙겨요. 8시 30분까지 등교.'},
+    {title: '학급 발표회', date: schoolDay(8), period: null, timeOfDay: 'all', isDday: true, description: '모둠별 탐구 발표를 해요.'},
+    {title: '독서 골든벨', date: schoolDay(-2), period: 5, timeOfDay: 'lesson', isDday: false, description: '이번 달 읽은 책으로 문제를 내요.'},
+    {title: '학부모 상담 주간', date: schoolDay(6), period: 0, timeOfDay: 'morning', isDday: false, description: '상담은 미리 정한 시간에 해요.'}
+  ]) database.events.push({id: uid(), ...e, isImportant: true, createdAt: stamp});
+  // 출결 특이사항 (결석·지각 구분은 없고 제외 여부+메모만 있다)
+  for (const [no, offset, memo] of [[4, -2, '병원 진료'], [9, -1, '가족 행사로 체험학습'], [15, 0, '감기로 결석']]) {
+    const date = schoolDay(offset);
+    database.attendance.push({id: stateId('attendance', date, studentNo(no).id), date, studentId: studentNo(no).id, excluded: true, memo});
+  }
+  const excludedKeys = new Set(database.attendance.filter(a => a.excluded).map(a => a.date + ':' + a.studentId));
+  // 루틴 상태: 최근 5개 등교일 × 2개 루틴 × 20명
+  const recentDays = [...new Set([0, -1, -2, -3, -4].map(n => schoolDay(n)))];
+  for (const routine of database.routines) for (const date of recentDays) for (const s of roster) {
+    if (excludedKeys.has(date + ':' + s.id)) continue;
+    const r = hash(s.no, routine.sortOrder, Date.parse(date) / 86400000);
+    database.routineStates.push({id: stateId(routine.id, date, s.id), routineId: routine.id, date, studentId: s.id, status: r < 78 ? '완료' : r < 88 ? '진행중' : '면제', updatedAt: stamp});
+  }
+  // 추가 과제 + 장기과제 2종
+  const quest1 = {id: uid(), title: '한 달 독서 챌린지', date: schoolDay(-10), repeat: {type: 'none'}, target: 'all', statArea: '학습', memo: '한 달 동안 책을 읽고 독서기록을 남겨요.', checkerStudentId: null, submissionMode: 'check', shareSubmissions: false, noStar: false, isQuest: true, questGoal: 5, questSubtasks: ['책 3권 읽기', '독서 감상문 쓰기', '친구에게 책 소개하기', '도서관에서 책 빌리기', '읽은 책 표 그리기'], questTitle: '독서 탐험가', createdAt: stamp};
+  const quest2 = {id: uid(), title: '줄넘기 1000번 도전', date: schoolDay(-10), repeat: {type: 'none'}, target: 'all', statArea: '도전', memo: '하루에 조금씩 줄넘기를 연습해 1000번을 채워요.', checkerStudentId: null, submissionMode: 'check', shareSubmissions: false, noStar: false, isQuest: true, questGoal: 10, questSubtasks: [], questTitle: '줄넘기 달인', createdAt: stamp};
+  const dailyMath = {id: uid(), title: '수학 익힘책 34-35쪽', date: schoolDay(-4), repeat: {type: 'daily'}, target: 'all', statArea: '과제', memo: '익힘책을 풀고 채점까지 해요.', checkerStudentId: null, submissionMode: 'check', shareSubmissions: false, noStar: false, isQuest: false, createdAt: stamp};
+  const weeklyEnglish = {id: uid(), title: '영어 단어 10개 외우기', date: schoolDay(-9), repeat: {type: 'weekly', weekdays: [1, 3, 5]}, target: 'all', statArea: '과제', memo: '단어장에서 10개를 골라 외워요.', checkerStudentId: null, submissionMode: 'check', shareSubmissions: false, noStar: false, isQuest: false, createdAt: stamp};
+  const dailyReading = {id: uid(), title: '독서 20분 읽기', date: schoolDay(-13), repeat: {type: 'daily'}, target: 'all', statArea: '학습', memo: '하루 20분, 좋아하는 책을 읽어요.', checkerStudentId: null, submissionMode: 'check', shareSubmissions: false, noStar: false, isQuest: false, createdAt: stamp};
+  database.assignments.push(quest1, quest2, dailyMath, weeklyEnglish, dailyReading);
+  const pushState = (assignment, date, s, status, extra = {}) => {
+    if (excludedKeys.has(date + ':' + s.id)) return;
+    database.assignmentStates.push({id: stateId(assignment.id, date, s.id), assignmentId: assignment.id, date, studentId: s.id, status, memo: '', updatedAt: stamp, ...extra});
+  };
+  const mixStatus = (a, date, s) => {
+    const r = hash(s.no, a.title.length, Date.parse(date) / 86400000);
+    return r < 65 ? '완료' : r < 78 ? '늦게완료' : r < 88 ? '진행중' : '안함';
+  };
+  for (const a of database.assignments.filter(a => !a.isQuest && a.date === today())) for (const s of roster) pushState(a, today(), s, mixStatus(a, today(), s));
+  for (const a of [dailyMath, dailyReading]) for (const date of recentDays) for (const s of roster) pushState(a, date, s, mixStatus(a, date, s));
+  const weeklyDates = [];
+  for (let d = schoolDay(-9); d <= today(); d = addDays(d, 1)) if ([1, 3, 5].includes(weekday(d))) weeklyDates.push(d);
+  for (const date of weeklyDates) for (const s of roster) pushState(weeklyEnglish, date, s, mixStatus(weeklyEnglish, date, s));
+  for (const s of roster) {
+    const done1 = hash(s.no, 1) < 70 ? 5 : hash(s.no, 1) % 5,
+      subs = quest1.questSubtasks.slice(0, done1),
+      subDates = {};
+    subs.forEach((t, i) => { subDates[t] = schoolDay(-(i + 1) * 2); });
+    pushState(quest1, quest1.date, s, done1 === 5 ? '완료' : '진행중', {stamps: done1, completedSubtasks: subs, completedSubtaskDates: subDates});
+    const stamps2 = hash(s.no, 2) % 11;
+    pushState(quest2, quest2.date, s, stamps2 >= 10 ? '완료' : '진행중', {stamps: stamps2});
+  }
+  // ---- 체험 데이터: 단체 칭찬·사건·알림장·자료실 ----
+  const groupIds = roster.slice(0, 12).map(s => s.id);
+  for (const [offset, text] of [[-1, '운동회 준비를 위해 모둠별로 역할을 나누고 함께 연습했어요.'], [-6, '교실 대청소 때 맡은 구역을 끝까지 깨끗하게 정리했어요.']]) {
+    database.records.push({id: uid(), studentIds: groupIds, date: schoolDay(offset), period: '', kind: '칭찬', text, areas: ['관계'], createdAt: stamp});
+  }
+  const incidentDefs = [
+    {title: '친구와 다툼 후 화해', date: schoolDay(-8), status: '종결', description: '쉬는 시간에 놀이 순서를 두고 다퉜다가 서로 사과하고 화해했어요.', record: {kind: '추가기록', extraType: '사건', areas: ['관계'], text: '놀이 순서를 두고 친구와 다퉜다가, 서로의 이야기를 듣고 사과하며 화해했어요.', students: [2, 5]}},
+    {title: '급식 알레르기 주의', date: schoolDay(-5), status: '진행중', description: '급식 메뉴에 알레르기 유발 식품이 있어 주의가 필요해요.', record: {kind: '추가기록', extraType: '메모', areas: ['생활'], text: '급식 시간에 알레르기 유발 식품을 확인하고 따로 챙겨 먹었어요.', students: [7]}},
+    {title: '학용품 분실과 찾기', date: schoolDay(-4), status: '종결', description: '잃어버린 필통을 분실물함에서 찾았어요.', record: {kind: '추가기록', extraType: '사건', areas: ['생활'], text: '잃어버린 필통을 친구들과 함께 찾아 분실물함에서 찾았어요.', students: [11]}},
+    {title: '발표 불안에 대한 상담', date: schoolDay(-3), status: '진행중', description: '앞에서 발표하는 것이 어려워 상담을 진행했어요.', record: {kind: '추가기록', extraType: '상담', areas: ['도전'], text: '발표할 때 떨리는 마음을 이야기하고, 작은 발표부터 연습하기로 했어요.', students: [14], counseling: {method: '대면', attendees: {student: true, guardian: true, guardianInfo: '어머니', additional: false, additionalInfo: null}}}},
+    {title: '복도에서 넘어짐', date: schoolDay(-6), status: '종결', description: '복도에서 뛰다가 넘어져 무릎을 다쳤어요.', record: {kind: '지도', areas: ['생활'], text: '복도에서 뛰다가 넘어져 무릎을 다쳤어요. 복도에서는 걷기로 약속했어요.', students: [18]}}
+  ];
+  for (const def of incidentDefs) {
+    const incident = {id: uid(), title: def.title, date: def.date, studentIds: [], status: def.status, description: def.description, linkedIds: [], createdAt: stamp, updatedAt: stamp};
+    database.incidents.push(incident);
+    const ids = def.record.students.map(n => studentNo(n).id),
+      rec = {id: uid(), studentIds: ids, date: def.date, period: '', kind: def.record.kind, text: def.record.text, areas: def.record.areas, incidentId: incident.id, createdAt: stamp};
+    if (def.record.extraType) rec.extraType = def.record.extraType;
+    if (def.record.counseling) rec.counseling = def.record.counseling;
+    database.records.push(rec);
+    incident.studentIds = ids;
+  }
+  // 알림장 3건 (학생별 읽음 확인은 없는 구조라 넣지 않는다)
+  const noticeLife = ['오늘도 서로를 배려하는 하루를 보내요.', '작은 칭찬이 우리 반을 더 따뜻하게 만들어요.', '준비물을 챙기고, 오늘 할 일을 스스로 확인해요.'];
+  [today(), schoolDay(-2), schoolDay(-5)].forEach((date, idx) => {
+    if (database.notices.some(n => n.date === date)) return;
+    const todayItems = [];
+    for (const e of database.events.filter(e => e.date === date)) todayItems.push({key: `event:${e.id}:${date}`, kind: 'event', sourceId: e.id, date, text: e.title});
+    for (const a of database.assignments.filter(a => !a.isQuest && occurs(a, date))) todayItems.push({key: `task:${a.id}:${date}`, kind: 'task', sourceId: a.id, date, text: a.title, includeMissing: idx === 0});
+    for (const t of database.timetables.filter(t => t.date === date && (t.publicMemo || t.privateMemo))) todayItems.push({key: `lesson:${t.id}:${date}`, kind: 'lesson', sourceId: t.id, date, text: `${t.period}교시 ${t.subjectCode}: ${t.publicMemo || t.privateMemo}`});
+    const futureItems = database.events.filter(e => e.date > date && e.isDday).slice(0, 2).map(e => ({key: `event:${e.id}:${e.date}`, kind: 'event', sourceId: e.id, date: e.date, text: e.title})),
+      notice = {id: 'notice:' + date, date, lifeText: noticeLife[idx % noticeLife.length], todayItems: todayItems.slice(0, 6), futureItems, extraMemo: idx === 0 ? '현장체험학습 준비물을 미리 챙겨요.' : '', renderedText: '', updatedAt: stamp, deletedAt: null};
+    notice.renderedText = `${date} 알림장\n[생활] ${notice.lifeText}` + (notice.todayItems.length ? `\n[오늘]\n${notice.todayItems.map(i => '• ' + i.text).join('\n')}` : '') + (notice.futureItems.length ? `\n${notice.futureItems.map(i => `[${i.date.slice(5, 7)}.${i.date.slice(8, 10)}] ${i.text}`).join('\n')}` : '') + (notice.extraMemo ? `\n${notice.extraMemo}` : '');
+    database.notices.push(notice);
+  });
+  // 자료실: 모두의 자료 2건 + 나만의 자료 배부 1건
+  database.resource_options = [{id: 'main', allowStudentPosts: true, updatedAt: stamp}];
+  database.resource_posts.push(
+    {id: uid(), title: '우리 반 도서 목록', body: '이번 달 새로 들어온 책 목록이에요. 도서 코너에서 빌려 볼 수 있어요.', links: [{label: '학교 도서관', url: 'https://example.com/library'}], pinned: true, authorId: null, createdAt: stamp, updatedAt: stamp, version: 1},
+    {id: uid(), title: '과학 실험 안전 수칙', body: '실험할 때 꼭 지켜야 할 안전 수칙을 정리했어요. 고글과 앞치마를 착용해요.', links: [], pinned: false, authorId: null, createdAt: stamp, updatedAt: stamp, version: 1}
+  );
+  const batchId = 'demo-batch-1';
+  [1, 2, 3, 4, 5].map(n => studentNo(n)).forEach((s, i) => {
+    database.resource_deliveries.push({id: `${batchId}:${i}`, batchId, studentId: s.id, title: '개별 학습지 · 분수의 크기', body: `${s.name} 학생에게 드리는 분수 학습지예요. 이번 주 안에 풀어 제출해요.`, links: [], readAt: i < 2 ? at(schoolDay(-1), '15:30') : null, createdAt: stamp, updatedAt: stamp, version: 1});
+  });
+  // ---- 체험 데이터: 학급회의·노래·설문·알바·칭찬요청·책방 ----
+  database.meeting_officers = [{id: 'main', chairIds: [studentNo(1).id], viceChairIds: [studentNo(2).id, studentNo(3).id]}];
+  const topic1 = {id: uid(), title: '쉬는 시간 놀이 규칙 정하기', description: '쉬는 시간에 복도에서 공놀이를 해도 되는지 정해요.', kind: 'yesno', options: [{id: 'yes', label: '찬성'}, {id: 'no', label: '반대'}], maxChoices: 1, proposerId: studentNo(4).id, status: 'open', electorate: roster.map(s => s.id), approvals: [studentNo(1).id, studentNo(2).id], createdAt: at(schoolDay(-2), '10:00'), openedAt: at(schoolDay(-2), '10:00'), closesAt: at(schoolDay(3), '15:00'), closedAt: null};
+  const topic2 = {id: uid(), title: '학급 도서 코너에 들일 책 고르기', description: '이번 달 도서 코너에 들일 책 종류를 골라요.', kind: 'custom', options: [{id: 'science', label: '과학 동화'}, {id: 'mystery', label: '추리 소설'}, {id: 'comic', label: '만화책'}], maxChoices: 1, proposerId: studentNo(6).id, status: 'closed', electorate: roster.map(s => s.id), approvals: [studentNo(1).id, studentNo(2).id, studentNo(3).id], createdAt: at(schoolDay(-9), '10:00'), openedAt: at(schoolDay(-9), '10:00'), closesAt: at(schoolDay(-4), '15:00'), closedAt: at(schoolDay(-4), '15:00')};
+  const topic3 = {id: uid(), title: '급식 잔반 줄이기 캠페인 하기', description: '먹을 만큼만 받아 잔반을 줄이는 캠페인을 해요.', kind: 'yesno', options: [{id: 'yes', label: '찬성'}, {id: 'no', label: '반대'}], maxChoices: 1, proposerId: studentNo(8).id, status: 'pending', electorate: [], approvals: [studentNo(1).id], createdAt: at(schoolDay(-1), '13:00'), openedAt: null, closesAt: null, closedAt: null};
+  database.meeting_topics.push(topic1, topic2, topic3);
+  roster.slice(0, 15).forEach((s, i) => database.meeting_ballots.push({id: topic1.id + ':' + s.id, topicId: topic1.id, studentId: s.id, choices: [i % 4 === 3 ? 'no' : 'yes'], createdAt: at(schoolDay(-1), '09:30')}));
+  const topic2Votes = ['science', 'science', 'mystery', 'science', 'comic', 'science', 'mystery', 'science', 'science', 'comic', 'science', 'mystery', 'science', 'science', 'science', 'mystery', 'science', 'comic'];
+  roster.slice(0, 18).forEach((s, i) => database.meeting_ballots.push({id: topic2.id + ':' + s.id, topicId: topic2.id, studentId: s.id, choices: [topic2Votes[i]], createdAt: at(schoolDay(-5), '11:00')}));
+  database.meeting_minutes.push({id: uid(), date: schoolDay(-4), moderators: [studentNo(1).name], recorders: [studentNo(2).name], total: 20, absent: 1, notAttending: 0, content: '도서 코너에 들일 책을 투표로 정했어요. 과학 동화가 가장 많은 표를 받았어요. 다음 회의에서는 급식 잔반 줄이기 캠페인을 이야기하기로 했어요.', voteCards: [{id: topic2.id, title: topic2.title, description: topic2.description, kind: topic2.kind, options: topic2.options, maxChoices: 1, status: 'closed', proposerId: topic2.proposerId, createdAt: topic2.createdAt, closesAt: topic2.closesAt, closedAt: topic2.closedAt, participated: 18, total: 20, hasVoted: false, reviewCount: 3, reviewTotal: 3, reviewed: false, results: topic2.options.map(o => ({id: o.id, label: o.label, count: topic2Votes.filter(v => v === o.id).length, voters: roster.slice(0, 18).filter((s, i) => topic2Votes[i] === o.id).map(s => ({id: s.id, no: s.no, name: s.name}))}))}], version: 1, createdAt: at(schoolDay(-4), '16:00'), updatedAt: at(schoolDay(-4), '16:00')});
+  // 노래 신청
+  const songKeyOf = (title, artist) => {
+    const clean = v => String(v ?? '').normalize('NFKC').toLowerCase().replace(/[(（\[{][^)）\]}]*[)）\]}]/g, ' ').replace(/[^\p{L}\p{N}]+/gu, '');
+    return (clean(title) + '|' + clean(artist)).slice(0, 400);
+  };
+  for (const row of [
+    {student: 1, trackId: '10000001', title: '작은 별', artist: '동요 친구들', playTime: '02:35', status: 'pending', date: today()},
+    {student: 5, trackId: '10000002', title: '바람의 노래', artist: '하늘 합창단', playTime: '03:12', status: 'pending', date: today()},
+    {student: 9, trackId: '10000003', title: '꿈꾸는 도서관', artist: '별빛 밴드', playTime: '03:48', status: 'played', date: today()},
+    {student: 3, trackId: '10000004', title: '무지개 다리', artist: '동요 친구들', playTime: '02:58', status: 'rejected', date: schoolDay(-1)}
+  ]) database.song_requests.push({id: uid(), studentId: studentNo(row.student).id, trackId: row.trackId, title: row.title, artist: row.artist, playTime: row.playTime, albumImage: '', songKey: songKeyOf(row.title, row.artist), status: row.status, date: row.date, createdAt: at(row.date, '09:00'), handledAt: row.status === 'pending' ? null : at(row.date, '13:00')});
+  // 마음거리 설문: 마감된 1학기 회차(응답 있음) + 진행 중인 2학기 회차
+  const reasonTags = {comfortable: [...DEFAULT_SURVEY_REASON_TAGS.comfortable], uncomfortable: [...DEFAULT_SURVEY_REASON_TAGS.uncomfortable]};
+  const survey1 = {id: uid(), title: '1학기 마음거리 설문', status: 'closed', reasonTags, createdAt: at(schoolDay(-14), '09:00'), closedAt: at(schoolDay(-7), '17:00')};
+  const survey2 = {id: uid(), title: '2학기 마음거리 설문', status: 'open', reasonTags: {comfortable: [...reasonTags.comfortable], uncomfortable: [...reasonTags.uncomfortable]}, createdAt: at(schoolDay(-2), '09:00'), closedAt: null};
+  database.surveys.push(survey1, survey2);
+  const friendGroups = [[0, 1, 2, 3, 4], [5, 6, 7, 8, 9], [10, 11, 12, 13, 14], [15, 16, 17, 18, 19]],
+    groupOf = no => friendGroups.findIndex(g => g.includes(no));
+  for (const s of roster) {
+    const placements = roster.filter(o => o.id !== s.id).map(o => {
+      const sameGroup = groupOf(s.no - 1) === groupOf(o.no - 1),
+        h = hash(s.no, o.no),
+        placement = {targetId: o.id, x: sameGroup ? 62 + (h % 34) : 25 + (h % 45), y: sameGroup ? 65 + (h % 30) : 45 + (h % 40), reason: '', tags: []};
+      if (sameGroup && h % 5 === 0) { placement.reason = '같이 놀면 재밌어요.'; placement.tags = ['같이 놀면 재밌다']; }
+      if (!sameGroup && h % 9 === 0) { placement.reason = '아직 이야기를 많이 못 해 봤어요.'; placement.tags = ['아직 이야기를 많이 못 해 봤다']; }
+      return placement;
+    });
+    database.survey_responses.push({id: uid(), surveyId: survey1.id, studentId: s.id, placements, submittedAt: at(schoolDay(-8), '10:00')});
+  }
+  // 알바 공고·지원
+  const job1 = {id: uid(), kind: 'gig', title: '급식실 정리 도우미', description: '점심시간이 끝난 뒤 급식실 테이블을 정리해요.', capacity: 2, recruitFrom: schoolDay(-2), recruitTo: schoolDay(5), wage: 0, method: '선착순', methodText: '', areaMin: {}, minStars: null, conditionText: '점심시간에 참여할 수 있는 학생', status: 'open', selectedIds: [], drawIds: [], version: 1, createdAt: at(schoolDay(-2), '09:00'), updatedAt: at(schoolDay(-2), '09:00')};
+  const job2 = {id: uid(), kind: 'gig', title: '도서 정리 도우미', description: '학급 도서 코너의 책을 정리하고 목록을 만들어요.', capacity: 2, recruitFrom: schoolDay(-10), recruitTo: schoolDay(-1), wage: 0, method: '추첨', methodText: '', areaMin: {}, minStars: null, conditionText: '', status: 'selected', selectedIds: [studentNo(2).id, studentNo(7).id], drawIds: [], version: 1, createdAt: at(schoolDay(-10), '09:00'), updatedAt: at(schoolDay(-3), '09:00')};
+  const job3 = {id: uid(), kind: 'gig', title: '운동회 준비 도우미', description: '운동회 때 쓸 물품을 나르고 자리를 정리해요.', capacity: 2, recruitFrom: schoolDay(-14), recruitTo: schoolDay(-7), wage: 0, method: '가위바위보', methodText: '', areaMin: {}, minStars: null, conditionText: '', status: 'completed', selectedIds: [studentNo(3).id, studentNo(10).id], drawIds: [], version: 1, createdAt: at(schoolDay(-14), '09:00'), updatedAt: at(schoolDay(-7), '15:00'), completedAt: at(schoolDay(-7), '15:00')};
+  database.job_posts.push(job1, job2, job3);
+  for (const [job, no, status] of [[job1, 1, 'applied'], [job1, 4, 'applied'], [job2, 2, 'selected'], [job2, 7, 'selected'], [job2, 12, 'applied'], [job3, 3, 'completed'], [job3, 10, 'completed'], [job3, 15, 'applied']]) {
+    const s = studentNo(no);
+    database.job_applications.push({id: `${job.id}:${s.id}`, postId: job.id, studentId: s.id, status, submittedAt: at(job.recruitFrom, '10:00'), updatedAt: at(job.recruitFrom, '10:00')});
+  }
+  for (const no of [3, 10]) {
+    const s = studentNo(no);
+    database.records.push({id: `job:${job3.id}:${s.id}`, studentIds: [s.id], date: schoolDay(-7), period: '', kind: '칭찬', areas: ['알바'], text: '운동회 준비 도우미 알바 완료', jobPostId: job3.id, printIncluded: true, createdAt: stamp});
+  }
+  // 학생이 올린 칭찬요청 (대기 중, 학생·날짜별 1건씩)
+  for (const [fromNo, toNo, area, text, offset] of [
+    [1, 2, '관계', '새로 온 친구를 교실 구석구석 안내해 줬어요.', 0],
+    [4, 6, '학습', '모르는 문제를 끝까지 설명해 줬어요.', -1],
+    [8, 9, '도전', '처음 하는 발표를 용기 있게 했어요.', -2],
+    [12, 12, '관계', '혼자 있는 친구를 챙기려고 노력했어요.', -3]
+  ]) database.praise_requests.push({id: uid(), studentId: studentNo(fromNo).id, targetId: studentNo(toNo).id, areas: [area], text, status: 'pending', date: schoolDay(offset), createdAt: at(schoolDay(offset), '09:00'), reviewedAt: null});
+  // 책방: 독서 기록 + 15권 달성 보상
+  const padTo = (text, min, max) => {
+    let out = text;
+    while (Array.from(out).length < min) out += ' 이 책을 읽고 느낀 점을 독서장에 정리했어요.';
+    return Array.from(out).slice(0, max).join('');
+  };
+  const bookTitles = ['마법의 시간 여행', '고양이 학교', '바다 탐험대', '과학 수사대', '용감한 꼬마 기사', '하늘을 나는 교실', '비밀의 정원', '로봇 친구 루비', '숲 속 음악회', '시간을 파는 상점', '마녀의 빵집', '별빛 도서관', '공룡 박물관의 밤', '지구별 여행자', '꿈꾸는 도서관', '달빛 기차', '거인의 정원', '바람의 아이', '종이 비행기', '호기심 대장'];
+  const bookEntries = bookTitles.slice(0, 15).map((title, i) => ({no: 1, title, status: 'approved', offset: -(i + 1)}));
+  bookEntries.push(
+    {no: 2, title: '달빛 기차', status: 'pending', offset: -1},
+    {no: 5, title: '거인의 정원', status: 'pending', offset: -2},
+    {no: 8, title: '바람의 아이', status: 'pending', offset: -3},
+    {no: 11, title: '종이 비행기', status: 'approved', offset: -5},
+    {no: 14, title: '호기심 대장', status: 'approved', offset: -6}
+  );
+  for (const entry of bookEntries) {
+    const s = studentNo(entry.no),
+      date = schoolDay(entry.offset),
+      summary = padTo(`${entry.title}은 주인공이 어려움을 이겨내고 성장하는 이야기예요. 읽으면서 용기와 우정의 의미를 다시 생각하게 되었어요.`, 80, 100),
+      reflection = padTo(`${entry.title}을 읽고 가장 기억에 남는 장면은 주인공이 포기하지 않고 끝까지 도전하는 모습이었어요. 나도 어려운 일이 생기면 쉽게 포기하지 않고 끝까지 해보고 싶다는 생각이 들었어요.`, 120, 140);
+    database.book_logs.push({id: uid(), studentId: s.id, title: entry.title, authors: '김하늘', publisher: '꿈꾸는책', contents: `${entry.title}을 읽고 줄거리와 느낀 점을 정리했어요.`, isbn: '', thumbnail: '', summary, reflection, bookKey: `${entry.title}::김하늘`.toLowerCase(), comicWarning: false, status: entry.status, reviewReason: '', reviewedAt: entry.status === 'approved' ? at(date, '15:00') : null, createdAt: at(date, '10:00'), updatedAt: at(date, '15:00'), version: 1});
+  }
+  const bookStar = studentNo(1);
+  database.book_awards.push({id: `${bookStar.id}:15`, studentId: bookStar.id, milestone: 15, recordId: `book-milestone:${bookStar.id}:15`, createdAt: stamp});
+  database.records.push({id: `book-milestone:${bookStar.id}:15`, studentIds: [bookStar.id], date: today(), period: '방과후', kind: '칭찬', areas: ['학습'], text: '책 읽고 간단한 독서기록문 남기기 15권 달성', bookMilestone: 15, printIncluded: true, createdAt: stamp});
+  // ---- 체험 데이터: 경제·마스코트·금융 ----
+  const pay = (s, amount, memo, date) => database.economy_tx.push({id: uid(), studentId: s.id, type: '지급', amount, itemId: null, itemName: '', status: null, memo, createdAt: at(date, '09:00')});
+  roster.forEach((s, i) => pay(s, 150 + (i % 5) * 10, '[월급] 2주·칭찬×10', schoolDay(-7)));
+  const jelly = database.shop_items.find(i => i.name === '맛있는 젤리'),
+    sticker = database.shop_items.find(i => i.name === '캐릭터 스티커 세트'),
+    freeTime = database.shop_items.find(i => i.name === '5분 자유시간권'),
+    cleaning = database.shop_items.find(i => i.name === '1일 청소 면제권');
+  jelly.randomCouponEligible = true;
+  sticker.randomCouponEligible = true;
+  const buyTx = (s, item, date) => {
+    const tx = {id: uid(), studentId: s.id, type: '구매', amount: -item.price, itemId: item.id, itemName: item.name, itemCategory: item.category, status: '보유', memo: '', createdAt: at(date, '12:00')};
+    database.economy_tx.push(tx);
+    if (item.stock !== null) item.stock -= 1;
+    return tx;
+  };
+  const giftTx = (s, item, date) => {
+    const tx = {id: uid(), studentId: s.id, type: '선물', amount: 0, itemId: item.id, itemName: item.name, itemCategory: item.category, status: '보유', memo: '', createdAt: at(date, '12:00')};
+    database.economy_tx.push(tx);
+    if (item.stock !== null) item.stock -= 1;
+    return tx;
+  };
+  buyTx(studentNo(2), jelly, schoolDay(-3));
+  const usedTx = buyTx(studentNo(3), sticker, schoolDay(-4));
+  usedTx.status = '사용완료';
+  database.economy_tx.push({id: uid(), studentId: studentNo(3).id, type: '사용', amount: 0, itemId: sticker.id, itemName: sticker.name, itemCategory: sticker.category, status: null, memo: '', originalTxId: usedTx.id, createdAt: at(schoolDay(-2), '12:00')});
+  giftTx(studentNo(4), freeTime, schoolDay(-5));
+  const refundTx = buyTx(studentNo(5), cleaning, schoolDay(-6));
+  refundTx.status = '환불됨';
+  cleaning.stock += 1;
+  database.economy_tx.push({id: uid(), studentId: studentNo(5).id, type: '환불', amount: cleaning.price, itemId: cleaning.id, itemName: cleaning.name, itemCategory: cleaning.category, status: null, memo: '', originalTxId: refundTx.id, createdAt: at(schoolDay(-4), '12:00')});
+  database.economy_tx.push({id: uid(), studentId: studentNo(6).id, type: '구매', amount: -10, itemId: jelly.id, itemName: jelly.name, itemCategory: jelly.category, status: '보유', memo: '', randomCoupon: true, randomCouponTitle: '랜덤 쿠폰', createdAt: at(schoolDay(-2), '12:00')});
+  jelly.stock -= 1;
+  // 마스코트 구매·장착 (구매는 아바타구매 거래와 함께)
+  for (const [no, itemId] of [[1, 'mascot_bunny'], [2, 'mascot_dragon_fire'], [3, 'mascot_cat_persian'], [4, 'mascot_penguin'], [6, 'mascot_lion']]) {
+    const s = studentNo(no), item = AVATAR_CATALOG.find(i => i.id === itemId);
+    s.avatarOwned = [...(s.avatarOwned || []), itemId];
+    database.economy_tx.push({id: uid(), studentId: s.id, type: '아바타구매', amount: -item.price, itemId: item.id, itemName: item.name, itemCategory: item.category, status: null, memo: '', createdAt: at(schoolDay(-3), '12:00')});
+  }
+  for (const [no, itemId] of [[1, 'mascot_bunny'], [2, 'mascot_dragon_fire'], [3, 'mascot_cat_persian'], [4, 'mascot_penguin']]) studentNo(no).avatarEquipped = {'캐릭터': itemId};
+  const s5 = studentNo(5);
+  for (const itemId of ['hair_1', 'outfit_1']) {
+    const item = AVATAR_CATALOG.find(i => i.id === itemId);
+    s5.avatarOwned = [...(s5.avatarOwned || []), itemId];
+    database.economy_tx.push({id: uid(), studentId: s5.id, type: '아바타구매', amount: -item.price, itemId: item.id, itemName: item.name, itemCategory: item.category, status: null, memo: '', createdAt: at(schoolDay(-3), '12:00')});
+  }
+  s5.avatarEquipped = {'머리': 'hair_1', '옷': 'outfit_1'};
+  // 금융: 예금 2건(진행 중·만기) + 주식 시세·보유·주문
+  const starsOf = s => scores(database, s.id, '', today()).total,
+    bankTier = stars => [{minStars: 0, ratePercent: 2}, {minStars: 10, ratePercent: 3}, {minStars: 30, ratePercent: 4}, {minStars: 50, ratePercent: 5}].filter(t => t.minStars <= stars).at(-1);
+  const deposit1 = {id: uid(), studentId: studentNo(1).id, principal: 100, weeks: 4, stars: starsOf(studentNo(1)), ratePercent: bankTier(starsOf(studentNo(1))).ratePercent, interest: 0, total: 0, status: 'active', paidInterest: 0, createdAt: at(schoolDay(-7), '09:00'), maturesAt: new Date(Date.parse(at(schoolDay(-7), '09:00')) + 28 * 86400000).toISOString()};
+  deposit1.interest = Math.floor(deposit1.principal * deposit1.ratePercent * (deposit1.weeks / 2) / 100);
+  deposit1.total = deposit1.principal + deposit1.interest;
+  database.bank_deposits.push(deposit1);
+  database.economy_tx.push({id: uid(), studentId: studentNo(1).id, type: '예금가입', amount: -100, itemId: null, itemName: '', status: null, memo: '정기예금 4주', originalTxId: deposit1.id, createdAt: deposit1.createdAt});
+  const deposit2 = {id: uid(), studentId: studentNo(2).id, principal: 40, weeks: 2, stars: starsOf(studentNo(2)), ratePercent: bankTier(starsOf(studentNo(2))).ratePercent, interest: 0, total: 0, status: 'matured', paidInterest: 0, createdAt: at(schoolDay(-14), '09:00'), maturesAt: new Date(Date.parse(at(schoolDay(-14), '09:00')) + 14 * 86400000).toISOString(), settledAt: ''};
+  deposit2.interest = Math.floor(deposit2.principal * deposit2.ratePercent * (deposit2.weeks / 2) / 100);
+  deposit2.total = deposit2.principal + deposit2.interest;
+  deposit2.paidInterest = deposit2.interest;
+  deposit2.settledAt = deposit2.maturesAt;
+  database.bank_deposits.push(deposit2);
+  database.economy_tx.push({id: uid(), studentId: studentNo(2).id, type: '예금가입', amount: -40, itemId: null, itemName: '', status: null, memo: '정기예금 2주', originalTxId: deposit2.id, createdAt: deposit2.createdAt});
+  database.economy_tx.push({id: uid(), studentId: studentNo(2).id, type: '예금만기', amount: deposit2.total, itemId: null, itemName: '', status: null, memo: '정기예금 만기', originalTxId: deposit2.id, createdAt: deposit2.settledAt});
+  database.stock_quotes.push(
+    {id: '005930.KS', symbol: '005930.KS', name: '삼성전자', priceKrw: 70000, updatedAt: stamp},
+    {id: '000660.KS', symbol: '000660.KS', name: 'SK하이닉스', priceKrw: 250000, updatedAt: stamp},
+    {id: '035420.KS', symbol: '035420.KS', name: 'NAVER', priceKrw: 180000, updatedAt: stamp}
+  );
+  const buyOrder1 = {id: uid(), studentId: studentNo(3).id, side: 'buy', symbol: '005930.KS', shares: 0.1428, priceKrw: 70000, amountPoints: 100, krwPerPoint: 100, requestedPoints: 100, createdAt: at(schoolDay(-3), '10:00'), settleAt: new Date(Date.parse(at(schoolDay(-3), '10:00')) + 80 * 60000).toISOString(), status: 'settled', settledAt: new Date(Date.parse(at(schoolDay(-3), '10:00')) + 80 * 60000).toISOString()};
+  database.stock_orders.push(buyOrder1);
+  database.stock_holdings.push({id: studentNo(3).id + ':005930.KS', studentId: studentNo(3).id, symbol: '005930.KS', shares: 0.1428, avgPriceKrw: 70000, totalBuyPoints: 100});
+  database.economy_tx.push({id: uid(), studentId: studentNo(3).id, type: '주식매수', amount: -100, itemId: null, itemName: '', status: null, memo: '005930.KS 시장가 주문', originalTxId: buyOrder1.id, createdAt: buyOrder1.createdAt});
+  database.economy_tx.push({id: uid(), studentId: studentNo(3).id, type: '주식정산', amount: 0, itemId: null, itemName: '', status: null, memo: '005930.KS 매수 입고', originalTxId: buyOrder1.id, createdAt: buyOrder1.settledAt});
+  const buyOrder2 = {id: uid(), studentId: studentNo(4).id, side: 'buy', symbol: '000660.KS', shares: 0.04, priceKrw: 250000, amountPoints: 100, krwPerPoint: 100, requestedPoints: 100, createdAt: stamp, settleAt: new Date(Date.parse(stamp) + 80 * 60000).toISOString(), status: 'pending'};
+  database.stock_orders.push(buyOrder2);
+  database.economy_tx.push({id: uid(), studentId: studentNo(4).id, type: '주식매수', amount: -100, itemId: null, itemName: '', status: null, memo: '000660.KS 시장가 주문', originalTxId: buyOrder2.id, createdAt: buyOrder2.createdAt});
   return database;
 }
 
