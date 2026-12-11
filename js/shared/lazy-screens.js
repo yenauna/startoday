@@ -3,6 +3,7 @@ import {btn,esc} from './ui.js';
 const loaders={favorites:()=>import('../components/favorites.js'),archives:()=>import('../tabs/year-archives.js'),
  records:()=>import('../tabs/records.js'),students:()=>import('../tabs/students.js'),incidents:()=>import('../tabs/incidents.js'),
  schedule:()=>import('../tabs/timetable.js'),assignments:()=>import('../tabs/assignments.js'),routines:()=>import('../tabs/routines.js'),
+ praise:()=>import('../components/praise-view.js'),
  economy:()=>import('../tabs/economy.js'),square:()=>import('../tabs/square.js'),tools:()=>import('../tabs/tools.js'),seats:()=>import('../tabs/seats.js'),
  notices:()=>import('../tabs/notices.js'),settings:()=>import('../tabs/settings.js'),surveys:()=>import('../tabs/surveys.js'),
  classroom:()=>import('../tabs/classroom.js'),student:()=>import('../tabs/student-view.js')
