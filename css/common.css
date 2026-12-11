@@ -2,13 +2,13 @@
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,'맑은 고딕',sans-serif;font-size:15px;line-height:1.5}
 button,input,select,textarea{font:inherit;color:inherit}
-button{cursor:pointer;background:var(--st-surface);border:1px solid var(--line);border-radius:var(--control-radius);padding:var(--control-padding-y) var(--control-padding-x);min-height:var(--control-height)}
+button{cursor:pointer;background:var(--st-surface);border:1px solid var(--line);border-radius:var(--control-radius,10px);padding:var(--control-padding-y,6px) var(--control-padding-x,10px);min-height:var(--control-height,36px)}
 button:hover{background:var(--st-surface-soft)}
-button:disabled{opacity:.5;cursor:wait}
+button:disabled{opacity:.5;cursor:not-allowed}
 .primary{background:var(--navy);color:var(--st-surface);border-color:var(--navy)}
 .primary:hover{background:var(--st-ink-strong)}
 .danger{color:var(--red)}
-input,select,textarea{border:1px solid var(--st-border-muted);border-radius:var(--control-radius);background:var(--st-surface);padding:9px;max-width:100%}
+input,select,textarea{border:1px solid var(--st-border-muted);border-radius:var(--control-radius,10px);background:var(--st-surface);padding:9px;max-width:100%}
 input[type=checkbox]{width:17px;height:17px;vertical-align:middle;accent-color:var(--navy)}
 input[type=color]{padding:3px;height:40px}
 textarea{width:100%;min-height:100px;resize:vertical}
@@ -302,7 +302,7 @@ button:hover, .btn:hover { background: var(--st-control-hover); }
 .quick-wrap { background: rgba(251, 250, 248, 0.94); }
 .tabs { border-bottom-color: var(--st-line); }
 .tabs button { border-radius: var(--st-radius-action, 10px); box-shadow: none; border-color: transparent; color: var(--st-text-muted); }
-.tabs button.active { background: var(--st-selected-bg); color: var(--st-text); border-bottom-color: transparent; box-shadow: inset 0 0 0 1px var(--st-line); }
+.tabs button.active { background: var(--st-selected-bg); color: var(--st-text); font-weight: 700; border-bottom-color: transparent; box-shadow: inset 0 0 0 1.5px var(--st-selected-border); }
 
 input, select, textarea, .input, .textarea, #notice-editor {
   border: 1px solid var(--st-input-edge);
@@ -379,6 +379,10 @@ dialog::backdrop {
   button:hover:not(:disabled), .btn:hover:not(:disabled) { transform: translateY(-1px); box-shadow: var(--st-surface-light), var(--st-shadow-2); }
   button:active:not(:disabled), .btn:active:not(:disabled) { transform: translateY(0); box-shadow: var(--st-surface-light), var(--st-shadow-1); }
   .tabs button:hover, .day-head:hover { box-shadow: none; }
+}
+/* Touch-first: 태블릿처럼 hover가 없는 환경에서도 누른 것이 보이게 한다. */
+@media (hover: none) {
+  button:active:not(:disabled), .btn:active:not(:disabled) { background: var(--st-surface-soft); transform: scale(.98); box-shadow: var(--st-surface-light), var(--st-shadow-1); }
 }
 @media (prefers-reduced-motion: reduce) {
   button, .btn { transition: none; }
@@ -1444,6 +1448,8 @@ button.subject-color.subject-stripe:focus-visible { outline:2px solid var(--subj
 }
 /* Closet stage is a square frame too, so square background images fill it. */
 .student-avatar-manager .student-avatar-stage{aspect-ratio:1/1;max-width:560px}
+/* 미리보기 중에는 무대를 상단에 고정해 목록 아래에서도 미리본 물건이 계속 보이게 한다. */
+.student-avatar-manager .student-avatar-stage[data-preview-item]{position:sticky;top:0;z-index:5;background:var(--st-bg)}
 .student-avatar-manager .student-avatar-stage .student-character-scene{height:100%;min-height:0}
 /* Touch-first controls: students tap with fingers, no hover. */
 .student-home-village .student-profile-controls button,
@@ -2777,6 +2783,8 @@ input[type="checkbox"]:not(:where([role="switch"],.toggle,.switch,[data-custom-s
  .dashboard-pending>strong{color:var(--st-text-muted);font-size:12px;margin-right:3px}
  .dashboard-pending .pending-review-chip{min-height:34px;padding:5px 10px;color:#842A3B;background:rgba(255,242,245,.84);border:1px solid rgba(163,45,67,.2);font-size:12px}
  @media(max-width:640px){:root{--control-height:38px;--control-icon-size:36px}.dashboard-pending{gap:5px}.dashboard-pending>strong{font-size:11px}.dashboard-pending .pending-review-chip{min-height:36px;font-size:11px;padding-inline:7px}}
+ /* 터치 환경(태블릿·휴대폰)에서는 버튼·아이콘 버튼을 44px까지 키운다. 마우스가 있는 환경은 36px 토큰을 그대로 쓴다. */
+ @media(pointer:coarse){:root{--control-height:44px;--control-icon-size:44px}}
 }
 @media(prefers-reduced-motion:reduce){.quick-composer-card.is-revealing{animation:none}}
 @media screen{
