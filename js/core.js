@@ -3050,10 +3050,10 @@ function behaviorKeywordWord(word) {
   if (word.length < 2 || BEHAVIOR_KEYWORD_STOP.has(word) || BEHAVIOR_KEYWORD_UNITS.has(word) || word.startsWith('학생')) return '';
   return word;
 }
-export function behaviorKeywords(database,records,limit=4) {
+export function behaviorKeywords(database,records,limit=4,includeContext=true) {
   const result={praise:[],advice:[],record:[]};
   for(const kind of Object.keys(result)){
-    const counts=new Map();
+    const counts=new Map(),sources=[];
     for(const record of records.filter(r=>(delta(r)>0?'praise':delta(r)<0?'advice':'record')===kind)){
       const text=anonymizeBehaviorText(database,record.text).normalize('NFKC').toLowerCase(),words=new Set();
       for(const match of text.matchAll(/[\p{L}]{2,}/gu)){
@@ -3063,8 +3063,22 @@ export function behaviorKeywords(database,records,limit=4) {
         if(word)words.add(word);
       }
       for(const word of words)counts.set(word,(counts.get(word)||0)+1);
+      if(includeContext)sources.push({record,words});
     }
-    result[kind]=[...counts].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0],'ko')).slice(0,limit).map(([text,count])=>({text,count}));
+    const frequent=(values,max)=>[...values].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0],'ko')).slice(0,max);
+    result[kind]=frequent(counts,limit).map(([text,count])=>{
+      if(!includeContext)return {text,count};
+      const matches=sources.filter(source=>source.words.has(text)),companions=new Map(),areas=new Map();
+      for(const {record,words} of matches){
+        for(const word of words)if(word!==text)companions.set(word,(companions.get(word)||0)+1);
+        for(const area of recordAreas(record))areas.set(area,(areas.get(area)||0)+1);
+      }
+      const latest=[...matches].sort((a,b)=>String(b.record.date||'').localeCompare(String(a.record.date||''))||String(b.record.createdAt||'').localeCompare(String(a.record.createdAt||''))).slice(0,2);
+      return {text,count,cooccurrences:frequent(companions,3).map(([text,count])=>({text,count})),areas:frequent(areas,3).map(([area,count])=>({area,count})),records:latest.map(({record})=>{
+        const {date,kind,areas,text}=behaviorRecordData(record);
+        return {date,kind,areas,text};
+      })};
+    });
   }
   return result;
 }
@@ -3120,7 +3134,7 @@ export function studentAnalysisContext(database, studentId, from, to) {
     mind: consultationMindSummary(database, studentId)
   };
 }
-export function behaviorAnalysis(database,from,to) {
+export function behaviorAnalysis(database,from,to,{keywordContext=false}={}) {
   const calendarDays=dates(from,to),days=calendarDays.filter(d=>d<=today()),roster=activeStudents(database),ids=new Set(roster.map(s=>s.id)),groups=new Map(),lookups=behaviorLookups(database);
   const source=(database.records||[]).filter(r=>!r.deletedAt),candidates=source.filter(r=>r.date>=from&&r.date<=to),key=r=>JSON.stringify([r.date,behaviorTextKey(r.text)]);
   for(const r of source){
@@ -3136,7 +3150,8 @@ export function behaviorAnalysis(database,from,to) {
     const context=studentAnalysisContext(database,s.id,from,to);context.incidents=context.incidents.map(i=>({...i,records:i.records.filter(r=>!bulk.has(key(r)))}));
     const latest=source.filter(r=>r.studentIds?.includes(s.id)&&r.date<=asOf&&!bulk.has(key(r))&&!excluded(database,s.id,r.date)).map(r=>r.date).sort().at(-1)||null;
     const gapDays=latest?Math.max(0,Math.round((Date.parse(asOf+'T00:00Z')-Date.parse(latest+'T00:00Z'))/86400000)):asOf>=from?dates(from,asOf).length:null;
-    summaries.set(s.id,{from,to,...context,areas,...behaviorKindCounts(records),assignments:behaviorCompletion(database,s.id,days,from,'assignments',lookups),routines:behaviorCompletion(database,s.id,days,from,'routines',lookups),keywords:behaviorKeywords(database,records),recordGap:{asOf,lastDate:latest,days:gapDays,hasIndividualRecord:!!latest},periodTrend:behaviorPeriodTrend(database,s.id,from,to,records,calendarDays,lookups),scoreObservations:behaviorScoreObservations(records),patterns:[...patterns.values()].filter(p=>p.dates.length>=2),records:records.map(behaviorRecordData),groupRecords:groupRecords.map(r=>({...behaviorRecordData(r),attendanceExcluded:excluded(database,s.id,r.date)})),meta:{excludedBulkRecords:groupRecords.length,classBulkGroups:periodBulk.size,classBulkRecords:candidates.filter(r=>bulk.has(key(r))).length,activeStudentCount:roster.length}});
+    // Teacher views opt into context; exported summaries keep their existing keyword fields.
+    summaries.set(s.id,{from,to,...context,areas,...behaviorKindCounts(records),assignments:behaviorCompletion(database,s.id,days,from,'assignments',lookups),routines:behaviorCompletion(database,s.id,days,from,'routines',lookups),keywords:behaviorKeywords(database,records,4,keywordContext),recordGap:{asOf,lastDate:latest,days:gapDays,hasIndividualRecord:!!latest},periodTrend:behaviorPeriodTrend(database,s.id,from,to,records,calendarDays,lookups),scoreObservations:behaviorScoreObservations(records),patterns:[...patterns.values()].filter(p=>p.dates.length>=2),records:records.map(behaviorRecordData),groupRecords:groupRecords.map(r=>({...behaviorRecordData(r),attendanceExcluded:excluded(database,s.id,r.date)})),meta:{excludedBulkRecords:groupRecords.length,classBulkGroups:periodBulk.size,classBulkRecords:candidates.filter(r=>bulk.has(key(r))).length,activeStudentCount:roster.length}});
   }
   const all=[...summaries.values()],distribution={studentCount:roster.length,kinds:Object.fromEntries(['praise','advice','record'].map(kind=>[kind,behaviorMetric(all.map(s=>s[kind]))])),areas:names.map(area=>({area,...Object.fromEntries(['praise','advice','record'].map(kind=>[kind,behaviorMetric(all.map(s=>s.areas.find(a=>a.area===area)[kind]))]))})),assignments:behaviorMetric(all.map(s=>s.assignments.rate)),routines:behaviorMetric(all.map(s=>s.routines.rate))};
   for(const s of all)s.relative={kinds:Object.fromEntries(['praise','advice','record'].map(kind=>[kind,behaviorRelative(s[kind],distribution.kinds[kind])])),areas:s.areas.map(a=>({area:a.area,...Object.fromEntries(['praise','advice','record'].map(kind=>[kind,behaviorRelative(a[kind],distribution.areas.find(d=>d.area===a.area)[kind])]))})),assignments:behaviorRelative(s.assignments.rate,distribution.assignments,'percent'),routines:behaviorRelative(s.routines.rate,distribution.routines,'percent')};

@@ -44,7 +44,7 @@ try {
  assert.equal(await page.evaluate(async()=>(await import('/js/tabs/classroom.js')).displayName((await import('/js/shared/state.js')).store.db.students[0])),'별고래');
  await page.evaluate(async()=>(await import('/js/tabs/students.js')).studentDetail('analysis-browser-0'));
  await page.getByRole('button',{name:'학생 종합 분석',exact:true}).click();await assertPage();
- assert.equal(decodeURIComponent(new URL(page.url()).hash),'#기록/학생 분석/생기부');
+ assert.equal(decodeURIComponent(new URL(page.url()).hash),'#기록·살피기/학생 분석/생기부');
  assert.equal(await page.locator('.behavior-result').count(),1);assert.equal(await page.locator('[name=behaviorStudents]:checked').getAttribute('value'),'analysis-browser-0');
  assert.equal(await page.getByRole('button',{name:'개별 AI용 프롬프트 복사'}).count(),0);
  assert.equal(await page.locator('.analysis-picker').getAttribute('open'),null);assert.equal(await page.locator('.analysis-help').getAttribute('open'),null);
