@@ -48,7 +48,7 @@ export function routinesView(embedded = false) {
     const target = students().filter(s => C.targeted(r, s.id) && !C.excluded(db(), s.id, state.date)),
       done = target.filter(s => C.routineStatus(db(), r.id, state.date, s.id) === '완료').length;
     const exception = r.exceptions?.[state.date];
-    return `<tr><td>${esc(r.title)}</td><td>${r.target === 'all' ? '전체' : target.length + '명'}</td><td>${exception?.exempt ? '쉬는 날 · ' + esc(exception.memo || '') : done + ' / ' + target.length + '명 완료'}</td><td><div class="row">${actionPopover(r.title+' 일괄 상태',['진행중','완료','면제'].map(status=>({label:status==='진행중'?'전체 리셋':'전체 '+status,action:()=>bulkRoutine(r,status)})),{text:'일괄 상태',disabled:!!exception?.exempt})}${actionPopover(r.title+' 관리',[{label:'수정',icon:'edit',action:()=>routineEditor(r)},{label:'삭제',icon:'delete',cls:'danger',action:async()=>{if(confirm('루틴을 삭제할까요? 기존 체크 이력은 보존합니다.'))await commit([up('routines',{...r,deletedAt:C.now()})]);}}])}</div></td></tr>`;
+    return `<tr><td>${esc(r.title)}</td><td>${r.target === 'all' ? '전체' : target.length + '명'}</td><td>${exception?.exempt ? '쉬는 날 · ' + esc(exception.memo || '') : done + ' / ' + target.length + '명 완료'}</td><td><div class="row">${actionPopover(r.title+' 일괄 상태',['진행중','완료','면제'].map(status=>({label:status==='진행중'?'전체 리셋':'전체 '+status,action:()=>bulkRoutine(r,status)})),{text:'일괄 상태',disabled:!!exception?.exempt})}${actionPopover(r.title+' 관리',[{label:'수정',icon:'edit',action:()=>routineEditor(r)},{label:'삭제',icon:'delete',cls:'danger',action:async()=>{if(confirm('매일 챙기기를 삭제할까요? 기존 체크 이력은 보존합니다.'))await commit([up('routines',{...r,deletedAt:C.now()})]);}}])}</div></td></tr>`;
   }).join('')}</tbody></table></div>${!routines.length ? empty('매일 확인할 항목을 등록하세요.') : ''}</section>${routines.length ? exceptionEditor(routines) : ''}${bindLater('routine-date', 'change', e => {
     state.date = e.target.value || C.today();
     routineMonth = state.date.slice(0, 7);
@@ -79,7 +79,7 @@ function routineCalendar(routines) {
       state.date = d;
       routineMonth = d.slice(0, 7);
       render();
-    }, 'routine-day' + (d === state.date ? ' selected' : '') + (d.slice(0, 7) !== routineMonth ? ' faded' : ''), `aria-label="${C.formatDate(d)} 루틴 예외" aria-pressed="${d === state.date}"`);
+    }, 'routine-day' + (d === state.date ? ' selected' : '') + (d.slice(0, 7) !== routineMonth ? ' faded' : ''), `aria-label="${C.formatDate(d)} 매일 챙기기 예외" aria-pressed="${d === state.date}"`);
   }).join('')}</div>`;
 }
 export async function bulkRoutine(r, status) {
@@ -130,7 +130,7 @@ export async function saveRoutineException(r, d, exempt, memo = '') {
 }
 export function routineExceptionDialog(r, d) {
   const current = r.exceptions?.[d];
-  modal(`${r.title} · ${C.formatDate(d)} 예외`, `<p class="muted">쉬는 날로 정하면 그 날짜의 루틴은 자동 면제되고, 이미 저장된 체크 이력은 바뀌지 않습니다.</p><label class="inline"><input type="checkbox" name="exempt" ${current?.exempt ? 'checked' : ''}>쉬는 날로 설정</label>${input('사유', 'memo', current?.memo || '', 'text', 'placeholder="체험학습 등"')}`, async f => {
+  modal(`${r.title} · ${C.formatDate(d)} 예외`, `<p class="muted">쉬는 날로 정하면 그 날짜의 매일 챙기기는 자동 면제되고, 이미 저장된 체크 이력은 바뀌지 않습니다.</p><label class="inline"><input type="checkbox" name="exempt" ${current?.exempt ? 'checked' : ''}>쉬는 날로 설정</label>${input('사유', 'memo', current?.memo || '', 'text', 'placeholder="체험학습 등"')}`, async f => {
     await saveRoutineException(r, d, !!f.get('exempt'), String(f.get('memo') || '').trim());
     closeModal();
   }, '저장');
@@ -159,7 +159,7 @@ export function scheduleRoutinesCard() {
     manage = state.scheduleManage === '루틴',
     routines = db().routines.filter(r => !r.deletedAt).sort((a, b) => a.sortOrder - b.sortOrder);
   return `<section class="panel schedule-card schedule-card-routines" aria-labelledby="schedule-routines-title">
-    <div class="schedule-card-head"><h3 id="schedule-routines-title">루틴 <small>${esc(C.formatDate(d))}</small></h3><div class="row schedule-card-actions">${btn('+ 루틴', () => routineEditor(), 'primary schedule-add')}${btn(manage ? '루틴 전체 닫기' : '루틴 전체', () => setScheduleManage(manage ? '' : '루틴'), 'schedule-manage-toggle' + (manage ? ' is-active' : ''), `aria-expanded="${manage}" aria-controls="schedule-manage"`)}</div></div>
-    <div class="schedule-routine-list">${routines.map(r => routineRow(r, d, !!open[r.id])).join('') || '<p class="muted schedule-empty">등록된 루틴이 없습니다. + 루틴으로 추가하세요.</p>'}</div>
+    <div class="schedule-card-head"><h3 id="schedule-routines-title">매일 챙기기 <small>${esc(C.formatDate(d))}</small></h3><div class="row schedule-card-actions">${btn('+ 매일 챙기기', () => routineEditor(), 'primary schedule-add')}${btn(manage ? '매일 챙기기 전체 닫기' : '매일 챙기기 전체', () => setScheduleManage(manage ? '' : '루틴'), 'schedule-manage-toggle' + (manage ? ' is-active' : ''), `aria-expanded="${manage}" aria-controls="schedule-manage"`)}</div></div>
+    <div class="schedule-routine-list">${routines.map(r => routineRow(r, d, !!open[r.id])).join('') || '<p class="muted schedule-empty">등록된 매일 챙기기가 없습니다. + 매일 챙기기로 추가하세요.</p>'}</div>
   </section>`;
 }

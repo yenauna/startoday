@@ -107,6 +107,7 @@ try {
   assert.equal(await page.locator('.student-character-space').count(), 0);
   const date = await page.evaluate(() => window.detailDate),
     cell = page.locator(`[data-calendar-date="${date}"]`);
+  await page.getByRole('button',{name:'할 일',exact:true}).click();
   assert.equal(await cell.locator('.student-calendar-pill').filter({
     hasText: '중요 행사'
   }).count(), 1);

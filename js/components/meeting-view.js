@@ -24,16 +24,18 @@ function meetingVoteCard(data,t,act){
 export function meetingView(data,act,rerender,scope='',section=''){
  meetingRefresh=()=>act('refresh',{},true);
  if(!data)return `<section class="panel"><h2>${section?'학급회의':'학급회의'}</h2><p>정보를 불러오지 못했어요. 새로고침한 뒤 선생님께 알려 주세요.</p></section>`;
- const key=scope+':'+(data.isTeacher?'teacher':data.studentId)+':'+(section||'all');if(meetingScope!==key){meetingScope=key;if(!section)meetingTab='votes';meetingBallotDrafts.clear();}
+ const key=scope+':'+(data.isTeacher?'teacher':data.studentId)+':'+(section||'all');if(meetingScope!==key){meetingScope=key;if(!section)meetingTab='minutes';meetingBallotDrafts.clear();}
  const activeTab=section||meetingTab;
  const roleNames=ids=>ids.map(id=>meetingName(data,id)).join(', ')||'미지정';
  // 임원 지정·새로고침·안건 제안은 한 줄에 모은다(좁은 화면에서 '안건 제안'만 다음 줄로 떨어지지 않게).
  const proposeButton=btn('안건 제안',()=>meetingProposal(data,act),'primary');
- return `<div class="meeting-page" data-meeting-scope="${esc(key)}">${section?'':`<div class="toolbar"><h2>학급회의</h2>${btn('새로고침',()=>act('refresh'))}</div>`}<p class="meeting-officers">회장: ${esc(roleNames(data.officers.chairIds))}<br>부회장: ${esc(roleNames(data.officers.viceChairIds))}</p>${section?`<div class="row meeting-refresh-row">${data.isTeacher&&section!=='minutes'?btn('임원 지정',()=>meetingOfficersDialog(data,act)):''}${btn('새로고침',()=>act('refresh'))}${section==='votes'?proposeButton:''}</div>`:`<nav class="economy-subtabs" aria-label="학급회의 구역">${[['votes','투표'],['minutes','회의록'],...(data.isTeacher?[['settings','설정']]:[])].map(([key,label])=>btn(label,()=>{meetingTab=key;rerender();},meetingTab===key?'active':'',`aria-pressed="${meetingTab===key}"`)).join('')}</nav>`}${!section&&activeTab==='settings'&&data.isTeacher?meetingSettings(data,act):activeTab==='minutes'?`<section class="meeting-minutes"><div class="toolbar"><h3>회의록</h3>${data.isTeacher||data.isVice?btn('회의록 작성',()=>meetingMinutesEditor(data,act),'primary'):''}</div>${data.minutes.map(m=>meetingMinutesCard(data,m,act)).join('')||'<section class="panel"><p>아직 작성된 회의록이 없습니다.</p></section>'}</section>`:`<section><div class="toolbar"><h3>우리 반 안건</h3>${section?'':proposeButton}</div><div class="meeting-topics">${data.topics.map(t=>meetingVoteCard(data,t,act)).join('')||'<section class="panel"><p>우리 반을 위한 첫 안건을 제안해 보세요.</p></section>'}</div></section>`}</div>`;
+ return `<div class="meeting-page" data-meeting-scope="${esc(key)}">${section?'':`<div class="toolbar"><h2>학급회의</h2>${btn('새로고침',()=>act('refresh'))}</div>`}<p class="meeting-officers">회장: ${esc(roleNames(data.officers.chairIds))}<br>부회장: ${esc(roleNames(data.officers.viceChairIds))}</p>${section?`<div class="row meeting-refresh-row">${data.isTeacher&&section!=='minutes'?btn('임원 지정',()=>meetingOfficersDialog(data,act)):''}${btn('새로고침',()=>act('refresh'))}${section==='votes'?proposeButton:''}</div>`:`<nav class="economy-subtabs" aria-label="학급회의 구역">${[['minutes','회의록'],['votes','투표'],...(data.isTeacher?[['settings','설정']]:[])].map(([key,label])=>btn(label,()=>{meetingTab=key;rerender();},meetingTab===key?'active':'',`aria-pressed="${meetingTab===key}"`)).join('')}</nav>`}${!section&&activeTab==='settings'&&data.isTeacher?meetingSettings(data,act):activeTab==='minutes'?`<section class="meeting-minutes"><div class="toolbar"><h3>회의록</h3>${data.isTeacher||data.isVice?btn('회의록 작성',()=>meetingMinutesEditor(data,act),'primary'):''}</div>${data.minutes.map(m=>meetingMinutesCard(data,m,act)).join('')||'<section class="panel"><p>아직 작성된 회의록이 없습니다.</p></section>'}</section>`:`<section><div class="toolbar"><h3>우리 반 안건</h3>${section?'':proposeButton}</div><div class="meeting-topics">${data.topics.map(t=>meetingVoteCard(data,t,act)).join('')||'<section class="panel"><p>우리 반을 위한 첫 안건을 제안해 보세요.</p></section>'}</div></section>`}</div>`;
 }
 function meetingSettingsBody(data,act,afterSave=null){
- const role=(key,label,s)=>`<label class="meeting-role-chip"><input type="checkbox" name="${esc(key+'-'+s.id)}" ${data.officers[key].includes(s.id)?'checked':''}><span>${label}</span></label>`;
- return `<h3>임원 지정</h3><p class="muted">각 직책을 여러 명 지정할 수 있습니다. 중복 직책은 한 사람으로 집계하며, 임원을 바꾸면 대기 안건을 다시 검토합니다.</p><form id="meeting-officers-form"><div class="meeting-officer-summary" aria-live="polite">${meetingOfficerSummary(data)}</div><div class="meeting-officer-grid">${data.roster.map(s=>`<article class="meeting-officer-card" data-officer-id="${esc(s.id)}" data-chair="${data.officers.chairIds.includes(s.id)}" data-vice="${data.officers.viceChairIds.includes(s.id)}"><strong>${esc(s.no)} · ${esc(s.name)}</strong><div class="meeting-role-chips">${role('chairIds','회장',s)}${role('viceChairIds','부회장',s)}</div></article>`).join('')}</div>${btn('임원 저장',async()=>{const f=new FormData(document.querySelector('#meeting-officers-form'));await act('officers',Object.fromEntries(['chairIds','viceChairIds'].map(key=>[key,data.roster.filter(s=>f.has(key+'-'+s.id)).map(s=>s.id)])));afterSave?.();},'primary')}</form>`;
+ const roleNames=key=>data.roster.filter(s=>data.officers[key].includes(s.id)).map(s=>s.name).join(', ')||'미지정';
+ const grid=(key,label)=>`<div class="meeting-officer-picker-grid" id="officer-grid-${esc(key)}" data-officer-grid="${esc(key)}" hidden>${data.roster.map(s=>`<label class="meeting-officer-option" data-officer-option="${esc(s.id)}"><input type="checkbox" name="${esc(key+'-'+s.id)}" ${data.officers[key].includes(s.id)?'checked':''}><span>${esc(s.no)}. ${esc(s.name)}</span></label>`).join('')||'<p class="muted">학생이 없습니다.</p>'}</div>`;
+ const roleButton=(key,label)=>`<button type="button" class="meeting-role-button" data-officer-role="${esc(key)}" aria-expanded="false" aria-controls="officer-grid-${esc(key)}"><span class="meeting-role-name">${label}</span><span class="meeting-role-names" data-officer-names="${esc(key)}">${esc(roleNames(key))}</span><span class="meeting-role-count" data-officer-count="${esc(key)}">${data.officers[key].length}명</span></button>`;
+ return `<h3>임원 지정</h3><p class="muted">회장·부회장 버튼을 누르면 학생 명단이 열립니다. 명단에서 여러 명을 한 번에 고르고 저장하세요. 임원을 바꾸면 대기 안건을 다시 검토합니다.</p><form id="meeting-officers-form"><div class="meeting-role-buttons">${roleButton('chairIds','회장')}${roleButton('viceChairIds','부회장')}</div><div class="meeting-officer-picker" data-officer-picker hidden><div class="meeting-officer-picker-head"><strong data-officer-picker-title>회장으로 지정할 학생</strong><button type="button" class="meeting-officer-picker-close">닫기</button></div>${grid('chairIds','회장')}${grid('viceChairIds','부회장')}</div>${btn('임원 저장',async()=>{const f=new FormData(document.querySelector('#meeting-officers-form'));await act('officers',Object.fromEntries(['chairIds','viceChairIds'].map(key=>[key,data.roster.filter(s=>f.has(key+'-'+s.id)).map(s=>s.id)])));afterSave?.();},'primary')}</form>`;
 }
 function meetingSettings(data,act){
  return `<section class="panel">${meetingSettingsBody(data,act)}</section>`;
@@ -43,6 +45,32 @@ export function meetingOfficersDialog(data,act){
  modal('임원 지정',meetingSettingsBody(data,act,()=>{closeModal();toast('임원을 저장했습니다.');}));
 }
 function meetingOfficerSummary(data){return [['chairIds','회장'],['viceChairIds','부회장']].map(([key,label])=>`<span class="badge">${label}: ${esc(data.roster.filter(s=>data.officers[key].includes(s.id)).map(s=>s.name).join(', ')||'미지정')}</span>`).join('');}
+// 직책 버튼으로 학생 명단을 열고, 체크한 이름을 버튼에 바로 반영한다.
+function updateOfficerPick(form){
+ if(!form)return;
+ for(const key of ['chairIds','viceChairIds']){
+  const names=[...form.querySelectorAll(`[name^="${key}-"]:checked`)].map(input=>input.closest('label')?.querySelector('span')?.textContent||'').filter(Boolean),
+   label=form.querySelector(`[data-officer-names="${key}"]`),count=form.querySelector(`[data-officer-count="${key}"]`);
+  if(label)label.textContent=names.join(', ')||'미지정';
+  if(count)count.textContent=names.length+'명';
+ }
+}
+document.addEventListener('click',event=>{
+ const form=event.target.closest?.('#meeting-officers-form');if(!form)return;
+ const roleButton=event.target.closest('[data-officer-role]'),close=event.target.closest('.meeting-officer-picker-close');
+ if(!roleButton&&!close)return;
+ const picker=form.querySelector('[data-officer-picker]'),title=form.querySelector('[data-officer-picker-title]');
+ if(close||roleButton.getAttribute('aria-expanded')==='true'){
+  picker.hidden=true;
+  form.querySelectorAll('[data-officer-role]').forEach(button=>button.setAttribute('aria-expanded','false'));
+  return;
+ }
+ const key=roleButton.dataset.officerRole;
+ picker.hidden=false;
+ form.querySelectorAll('[data-officer-role]').forEach(button=>button.setAttribute('aria-expanded',String(button===roleButton)));
+ form.querySelectorAll('[data-officer-grid]').forEach(grid=>grid.hidden=grid.dataset.officerGrid!==key);
+ if(title)title.textContent=(key==='chairIds'?'회장':'부회장')+'으로 지정할 학생';
+});
 function meetingProposal(data,act){
  const id=C.uid();modal('안건 제안',`${input('안건 제목','title','','text','required maxlength="200"')}${textarea('안건 설명 (선택)','description','')}${select('투표 유형','kind',[['yesno','찬반'],['custom','선택지 직접 입력']],'yesno')}<fieldset class="meeting-custom-options" hidden disabled><legend>선택지</legend><div id="meeting-option-inputs"></div>${btn('+ 선택지 추가',()=>meetingAddOption())}${input('최대 선택 개수','maxChoices',1,'number','min="1" step="1" required')}</fieldset>${input('마감 시각 (선택, 한국 시간)','closesAt','','datetime-local')}<p class="muted">마감 시각을 비우면 재적 전원 참여 또는 선생님 마감으로 종료합니다.</p>${data.isTeacher?checkbox('제안과 함께 투표 열기','openNow',true):'<p class="muted">학생이 제안한 안건은 임원 검토 대기로 등록됩니다.</p>'}`,async f=>{const root=document.querySelector('#modal-form'),options=[...root.querySelectorAll('.meeting-option-input')].map(el=>({id:el.dataset.optionId,label:el.value})),deadline=f.get('closesAt');await act('propose',{id,title:f.get('title'),description:f.get('description'),kind:f.get('kind'),options,maxChoices:Number(f.get('maxChoices')||1),closesAt:deadline?new Date(deadline+':00+09:00').toISOString():null,openNow:f.has('openNow')});closeModal();if(data.isChair)meetingApproval({id},act);},'제안하기');
  meetingAddOption();meetingAddOption();document.querySelector('#modal [name=kind]').onchange=e=>{const box=document.querySelector('.meeting-custom-options');box.hidden=e.target.value!=='custom';box.disabled=box.hidden;};
@@ -70,7 +98,5 @@ document.addEventListener('change',event=>{const root=event.target.closest?.('[d
 
 document.addEventListener('change',event=>{
  const form=event.target.closest?.('#meeting-officers-form');if(!form)return;
- const officers={chairIds:[],viceChairIds:[]},roster=[];
- form.querySelectorAll('.meeting-officer-card').forEach(card=>{const id=card.dataset.officerId,chair=card.querySelector('[name^="chairIds-"]').checked,vice=card.querySelector('[name^="viceChairIds-"]').checked;card.dataset.chair=String(chair);card.dataset.vice=String(vice);if(chair)officers.chairIds.push(id);if(vice)officers.viceChairIds.push(id);roster.push({id,name:card.querySelector('strong').textContent.split(' · ').slice(1).join(' · ')});});
- form.querySelector('.meeting-officer-summary').innerHTML=meetingOfficerSummary({officers,roster});
+ updateOfficerPick(form);
 });

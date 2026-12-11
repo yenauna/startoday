@@ -47,14 +47,25 @@ try{
  for(const table of C.RESOURCE_TABLES)await assert.rejects(pg.query('select * from public.startoday_'+table),/permission denied/);
  await assert.rejects(pg.query('select public.startoday_resources_payload($1,$2,true)',[cid,'s1']),/permission denied/);await assert.rejects(pg.query('select public.startoday_resources_mutate($1,$2,true,$3,$4::jsonb)',[cid,'s1','options','{}']),/permission denied/);
  await assert.rejects(student(1,'post_save',post('student-post')),/RESOURCE_FORBIDDEN/);await assert.rejects(student(1,'options',{allowStudentPosts:true}),/RESOURCE_FORBIDDEN/);
- for(const action of ['delivery_save','delivery_delete','distribute'])await assert.rejects(student(1,action,{...post('private-forged'),studentId:'s2',teacher:true,classId:cid}),/RESOURCE_FORBIDDEN/);
+ for(const action of ['delivery_save','delivery_delete','distribute','boards_save'])await assert.rejects(student(1,action,{...post('private-forged'),studentId:'s2',teacher:true,classId:cid}),/RESOURCE_FORBIDDEN/);
  await as('authenticated',owner);await teacher('options',{allowStudentPosts:true});
+ // 담벼락 보드: 만들기·이름 바꾸기·글 넣기·없어진 보드 글 옮기기·학생 차단.
+ const boards=[{id:'main',name:'모두의 자료'},{id:'board-korean',name:'국어 자료'}];
+ view=await teacher('boards_save',{boards});assert.deepEqual(view.resourcesPreview.boards.map(b=>b.name),['모두의 자료','국어 자료']);
+ await assert.rejects(teacher('boards_save',{boards:[]}),/RESOURCE_INVALID_BOARD/);
+ await assert.rejects(teacher('boards_save',{boards:[{id:'main',name:'같은 이름'},{id:'board-b',name:'같은 이름'}]}),/RESOURCE_INVALID_BOARD/);
+ await assert.rejects(teacher('post_save',post('no-board',{boardId:'missing-board'})),/RESOURCE_INVALID_BOARD/);
+ await teacher('post_save',post('board-post',{boardId:'board-korean'}));
+ view=await teacher('list');assert.equal(view.resourcesPreview.posts.find(p=>p.id==='board-post').boardId,'board-korean');
+ view=await teacher('boards_save',{boards:[{id:'main',name:'모두의 자료'}]});
+ const moved=(await snap()).data.resource_posts.find(p=>p.id==='board-post');assert.equal(moved.boardId,'main','없어진 보드의 글은 첫 보드로 이동');
+ await teacher('boards_save',{boards});
  const batch={batchId:'private-batch',title:'인증번호 안내',rows:[{studentId:'s1',body:'회장: 00123\n부회장(남): 00383218\n부회장(여): 00933410'},{studentId:'s2',body:'나래 비밀 99887'}]};view=await teacher('distribute',batch);assert.equal(view.data.resource_deliveries.length,2);assert.equal(view.data.resource_deliveries.find(row=>row.studentId==='s1').body,batch.rows[0].body);assert.equal(view.data.records.length,0);const revision=view.revision;view=await teacher('distribute',batch);assert.equal(view.revision,revision,'재시도는 중복 배부나 revision 증가 없음');
  await assert.rejects(teacher('distribute',{...batch,batchId:'bad-batch',rows:[batch.rows[0],{studentId:'outside',body:'유효하지 않음'}]}),/RESOURCE_INVALID_RECIPIENT/);assert.equal((await snap()).data.resource_deliveries.length,2);
  await assert.rejects(teacher('distribute',{...batch,batchId:'duplicate',rows:[batch.rows[0],batch.rows[0]]}),/RESOURCE_INVALID_RECIPIENT/);
  await assert.rejects(teacher('post_save',post('bad-link',{links:[{label:'문제',url:'javascript:alert(1)'}]})),/RESOURCE_INVALID_LINK/);
  await assert.rejects(commit([{table:'resource_options',id:'main',data:{id:'main',allowStudentPosts:'true'}}]),/RESOURCE_INVALID_OPTIONS/);
- await as('anon');let one=await student(1,'list',{studentId:'s2'});assert.equal(one.resources.deliveries.length,1);assert.equal(one.resources.deliveries[0].body,batch.rows[0].body);assert(one.resources.deliveries[0].body.includes('00123'));assert(!JSON.stringify(one).includes('99887'));assert.equal(one.resources.posts[0].canEdit,false);assert(!('data' in one));
+ await as('anon');let one=await student(1,'list',{studentId:'s2'});assert.equal(one.resources.deliveries.length,1);assert.equal(one.resources.deliveries[0].body,batch.rows[0].body);assert(one.resources.deliveries[0].body.includes('00123'));assert(!JSON.stringify(one).includes('99887'));assert.equal(one.resources.posts[0].canEdit,false);assert(!('data' in one));assert.deepEqual(one.resources.boards.map(b=>b.name),['모두의 자료','국어 자료']);assert(one.resources.posts.every(p=>boards.some(b=>b.id===p.boardId)));
  const login=(await pg.query("select public.startoday_student_login('RESOURCE01','5','1',1,'별빛자료1','가온') data")).rows[0].data;assert(login.resources.deliveries[0].body.includes('00123'));assert(!JSON.stringify(login).includes('99887'));
  await assert.rejects(student(1,'read',{id:'private-batch:1',version:1,studentId:'s2'}),/RESOURCE_FORBIDDEN/);await assert.rejects(student(1,'delivery_save',post('steal',{studentId:'s2'})),/RESOURCE_FORBIDDEN/);
  one=await student(1,'post_save',post('student-post',{pinned:true,authorId:'s2'}));assert.equal(one.resources.posts.find(p=>p.id==='student-post').authorId,'s1');assert.equal(one.resources.posts.find(p=>p.id==='student-post').pinned,false);assert.equal(one.resources.posts[0].id,'teacher-post');
@@ -71,7 +82,7 @@ try{
  await assert.rejects(teacher('delivery_save',post('foreign-recipient',{studentId:'foreign-only'})),/RESOURCE_INVALID_RECIPIENT/);
  const preview=(await teacher('list',{},'s1')).resourcesPreview;assert.equal(preview.isTeacher,false);assert.equal(preview.deliveries.length,1);assert.equal(preview.deliveries[0].body,'새 비밀 00456');
  await as('anon');one=await student(1,'list',{classId:otherCid,studentId:'s1',teacher:true,isTeacher:true});assert.equal(one.resources.isTeacher,false);assert.equal(one.resources.deliveries[0].body,'새 비밀 00456');assert(!JSON.stringify(one).includes('OTHER_CLASS_PRIVATE_SENTINEL'));
- await as('authenticated',owner);view=await teacher('post_delete',{id:'student-post',version:1});assert.equal(view.data.resource_posts.length,1);view=await teacher('delivery_delete',{id:'private-batch:0',version:2});
+ await as('authenticated',owner);view=await teacher('post_delete',{id:'student-post',version:1});assert.equal(view.data.resource_posts.length,2);view=await teacher('delivery_delete',{id:'private-batch:0',version:2});
  await as('anon');assert.equal((await student(1,'list')).resources.deliveries.length,0);assert((await student(2,'list')).resources.deliveries[0].body.includes('99887'));
  await as('authenticated',owner);view=await snap();await commit([{table:'students',id:'s2',data:{...view.data.students.find(s=>s.id==='s2'),deletedAt:C.now()}}]);
  await as('anon');assert.equal(await student(2,'list'),null);

@@ -76,6 +76,7 @@ try {
  assert(addBox.height<44&&addBox.minWidth!=='44px'&&addBox.minHeight!=='44px',JSON.stringify(addBox));
  // 3) 학생 월간 달력: 과제 제목이 칸에 보이고 요약이 없다.
  await page.evaluate(async id=>(await import('/js/tabs/student-view.js')).previewStudent(id),'s48');
+ await page.getByRole('button',{name:'할 일',exact:true}).click();
  assert.equal(await page.locator('.student-calendar-grid.month').count(),1);
  assert.equal(await page.locator('.student-calendar-count').count(),0);
  assert.equal(await page.locator('.student-calendar-pill:visible').count()>0,true);

@@ -32,7 +32,7 @@ try{
  await page.getByRole('button',{name:'교사 화면으로 돌아가기',exact:true}).click();
  // 교사 설정 > 아바타: 캐릭터·옷장·옷 가게를 여기서도 확인·꾸민다.
  await page.evaluate(async()=>(await import('/js/app.js')).navigate('설정'));
- await page.locator('[data-settings-tab="아바타"]').click();
+ await page.locator('[data-settings-tab="캐릭터"]').click();
  const studio=page.locator('.avatar-studio');
  assert.equal(await studio.locator('.student-character-scene').count(),1);
  assert.equal(await studio.locator('.avatar-studio-picker button').count()>=1,true);
