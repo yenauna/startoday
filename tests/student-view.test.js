@@ -600,6 +600,74 @@ test('학생 프로필 카드는 정보 패널과 캐릭터 정사각형으로 �
   assert(css.includes('.student-home-village .student-avatar-stage{order:-1'));
   assert(css.includes('min-height:44px'));
 });
+test('터치 환경 버튼은 44px 토큰을 쓰고 눌림 피드백과 비활성 커서가 정의되어 있다', () => {
+  const css = readFileSync(new URL('../css/common.css', import.meta.url), 'utf8');
+  assert(css.includes('@media(pointer:coarse){:root{--control-height:44px'));
+  assert(css.includes('@media (hover: none)'));
+  assert(css.includes('transform: scale(.98)'));
+  assert(!css.includes('cursor:wait'));
+  assert(css.includes('cursor:not-allowed'));
+  assert(css.includes('box-shadow: inset 0 0 0 1.5px var(--st-selected-border)'));
+});
+test('로고는 투명 배경 WebP/PNG를 쓰고 옛 JPG를 참조하지 않는다', () => {
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  assert(html.includes('assets/logo-icon.png'));
+  assert(!html.includes('assets/logo-icon.jpg'));
+  const sw = readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
+  assert(sw.includes('assets/logo-icon.webp') && sw.includes('assets/logo-icon.png'));
+  assert(!sw.includes('assets/logo-icon.jpg'));
+  assert(sw.includes("startoday-static-v10"));
+  const header = readFileSync(new URL('../js/components/header.js', import.meta.url), 'utf8');
+  assert(header.includes('assets/logo-icon.webp'));
+  const webp = readFileSync(new URL('../assets/logo-icon.webp', import.meta.url));
+  assert.equal(webp.subarray(0, 4).toString(), 'RIFF');
+  assert.equal(webp.subarray(8, 12).toString(), 'WEBP');
+  assert(webp.length > 1000);
+  const png = readFileSync(new URL('../assets/logo-icon.png', import.meta.url));
+  assert.equal(png.subarray(1, 4).toString(), 'PNG');
+  assert(png.length > 1000);
+});
+test('옷 가게 미리보기는 스크롤 키를 바꾸고 미리보기 중 무대가 상단에 고정된다', () => {
+  const f = fixture(),
+    snapshot = f.context.studentSnapshot(f.source, f.source.students[0]);
+  f.state.studentUser = snapshot.student;
+  f.state.studentSnapshot = snapshot;
+  f.state.viewMode = 'student';
+  f.context.renderStudentShell();
+  f.buttons.find(b => b.label === '내 옷장').callback();
+  f.context.renderStudentShell();
+  f.buttons.find(b => b.label === '옷 가게 가기').callback();
+  f.context.renderStudentShell();
+  const before = f.context.studentViewScrollKey();
+  f.buttons.find(b => b.label === '미리보기').callback();
+  assert.notEqual(f.context.studentViewScrollKey(), before);
+  const html = f.context.renderStudentShell();
+  assert(html.includes('data-preview-item='));
+  const css = readFileSync(new URL('../css/common.css', import.meta.url), 'utf8');
+  assert(css.includes('.student-avatar-manager .student-avatar-stage[data-preview-item]{position:sticky;top:0'));
+  f.buttons.find(b => b.label === '미리보기 끄기').callback();
+  assert.equal(f.context.studentViewScrollKey(), before);
+});
+test('옷 가게 머리·옷 카테고리에서는 사람용 옛 파츠가 팔리지 않는다', () => {
+  const f = fixture(),
+    snapshot = f.context.studentSnapshot(f.source, f.source.students[0]);
+  f.state.studentUser = snapshot.student;
+  f.state.studentSnapshot = snapshot;
+  f.state.viewMode = 'student';
+  f.context.renderStudentShell();
+  f.buttons.find(b => b.label === '내 옷장').callback();
+  f.context.renderStudentShell();
+  f.buttons.find(b => b.label === '옷 가게 가기').callback();
+  f.context.renderStudentShell();
+  f.buttons.find(b => b.label === '머리').callback();
+  let html = f.context.renderStudentShell();
+  assert(!html.includes('동글 밤톨머리'));
+  assert(html.includes('아직 준비 중'));
+  f.buttons.find(b => b.label === '옷').callback();
+  html = f.context.renderStudentShell();
+  assert(!html.includes('첫걸음 교복'));
+  assert(html.includes('아직 준비 중'));
+});
 test('달력은 공개 메모 수업·일정·일반 과제만 표시하고 메모2/3·빈 수업·루틴·장기과제는 제외',()=>{
  const f=fixture(),date=C.today(),calendar={
  timetables:[{date,period:1,subject:'국어',publicMemo:'준비물'},{date,period:2,subject:'수학',publicMemo:''},{date,period:3,subject:'체육',sameDayMemo:'당일',privateMemo:'메모2',teacherMemo:'메모3'},{date,period:4,subject:'사회',publicMemo:'   '}],

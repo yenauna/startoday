@@ -20,6 +20,16 @@ test('새 카탈로그는 PNG 머리·교복 2개와 마스코트 19종이며 �
  assert.deepEqual(C.avatarSnapshot({avatarOwned:['retired-item','hair_1'],avatarEquipped:{'머리':'retired-item'}}).owned,['hair_1']);
  assert.deepEqual(C.avatarSnapshot({avatarOwned:['hair_1'],avatarEquipped:null}).equipped,{});
 });
+test('사람용 머리·옷은 카탈로그에 남아 호환되지만 상점 판매 목록에서는 빠진다',()=>{
+  // 이미 산 학생의 소유·장착은 그대로 동작해야 한다.
+  assert.deepEqual(C.AVATAR_CATALOG.filter(x=>x.shopHidden).map(x=>x.id),['hair_1','outfit_1']);
+  assert.deepEqual(C.avatarSnapshot({avatarOwned:['hair_1'],avatarEquipped:{'머리':'hair_1'}}).equipped,{'머리':'hair_1'});
+  assert.deepEqual(C.avatarSnapshot({avatarOwned:['hair_1','outfit_1'],avatarEquipped:{'머리':'hair_1','옷':'outfit_1'}}).owned,['hair_1','outfit_1']);
+  // 상점 목록(카테고리별 판매 목록)에서는 제외된다.
+  assert.deepEqual(C.AVATAR_CATALOG.filter(x=>x.category==='머리' && !x.shopHidden),[]);
+  assert.deepEqual(C.AVATAR_CATALOG.filter(x=>x.category==='옷' && !x.shopHidden),[]);
+  assert.ok(C.AVATAR_CATALOG.filter(x=>!x.shopHidden).length > 0);
+});
 test('로컬 구매 factory는 잠금 안의 최신 저장 데이터를 사용해 잔액 부족·중복 구매를 막음',async()=>{
  const previous=globalThis.localStorage,map=new Map();globalThis.localStorage={getItem:k=>map.get(k)||null,setItem:(k,v)=>map.set(k,v)};
  try{
