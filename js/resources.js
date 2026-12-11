@@ -24,7 +24,7 @@ export function resourceOps(database,studentId,action,payload={},teacher=false){
  const actor=teacher?null:active(database,studentId);if(!teacher&&!actor)throw Error('다시 로그인해 주세요.');
  if(action==='list')return [];
  const at=new Date().toISOString(),up=(table,data)=>({table,id:data.id,data}),remove=(table,id)=>({table,id,remove:true});
- if(action==='options'){if(!teacher||typeof payload.allowStudentPosts!=='boolean')throw Error('선생님만 자료실 설정을 바꿀 수 있습니다.');return [up('resource_options',{id:'main',allowStudentPosts:payload.allowStudentPosts,updatedAt:at})];}
+ if(action==='options'){if(!teacher||typeof payload.allowStudentPosts!=='boolean')throw Error('선생님만 우리 반 담벼락 설정을 바꿀 수 있습니다.');return [up('resource_options',{id:'main',allowStudentPosts:payload.allowStudentPosts,updatedAt:at})];}
  if(['post_save','post_delete'].includes(action)){
   if(!validId(payload.id))throw Error('글 정보를 확인해 주세요.');
   const old=(database.resource_posts||[]).find(row=>row.id===payload.id);
@@ -52,8 +52,8 @@ export function resourceOps(database,studentId,action,payload={},teacher=false){
  throw Error('처리 방법을 확인해 주세요.');
 }
 export function validateResources(database){
- for(const row of database.resource_options||[])if(row.id!=='main'||typeof row.allowStudentPosts!=='boolean')throw Error('자료실 설정 형식 오류');
- for(const table of RESOURCE_TABLES.slice(0,2))for(const row of database[table]||[]){resourceContent(row);if(!validId(row.id)||!Number.isSafeInteger(row.version)||row.version<1||typeof row.createdAt!=='string'||typeof row.updatedAt!=='string'||!Number.isFinite(Date.parse(row.createdAt))||!Number.isFinite(Date.parse(row.updatedAt)))throw Error('자료실 형식 오류');if(table==='resource_posts'&&(typeof row.pinned!=='boolean'||row.authorId!==null&&!database.students.some(s=>s.id===row.authorId)))throw Error('자료실 작성자 오류');if(table==='resource_deliveries'&&(!database.students.some(s=>s.id===row.studentId)||row.readAt!==null&&typeof row.readAt!=='string'))throw Error('개인 자료 대상 오류');}
+ for(const row of database.resource_options||[])if(row.id!=='main'||typeof row.allowStudentPosts!=='boolean')throw Error('우리 반 담벼락 설정 형식 오류');
+ for(const table of RESOURCE_TABLES.slice(0,2))for(const row of database[table]||[]){resourceContent(row);if(!validId(row.id)||!Number.isSafeInteger(row.version)||row.version<1||typeof row.createdAt!=='string'||typeof row.updatedAt!=='string'||!Number.isFinite(Date.parse(row.createdAt))||!Number.isFinite(Date.parse(row.updatedAt)))throw Error('우리 반 담벼락 형식 오류');if(table==='resource_posts'&&(typeof row.pinned!=='boolean'||row.authorId!==null&&!database.students.some(s=>s.id===row.authorId)))throw Error('우리 반 담벼락 작성자 오류');if(table==='resource_deliveries'&&(!database.students.some(s=>s.id===row.studentId)||row.readAt!==null&&typeof row.readAt!=='string'))throw Error('개인 자료 대상 오류');}
 }
 export const resourcePlainText=row=>[row.body,...(row.links||[]).map(link=>(link.label?link.label+'\n':'')+link.url)].filter(Boolean).join('\n');
-export function resourcesMessage(error){const text=error?.message||String(error);return /(?:function|could not find).*resources/iu.test(text)?'자료실 저장 기능이 아직 준비되지 않았습니다. 관리자에게 알려 주세요.':/RESOURCE_AUTH/.test(text)?'다시 로그인해 주세요.':/RESOURCE_FORBIDDEN/.test(text)?'이 작업을 할 권한이 없습니다.':/RESOURCE_CONFLICT/.test(text)?'자료가 바뀌었습니다. 새로고침한 뒤 다시 확인해 주세요.':/RESOURCE_NOT_FOUND/.test(text)?'자료를 찾을 수 없습니다.':/RESOURCE_INVALID/.test(text)?'제목·내용·링크와 받을 학생을 확인해 주세요.':text;}
+export function resourcesMessage(error){const text=error?.message||String(error);return /(?:function|could not find).*resources/iu.test(text)?'우리 반 담벼락 저장 기능이 아직 준비되지 않았습니다. 관리자에게 알려 주세요.':/RESOURCE_AUTH/.test(text)?'다시 로그인해 주세요.':/RESOURCE_FORBIDDEN/.test(text)?'이 작업을 할 권한이 없습니다.':/RESOURCE_CONFLICT/.test(text)?'자료가 바뀌었습니다. 새로고침한 뒤 다시 확인해 주세요.':/RESOURCE_NOT_FOUND/.test(text)?'자료를 찾을 수 없습니다.':/RESOURCE_INVALID/.test(text)?'제목·내용·링크와 받을 학생을 확인해 주세요.':text;}

@@ -39,15 +39,15 @@ export function navigate(tab) {
   const route=applyTeacherRoute(tab);
   history.pushState(null,'','#'+encodeURIComponent(route.hash));
   render();
-  const key=route.tab==='기록'?({사건:'incidents','학생 분석':'students'}[route.recordsSection]||'records'):route.tab==='일정'?(route.scheduleSection==='알림장'?'notices':'schedule'):route.tab==='수업도구'?(route.toolsSection==='자리'?'seats':'tools'):({경제:'economy',광장:'square',설정:'settings'}[route.tab]);
+  const key=route.tab==='기록·살피기'?({사건:'incidents','학생 분석':'students','마음 지도 분석':'surveys'}[route.recordsSection]||'records'):route.tab==='준비하기'?(route.scheduleSection==='알림장'?'notices':'schedule'):route.tab==='수업도구'?(route.toolsSection==='자리'?'seats':'tools'):({살림:'economy','우리 반':'square',설정:'settings'}[route.tab]);
   if(key&&!loadedScreen(key))return loadScreen(key).then(()=>render(),()=>render());
   return Promise.resolve();
 }
 export function setScheduleManage(manage = '') {
   state.scheduleManage = manage === '과제' || manage === '루틴' ? manage : '';
-  state.tab = '일정';
+  state.tab = '준비하기';
   state.scheduleSection='일정';
-  history.replaceState(null, '', '#' + encodeURIComponent(state.scheduleManage || '일정'));
+  history.replaceState(null, '', '#' + encodeURIComponent(state.scheduleManage || '준비하기'));
   render();
   if (state.scheduleManage) requestAnimationFrame?.(() => document.getElementById?.('schedule-manage')?.scrollIntoView({ block: 'start', behavior: 'smooth' }));
 }
@@ -139,7 +139,7 @@ export function render() {
     return;
   }
   if(![...TEACHER_MENU,'수업도구'].includes(state.tab))applyTeacherRoute(state.tab);
-  document.title = state.tab === '기록' && state.recordsSection==='학생 분석' ? '학생 분석 · 오늘의 별' : '오늘의 별';
+  document.title = state.tab === '기록·살피기' && state.recordsSection==='학생 분석' ? '학생 분석 · 오늘의 별' : '오늘의 별';
   const selectionBefore = captureSelectionMotion();
   const navGlassBefore = captureNavGlassPills();
   const shell=renderShell(renderTab);
@@ -209,10 +209,12 @@ registerReloadGuard(()=>!!(store.busy||store.syncLoading||store.fullLoad));
 setupPwa();
 boot();
 function sectionNav(label,tabs,current,select,counts={}){return `<nav class="teacher-section-tabs" aria-label="${label}">${tabs.map(tab=>btn(`<span>${tab}</span>${pendingBadge(counts[tab])}`,()=>navigate(select(tab)),'choice-chip'+(current===tab?' active':''),`aria-label="${tab}" ${counts[tab]?`aria-description="처리 대기 ${counts[tab]}건"`:''} aria-pressed="${current===tab}"`)).join('')}</nav>`;}
-function recordsWorkspace(){return sectionNav('기록 구역',['전체 기록','사건','학생 분석'],state.recordsSection,tab=>tab==='전체 기록'?'기록':'기록/'+tab,{'전체 기록':teacherPending(db()).records})+quickInput()+(state.recordsSection==='사건'?lazyView('incidents','incidentsView'):state.recordsSection==='학생 분석'?lazyView('students','studentsView'):lazyView('records','recordsView'));}
-function scheduleWorkspace(){return sectionNav('일정 구역',['일정','알림장'],state.scheduleSection,tab=>tab==='일정'?'일정':'일정/알림장')+(state.scheduleSection==='알림장'?lazyView('notices','noticesView'):lazyView('schedule','calendarView'));}
+// 기록·살피기: 전체 기록 → 사건 묶기 → 학생 분석 → 마음 지도 분석 순서로,
+// 하루 기록이 사건·분석·행발 초안으로 이어지는 흐름을 한 메뉴에 둔다.
+function recordsWorkspace(){return sectionNav('기록·살피기 구역',['전체 기록','사건','학생 분석','마음 지도 분석'],state.recordsSection,tab=>tab==='전체 기록'?'기록·살피기':'기록·살피기/'+tab,{'전체 기록':teacherPending(db()).records})+quickInput()+(state.recordsSection==='사건'?lazyView('incidents','incidentsView'):state.recordsSection==='학생 분석'?lazyView('students','studentsView'):state.recordsSection==='마음 지도 분석'?lazyView('surveys','teacherSurveys'):lazyView('records','recordsView'));}
+function scheduleWorkspace(){return sectionNav('준비하기 구역',['일정','알림장'],state.scheduleSection,tab=>tab==='일정'?'준비하기':'준비하기/알림장')+(state.scheduleSection==='알림장'?lazyView('notices','noticesView'):lazyView('schedule','calendarView'));}
 function toolsWorkspace(){return sectionNav('수업도구 구역',['도구','자리'],state.toolsSection,tab=>tab==='도구'?'수업도구':'수업도구/자리')+`<div class="tools-notice-action">${btn('알림장 보기',()=>openNoticeBoard(db()))}</div>`+(state.toolsSection==='자리'?lazyView('seats','seatsView'):lazyView('tools','toolsView'));}
 function renderTab() {
-  if(store.partial&&state.tab!=='대시보드')return '<section class="panel" role="status">전체 자료를 이어 불러오고 있습니다…</section>';
-  return ({'대시보드':dashboard,'기록':recordsWorkspace,'광장':()=>{const module=loadedScreen('square');if(module&&state.squareSection){module.setTeacherSquareTab(state.squareSection);state.squareSection='';}return lazyView('square','teacherSquareView');},'일정':scheduleWorkspace,'경제':()=>lazyView('economy','economyView'),'수업도구':toolsWorkspace,'설정':()=>lazyView('settings','settingsView')}[state.tab]||dashboard)();
+  if(store.partial&&state.tab!=='오늘')return '<section class="panel" role="status">전체 자료를 이어 불러오고 있습니다…</section>';
+  return ({'오늘':dashboard,'기록·살피기':recordsWorkspace,'우리 반':()=>{const module=loadedScreen('square');if(module&&state.squareSection){module.setTeacherSquareTab(state.squareSection);state.squareSection='';}return lazyView('square','teacherSquareView');},'준비하기':scheduleWorkspace,'살림':()=>lazyView('economy','economyView'),'수업도구':toolsWorkspace,'설정':()=>lazyView('settings','settingsView')}[state.tab]||dashboard)();
 }

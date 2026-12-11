@@ -290,7 +290,7 @@ export function initialDB() {
   }));
   return db;
 }
-// '광장 노래 신청' 사용 여부. 이 값을 저장하기 전(undefined)에는 켜진 것으로 보고,
+// '우리 반 노래 신청' 사용 여부. 이 값을 저장하기 전(undefined)에는 켜진 것으로 보고,
 // 끈 학급(false)에서만 학생·교사 화면에서 노래 신청 구역을 숨긴다. 신청 기록 자체는 지우지 않는다.
 export function isSongRequestsEnabled(settings) {
   return settings?.songRequestsEnabled !== false;
@@ -327,7 +327,7 @@ export function dashboardPending(database, studentId, date) {
 }
 export function deleteLongAssignmentOps(database, id) {
   const assignment = database.assignments.find(a => a.id === id && a.isQuest && !a.deletedAt);
-  if (!assignment) throw Error('장기과제를 확인하세요.');
+  if (!assignment) throw Error('도전 과제를 확인하세요.');
   const states = database.assignmentStates.filter(s => s.assignmentId === id), keys = new Set(states.map(s => s.id));
   return [{ table: 'assignments', id, data: { ...assignment, deletedAt: now() } },
     ...states.map(s => ({ table: 'assignmentStates', id: s.id, remove: true })),
@@ -359,7 +359,7 @@ export function pending(db, s, d) {
 }
 export function taskStateOps(db, a, d, s, status, memo = '') {
   validateTaskDate(d);
-  if (a.isQuest) throw Error('장기과제는 스탬프로 체크하세요.');
+  if (a.isQuest) throw Error('도전은 스탬프로 체크하세요.');
   if (!STATUSES.includes(status)) throw Error('올바르지 않은 과제 상태입니다.');
   if (!db.assignments.some(x => x.id === a.id) || !db.students.some(x => x.id === s) || !targeted(a, s)) throw Error('과제 대상 학생을 확인하세요.');
   const id = stateId(a.id, d, s),
@@ -708,7 +708,7 @@ export function validateBackup(x) {
   for (const state of x.data.assignmentStates) {
     const assignment = x.data.assignments.find(a => a.id === state.assignmentId && a.isQuest);
     if (assignment && questSubtasks(assignment).length && state.completedSubtasks !== undefined) {
-      if (!Array.isArray(state.completedSubtasks) || new Set(state.completedSubtasks).size !== state.completedSubtasks.length || state.completedSubtasks.some(item => !questSubtasks(assignment).includes(item)) || state.stamps !== state.completedSubtasks.length) throw Error('장기과제 완료 항목 형식 오류');
+      if (!Array.isArray(state.completedSubtasks) || new Set(state.completedSubtasks).size !== state.completedSubtasks.length || state.completedSubtasks.some(item => !questSubtasks(assignment).includes(item)) || state.stamps !== state.completedSubtasks.length) throw Error('도전 완료 항목 형식 오류');
     }
   }
   const economyUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -1502,7 +1502,7 @@ export function kingdomBadge(student, counts, config = {}) {
   return `<span class="kingdom-badge" data-equipped-title="${esc(t.id)}" data-title-stage="${t.stage||0}" data-title-domain="${esc(t.domain)}">${t.icon}<span class="kingdom-badge-name">${esc(t.name)}</span></span>`;
 }
 export function kingdomSummary(counts, config = {}, student = null) {
-  return `<div class="kingdom-teacher-summary">${kingdomCatalog(counts, config).map(d => `<div><strong>${d.icon} ${esc(d.label)} · ${d.id==='reading'?'승인된 책':'칭찬'} ${d.count}${d.id==='reading'?'권':'회'}</strong><span>${d.unlocked.map(t => esc(t.name)).join(' / ') || '아직 획득한 칭호가 없어요'}</span></div>`).join('')}${studentRewardTitles(student).map(t => `<div>🏅 ${esc(t.name)} · 장기과제 보상</div>`).join('')}</div>`;
+  return `<div class="kingdom-teacher-summary">${kingdomCatalog(counts, config).map(d => `<div><strong>${d.icon} ${esc(d.label)} · ${d.id==='reading'?'승인된 책':'칭찬'} ${d.count}${d.id==='reading'?'권':'회'}</strong><span>${d.unlocked.map(t => esc(t.name)).join(' / ') || '아직 획득한 칭호가 없어요'}</span></div>`).join('')}${studentRewardTitles(student).map(t => `<div>🏅 ${esc(t.name)} · 도전 보상</div>`).join('')}</div>`;
 }
 export function validateStudentNickname(value) {
   if (typeof value !== 'string' || !/^[가-힣]{1,8}$/.test(value)) throw Error('별명은 공백 없이 완성된 한글 1~8자로 입력하세요. 영문·숫자·특수문자는 사용할 수 없습니다.');
@@ -1534,7 +1534,7 @@ export function questGoal(a) {
   const subtasks = questSubtasks(a);
   if (subtasks.length) return subtasks.length;
   const n = Number(a.questGoal ?? 10);
-  if (!Number.isInteger(n) || n < 1 || n > 999) throw Error('장기과제 목표는 1~999의 정수로 입력하세요.');
+  if (!Number.isInteger(n) || n < 1 || n > 999) throw Error('도전 목표는 1~999의 정수로 입력하세요.');
   return n;
 }
 export function questProgress(database, a, studentId) {
@@ -1554,9 +1554,9 @@ export function questSubtaskOps(database, a, date, studentId, item, checked) {
 export function questStampOps(database, a, date, studentId, change, memo = null, completed = null) {
   validateTaskDate(date);
   validateTaskDate(a.date);
-  if (!a.isQuest || a.deletedAt || !Number.isInteger(change)) throw Error('장기과제를 확인하세요.');
+  if (!a.isQuest || a.deletedAt || !Number.isInteger(change)) throw Error('도전을 확인하세요.');
   const student = activeStudents(database).find(s => s.id === studentId);
-  if (!student || !targeted(a, studentId)) throw Error('장기과제 대상 학생을 확인하세요.');
+  if (!student || !targeted(a, studentId)) throw Error('도전 대상 학생을 확인하세요.');
   const progress = questProgress(database, a, studentId), subtasks = questSubtasks(a);
   let stamps = Math.max(0, Math.min(progress.goal, progress.stamps + change));
   let completedSubtasks = [];
@@ -2131,7 +2131,7 @@ export function demoDB() {
     const next = applyOps(database, ops);
     Object.assign(database, next);
   }
-  // ---- 체험 데이터: 시간표·일정·출결·루틴·과제·장기과제 ----
+  // ---- 체험 데이터: 시간표·일정·출결·매일 챙기기·과제·도전 ----
   const roster = database.students,
     studentNo = n => roster[n - 1],
     day = n => addDays(today(), n),
@@ -2186,7 +2186,7 @@ export function demoDB() {
     const r = hash(s.no, routine.sortOrder, Date.parse(date) / 86400000);
     database.routineStates.push({id: stateId(routine.id, date, s.id), routineId: routine.id, date, studentId: s.id, status: r < 78 ? '완료' : r < 88 ? '진행중' : '면제', updatedAt: stamp});
   }
-  // 추가 과제 + 장기과제 2종
+  // 추가 과제 + 도전 2종
   const quest1 = {id: uid(), title: '한 달 독서 챌린지', date: schoolDay(-10), repeat: {type: 'none'}, target: 'all', statArea: '학습', memo: '한 달 동안 책을 읽고 독서기록을 남겨요.', checkerStudentId: null, submissionMode: 'check', shareSubmissions: false, noStar: false, isQuest: true, questGoal: 5, questSubtasks: ['책 3권 읽기', '독서 감상문 쓰기', '친구에게 책 소개하기', '도서관에서 책 빌리기', '읽은 책 표 그리기'], questTitle: '독서 탐험가', createdAt: stamp};
   const quest2 = {id: uid(), title: '줄넘기 1000번 도전', date: schoolDay(-10), repeat: {type: 'none'}, target: 'all', statArea: '도전', memo: '하루에 조금씩 줄넘기를 연습해 1000번을 채워요.', checkerStudentId: null, submissionMode: 'check', shareSubmissions: false, noStar: false, isQuest: true, questGoal: 10, questSubtasks: [], questTitle: '줄넘기 달인', createdAt: stamp};
   const dailyMath = {id: uid(), title: '수학 익힘책 34-35쪽', date: schoolDay(-4), repeat: {type: 'daily'}, target: 'all', statArea: '과제', memo: '익힘책을 풀고 채점까지 해요.', checkerStudentId: null, submissionMode: 'check', shareSubmissions: false, noStar: false, isQuest: false, createdAt: stamp};
@@ -2230,7 +2230,7 @@ export function demoDB() {
     const stamps2 = hash(s.no, 2) % 11;
     pushState(quest2, quest2.date, s, stamps2 >= 10 ? '완료' : '진행중', {stamps: stamps2});
   }
-  // ---- 체험 데이터: 단체 칭찬·사건·알림장·자료실 ----
+  // ---- 체험 데이터: 단체 칭찬·사건·알림장·우리 반 담벼락 ----
   const groupIds = roster.slice(0, 12).map(s => s.id);
   for (const [offset, text] of [[-1, '운동회 준비를 위해 모둠별로 역할을 나누고 함께 연습했어요.'], [-6, '교실 대청소 때 맡은 구역을 끝까지 깨끗하게 정리했어요.']]) {
     database.records.push({id: uid(), studentIds: groupIds, date: schoolDay(offset), period: '', kind: '칭찬', text, areas: ['관계'], createdAt: stamp});
@@ -2295,7 +2295,7 @@ export function demoDB() {
     notice.renderedText = `${date} 알림장\n[생활] ${notice.lifeText}` + (notice.todayItems.length ? `\n[오늘]\n${notice.todayItems.map(i => '• ' + i.text).join('\n')}` : '') + (notice.futureItems.length ? `\n${notice.futureItems.map(i => `[${i.date.slice(5, 7)}.${i.date.slice(8, 10)}] ${i.text}`).join('\n')}` : '') + (notice.extraMemo ? `\n${notice.extraMemo}` : '');
     database.notices.push(notice);
   });
-  // 자료실: 모두의 자료 2건 + 나만의 자료 배부 1건
+  // 우리 반 담벼락: 모두의 자료 2건 + 나만의 자료 배부 1건
   database.resource_options = [{id: 'main', allowStudentPosts: true, updatedAt: stamp}];
   database.resource_posts.push(
     {id: uid(), title: '우리 반 도서 목록', body: '이번 달 새로 들어온 책 목록이에요. 도서 코너에서 빌려 볼 수 있어요.', links: [{label: '학교 도서관', url: 'https://example.com/library'}], pinned: true, authorId: null, createdAt: stamp, updatedAt: stamp, version: 1},
@@ -3129,9 +3129,9 @@ export const BEHAVIOR_PROMPT_INSTRUCTIONS = [
   '공통 규칙: 기록에 없는 사실이나 개선 결과를 지어내지 말 것. 단 1~2건의 기록을 학생의 고정 성향으로 과장하지 말 것. 원래 기록의 문체와 단어를 임의로 바꾸지 말고 살릴 것. 꾸미는 미사여구는 빼되 근거에 맞는 성실함·일관됨 같은 포괄적 요약 평가어와 교육과정 어휘는 활용 가능합니다. 근거가 없으면 비우거나 근거 부족으로 표시하세요.',
   'students는 반 전체의 비식별 비교 근거이며 selectedStudents만 파트 B의 작성 대상입니다. 학생01 등 코드는 출석번호 기준으로 고정되어 있고, 친구·사건·마음지도에서도 같은 코드입니다. 관찰 기록량 차이를 실제 능력의 확정 순위로 바꾸지 마세요.',
   'records는 개인 기록, groupRecords는 학급 절반 이상에게 같은 날짜·같은 내용으로 남은 단체 기록입니다. groupRecords(단체 기록)는 기본 분석·건수·반복·키워드·역량 분포에 절대 반영하지 마세요. 개인 기록에서 칭찬 근거를 전혀 찾을 수 없을 때만 최후의 보조 참고용으로 사용하고, 반드시 [단체 칭찬 참고]라고 표시하세요. attendanceExcluded가 true인 단체 기록은 실제 참여 근거로 쓰지 마세요.',
-  'classDistribution과 relative는 전체 활성 학생의 개인 기록만으로 계산한 반 분포·반 내 상대 위치입니다. count는 비교 가능한 학생 수이고 이행률 null은 과제·루틴이 없어서 비교 불가이며 0%가 아닙니다. onlyStudent는 이 학생에게만 그 항목이 기록되었다는 뜻이지 다른 학생에게 능력·행동이 없다는 뜻이 아닙니다. 조언 건수가 많다는 것을 장점으로 해석하지 마세요.',
-  'assignments와 routines: total은 유효 대상 횟수, onTime은 제때 완료, late는 지각 완료, missed는 미완료입니다. 면제·출결 제외·장기과제는 분모에서 제외합니다. done은 onTime+late이며 rate는 전체 완료율입니다. onTimeRate·lateRate·missedRate를 구분해 제때 완료와 늦게 완료를 같은 태도로 평가하지 마세요.',
-  'periodTrend는 선택 기간을 날짜 수로 반분한 전반기·후반기의 과제·루틴 이행률, 칭찬·조언·기록 건수와 명시된 시험·평가 점수 평균 변화입니다. 학기 전체를 고른 경우에만 학기 변화라고 설명하고, 짧은 기간을 1→2학기 변화로 꾸미지 마세요. scoreObservations와 scoreAverages는 명시된 점수만 담습니다. 과목·평가 항목·만점이 다른 점수를 섞지 말고, 관찰 부족·점수 없음·시기 차이를 구분하세요. 앱은 역량 구간을 판정하지 않습니다.',
+  'classDistribution과 relative는 전체 활성 학생의 개인 기록만으로 계산한 반 분포·반 내 상대 위치입니다. count는 비교 가능한 학생 수이고 이행률 null은 과제·매일 챙기기가 없어서 비교 불가이며 0%가 아닙니다. onlyStudent는 이 학생에게만 그 항목이 기록되었다는 뜻이지 다른 학생에게 능력·행동이 없다는 뜻이 아닙니다. 조언 건수가 많다는 것을 장점으로 해석하지 마세요.',
+  'assignments와 routines: total은 유효 대상 횟수, onTime은 제때 완료, late는 지각 완료, missed는 미완료입니다. 면제·출결 제외·도전 과제는 분모에서 제외합니다. done은 onTime+late이며 rate는 전체 완료율입니다. onTimeRate·lateRate·missedRate를 구분해 제때 완료와 늦게 완료를 같은 태도로 평가하지 마세요.',
+  'periodTrend는 선택 기간을 날짜 수로 반분한 전반기·후반기의 과제·매일 챙기기 이행률, 칭찬·조언·기록 건수와 명시된 시험·평가 점수 평균 변화입니다. 학기 전체를 고른 경우에만 학기 변화라고 설명하고, 짧은 기간을 1→2학기 변화로 꾸미지 마세요. scoreObservations와 scoreAverages는 명시된 점수만 담습니다. 과목·평가 항목·만점이 다른 점수를 섞지 말고, 관찰 부족·점수 없음·시기 차이를 구분하세요. 앱은 역량 구간을 판정하지 않습니다.',
   'attendance는 선택 기간의 출결, incidents는 해결 여부·추가내용·연결 기록, mind는 기간과 별도로 최신 설문의 교우관계·양방향 이유 태그·메모입니다. 설문 시점과 선택 기간을 구분하고, 미응답·소외 신호를 성향이나 진단으로 단정하지 마세요. 사건의 종결은 갈등이 개선되었다는 증거와 같지 않습니다. 비공개 자료는 교사 참고용입니다.',
   '[파트 A] 학급 전체 역량별 관찰 분포 (초안 검증 기준)',
   '고정된 역량 목록을 쓰지 말고 실제 개인 기록에서 근거가 확인되는 역량만 도출하세요. 수학 성취 및 연산, 운동 신경 및 체육 활동, 미술 및 조형 표현력, 글쓰기 및 언어 표현력, 과제 이행 및 수업 태도, 교우관계·배려 등은 예시이며 근거가 없는 역량은 만들지 마세요.',
