@@ -216,6 +216,8 @@ export function timetableEditor(d, p) {
     subjectCode = subjectCode || db().timetables.find(t => t.date === d && t.period === p)?.subjectCode || '';
     const old = db().timetables.find(t => t.date === d && t.period === p);
     const publicMemo = form.get('publicMemo') || '';
+    const leadRaw = form.get('remindLeadMinutes');
+    const leadMinutes = leadRaw === '' || leadRaw == null ? null : Math.max(1, Math.min(30, Number(leadRaw) || 0)) || null;
     const scope = memoScope(),
       fields = [...cleared].filter(key => !form.get(key) && (key === 'publicMemo' ? old?.publicMemo ?? old?.memo : old?.[key]));
     await commit([up('timetables', {
@@ -229,6 +231,8 @@ export function timetableEditor(d, p) {
       publicMemo,
       privateMemo: form.get('privateMemo') || '',
       teacherMemo: form.get('teacherMemo') || '',
+      remindLeadMinutes: leadMinutes,
+      remindMessage: (form.get('remindMessage') || '').trim(),
       updatedAt: C.now()
     })], '저장했습니다.');
     closeModal();
@@ -259,7 +263,7 @@ export function timetableEditor(d, p) {
     const floating=document.createElement('button');floating.type='button';floating.className='primary subject-save-floating';floating.textContent='저장 및 닫기';floating.onclick=()=>{if(!form.querySelector('[type=submit]')?.disabled)form.requestSubmit();};anchor.after(floating);
   };
   const choices = subjects => subjects.map(subject => `<div class="subject-choice-cell">${btn(esc(subject.code), event => selectSubject(subject.code,event), 'subject-color subject-stripe subject-choice' + (subject.code === selectedSubject ? ' selected' : ''), `style="${C.subjectColorStyle(subject)}" data-subject-code="${esc(subject.code)}" aria-pressed="${subject.code === selectedSubject}"`)}</div>`).join('');
-  modal(`${C.formatDate(d)} · ${p}교시 시간표`, `${C.gradeSubjectCodes(settings().grade).length ? `<div class="subject-grid">${choices(regular)}</div>` : '<p class="muted">설정-기본정보에서 학년을 설정하면 과목이 보입니다.</p>'}<details class="project-subjects" ${special.some(subject => subject.code === slot?.subjectCode) ? 'open' : ''}><summary>+ 특별·프로젝트 수업 ▾</summary><div class="subject-grid">${choices(special) || '<p class="muted">설정-과목·전담에서 특별 과목을 추가하세요.</p>'}</div></details><p class="muted">과목 옆 [저장 및 닫기]로 바로 저장하거나, 메모를 입력하고 아래 [저장]을 누르면 과목과 메모를 함께 저장하고 창을 닫습니다.</p>${memoField('메모1 : 학생 달력에도 기록되어 언제든 학생들이 볼 수 있음', 'publicMemo', slot?.publicMemo ?? slot?.memo ?? '')}${memoField("메모2 : 학생들은 당일 '오늘의 일정'과 교실화면에서만 볼 수 있음", 'privateMemo', slot?.privateMemo || '')}${memoField('메모3 : 교사만 볼 수 있음', 'teacherMemo', slot?.teacherMemo || '')}${slotEventEditorList(d,p)}`, f => save(selectedSubject, f), '저장', `${slot ? btn('이 교시 비우기', async () => {
+  modal(`${C.formatDate(d)} · ${p}교시 시간표`, `${C.gradeSubjectCodes(settings().grade).length ? `<div class="subject-grid">${choices(regular)}</div>` : '<p class="muted">설정-기본정보에서 학년을 설정하면 과목이 보입니다.</p>'}<details class="project-subjects" ${special.some(subject => subject.code === slot?.subjectCode) ? 'open' : ''}><summary>+ 특별·프로젝트 수업 ▾</summary><div class="subject-grid">${choices(special) || '<p class="muted">설정-과목·전담에서 특별 과목을 추가하세요.</p>'}</div></details><p class="muted">과목 옆 [저장 및 닫기]로 바로 저장하거나, 메모를 입력하고 아래 [저장]을 누르면 과목과 메모를 함께 저장하고 창을 닫습니다.</p><div class="formgrid"><label>수업 시작 미리 알림 (분)<input type="number" name="remindLeadMinutes" min="1" max="30" value="${slot?.remindLeadMinutes ?? ''}" placeholder="전담 5분 · 일반 1분"></label><label>알림 문구<input type="text" name="remindMessage" value="${esc(slot?.remindMessage || '')}" placeholder="전담 '줄 섭시다' · 일반 '자리에 앉읍시다'"></label></div><p class="muted">비워 두면 과목 구분에 맞는 기본값이 쓰입니다. 가까운 전담실은 3분처럼 교시마다 다르게 정할 수 있습니다. 수업 시작 1분 전부터 교실화면에 어두운 알림이 뜨고, 수업이 시작되면 사라집니다.</p>${memoField('메모1 : 학생 달력에도 기록되어 언제든 학생들이 볼 수 있음', 'publicMemo', slot?.publicMemo ?? slot?.memo ?? '')}${memoField("메모2 : 학생들은 당일 '오늘의 일정'과 교실화면에서만 볼 수 있음", 'privateMemo', slot?.privateMemo || '')}${memoField('메모3 : 교사만 볼 수 있음', 'teacherMemo', slot?.teacherMemo || '')}${slotEventEditorList(d,p)}`, f => save(selectedSubject, f), '저장', `${slot ? btn('이 교시 비우기', async () => {
     if (confirm('이 교시를 비울까요?')) {
       await commit([{
         table: 'timetables',

@@ -46,6 +46,39 @@ test('이동/전담 수업은 300초 전, 진행 중인 이전 수업에서는 �
   assert.equal(C.classroomCountdown(db, st, at('09:46:59')), null);
   assert.equal(C.classroomCountdown(db, st, at('09:47:00')).remaining, 180);
 });
+test('전담 과목은 5분 전부터 "줄 섭시다", 일반 수업은 1분 전부터 "자리에 앉읍시다"', () => {
+  const db = fixture(),
+    st = db.settings[0];
+  db.subject_rules.find(r => r.code === '국어').isSpecialist = true;
+  assert.equal(C.classroomCountdown(db, st, at('09:44:59')), null);
+  const v = C.classroomCountdown(db, st, at('09:45:00'));
+  assert.equal(v.remaining, 300);
+  assert.equal(v.minutesLeft, 5);
+  assert.equal(v.message, '줄 섭시다');
+  assert.equal(v.isSpecialist, true);
+  // 시계에 맞춰 남은 분이 줄어든다 (5분 전 → 4분 전).
+  assert.equal(C.classroomCountdown(db, st, at('09:46:00')).minutesLeft, 4);
+  const db2 = fixture(),
+    st2 = db2.settings[0];
+  assert.equal(C.classroomCountdown(db2, st2, at('09:48:59')), null);
+  const v2 = C.classroomCountdown(db2, st2, at('09:49:00'));
+  assert.equal(v2.remaining, 60);
+  assert.equal(v2.minutesLeft, 1);
+  assert.equal(v2.message, '자리에 앉읍시다');
+  assert.equal(v2.isSpecialist, false);
+});
+test('교시마다 미리 알림 시간·문구를 따로 정할 수 있다', () => {
+  const db = fixture(),
+    st = db.settings[0];
+  db.subject_rules.find(r => r.code === '국어').isSpecialist = true;
+  db.timetables[0].remindLeadMinutes = 3;
+  db.timetables[0].remindMessage = '가방 챙깁시다';
+  assert.equal(C.classroomCountdown(db, st, at('09:46:59')), null);
+  const v = C.classroomCountdown(db, st, at('09:47:00'));
+  assert.equal(v.remaining, 180);
+  assert.equal(v.minutesLeft, 3);
+  assert.equal(v.message, '가방 챙깁시다');
+});
 test('1교시 전/설정 시간/수업 없는 날짜를 구분하고 장소 이동도 5분 전에 안내', () => {
   const db = fixture(),
     st = db.settings[0];

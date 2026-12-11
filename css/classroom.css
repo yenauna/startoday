@@ -222,16 +222,18 @@
 #app .lockscreen .classroom-schedule .slot .slot-subject-row { flex:1 1 auto; min-width:0; }
 .lockscreen .classroom-schedule .slot-period-row .slot-time { display:inline-flex; }
 
-.fullscreen-countdown-overlay { position:fixed; inset:0; z-index:150; width:100%; height:100dvh; border:0; border-radius:0; padding:clamp(16px,4vw,60px); background:#232120; color:#f8fafc; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:clamp(10px,2vh,28px); text-align:center; overflow-y:auto; box-shadow:none; }
+.fullscreen-countdown-overlay { position:fixed; inset:0; z-index:150; width:100%; height:100dvh; border:0; border-radius:0; padding:clamp(16px,4vw,60px); background:#232120; color:#f8fafc; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:clamp(10px,2vh,28px); text-align:center; overflow-y:auto; box-shadow:none; cursor:default; }
 .fullscreen-countdown-overlay:hover { transform:none; background:#232120; }
 .countdown-clock { font-size:clamp(20px,4vw,60px); font-weight:600; }
-.countdown-remaining { font-size:clamp(40px,9vw,144px); line-height:1.15; color:#fbbf24; }
+.countdown-top { font-size:clamp(26px,5vw,72px); font-weight:700; color:#fbbf24; }
+.countdown-message { font-size:clamp(48px,11vw,168px); line-height:1.1; font-weight:800; }
 .countdown-lesson { font-size:clamp(22px,4.8vw,76px); font-weight:800; }
 .countdown-memo { font-size:clamp(18px,3vw,48px); white-space:pre-line; margin:0; }
 .fullscreen-countdown-overlay small { font-size:14px; color:#D5D0C9; }
-/* The locked screen disables other buttons; dismissing this notice is allowed. */
-.lockscreen button.fullscreen-countdown-overlay { pointer-events:auto; }
-.fullscreen-countdown-overlay .countdown-remaining { font-size:clamp(40px,9vw,144px); }
+/* 잠긴 화면에서는 다른 버튼이 눌리지 않지만, 이 알림의 X 닫기 버튼만 누를 수 있다.
+   예전에는 화면 전체가 버튼이라 아무 곳이나 누르면 닫혔지만, 이제는 X로만 닫힌다. */
+.lockscreen .fullscreen-countdown-overlay .countdown-close { pointer-events:auto; }
+.countdown-close { position:absolute; top:clamp(12px,2vw,28px); right:clamp(12px,2vw,28px); width:56px; height:56px; border-radius:50%; border:2px solid rgba(248,250,252,.5); background:transparent; color:#f8fafc; font-size:28px; line-height:1; cursor:pointer; }
 /* Keep non-lesson time labels subordinate to subject titles. */
 .lockscreen .timeline-slot>strong { font-size:12px; font-weight:600; }
 @media(max-width:768px){.lockscreen .timeline-slot>strong{font-size:11px}}

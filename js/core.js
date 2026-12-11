@@ -1305,15 +1305,27 @@ export function classroomCountdown(database, config, instant = new Date()) {
     const rule = database.subject_rules.find(r => r.code === slot.subjectCode) || {};
     const location = slot.locationOverride || rule.location || '';
     const moving = [slot.type, rule.type, rule.defaultType].some(t => t && t !== '일반') || !!(slot.teacherOverride || rule.teacherName) || !!location && !/^(우리 ?)?교실$/.test(location);
+    // 전담 과목은 이동이 있어 기본 5분 전, 일반 수업은 기본 1분 전부터 알린다.
+    // 교시마다 시간표에 저장한 미리 알림(분)·문구가 있으면 그걸 쓴다.
+    const isSpecialist = !!rule.isSpecialist;
+    const storedLead = Number(slot.remindLeadMinutes);
+    const leadSeconds = Number.isFinite(storedLead) && storedLead >= 1 && storedLead <= 30
+      ? Math.round(storedLead * 60)
+      : isSpecialist || moving ? 300 : 60;
+    const message = (slot.remindMessage || '').trim() || (isSpecialist ? '줄 섭시다' : '자리에 앉읍시다');
     const remaining = time.start - seconds;
-    if (remaining > (moving ? 300 : 60)) continue;
+    if (remaining > leadSeconds) continue;
     return {
       key: `${date}:${i + 1}:${time.start}`,
       period: i + 1,
       subject: slot.subjectCode,
       location,
       memo: slot.publicMemo ?? slot.memo ?? '',
-      remaining
+      remaining,
+      minutesLeft: Math.max(1, Math.ceil(remaining / 60)),
+      isSpecialist,
+      leadSeconds,
+      message
     };
   }
   return null;
