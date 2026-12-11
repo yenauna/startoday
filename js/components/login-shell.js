@@ -1,5 +1,5 @@
 import {quietStarlight} from './starlight.js';
-const logoMarkup='<img src="assets/logo-icon.jpg" class="logo" alt="로고" style="width:54px;height:54px;border-radius:12px;margin-bottom:18px;object-fit:cover">';
+const logoMarkup='<img src="assets/logo-icon.webp" class="logo" alt="로고" style="width:54px;height:54px;border-radius:12px;margin-bottom:18px;object-fit:cover">';
 
 // 저장된 로그인 흔적: supabase-js가 세션을 남기는 `sb-<ref>-auth-token`(또는 조각 `.0`, `.1`…) 키.
 // 이 키가 있으면 세션 복원을 기다리는 동안 로그인 버튼 화면 대신 준비 화면을 보여 준다.
