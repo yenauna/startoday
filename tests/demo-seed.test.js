@@ -2,10 +2,10 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as C from '../js/core.js';
 import { Store } from '../js/store.js';
-test('새 체험 시드는 루틴 2종·과제 8종(장기과제 2종 포함)·상점 7종 및 무한 재고 제공', () => {
+test('새 체험 시드는 루틴 2종·과제 9종(장기과제 2종·미션 1종 포함)·상점 7종 및 무한 재고 제공', () => {
   const d = C.demoDB();
   assert.deepEqual(d.routines.map(r => r.title), ['우유 마시기', '점심 양치하기']);
-  assert.equal(d.assignments.length, 8);
+  assert.equal(d.assignments.length, 9);
   assert.equal(d.assignments.filter(a => a.isQuest).length, 2);
   assert.equal(d.shop_items.length, 7);
   assert.equal(d.shop_items.find(i => i.name === '5분 자유시간권').stock, null);
