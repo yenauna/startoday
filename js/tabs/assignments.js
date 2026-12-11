@@ -116,11 +116,32 @@ export function assignmentEditor(a = null, d = state.date) {
 }
 export function assignmentsView(embedded = false) {
   const assignments = db().assignments.filter(a => !a.deletedAt);
-  return `<div class="toolbar"><div>${embedded ? '<h3>과제 전체 목록</h3>' : '<h2>과제</h2>'}<small>과제 × 날짜 × 학생마다 상태가 독립적으로 저장됩니다.</small></div><div class="row"><span class="date-control"><span class="date-display" aria-hidden="true">${esc(C.formatDate(state.date)) || '날짜 선택'}</span><input id="assignment-date" aria-label="과제 날짜" type="date" value="${state.date}"></span>${btn('+ 과제', () => assignmentEditor(), 'primary')}</div></div>${assignmentCalendar(assignments.filter(a => !a.isQuest))}${longAssignmentsPanel(assignments.filter(a => a.isQuest))}${bindLater('assignment-date', 'change', e => {
+  return `<div class="toolbar"><div>${embedded ? '<h3>과제 전체 목록</h3>' : '<h2>과제</h2>'}<small>과제 × 날짜 × 학생마다 상태가 독립적으로 저장됩니다.</small></div><div class="row"><span class="date-control"><span class="date-display" aria-hidden="true">${esc(C.formatDate(state.date)) || '날짜 선택'}</span><input id="assignment-date" aria-label="과제 날짜" type="date" value="${state.date}"></span>${btn('+ 과제', () => assignmentEditor(), 'primary')}</div></div>${missionInboxView()}${assignmentCalendar(assignments.filter(a => !a.isQuest))}${longAssignmentsPanel(assignments.filter(a => a.isQuest))}${bindLater('assignment-date', 'change', e => {
     state.date = e.target.value || C.today();
     assignmentMonth = state.date.slice(0, 7);
     render();
   })}`;
+}
+// 미션 함: 학생이 보낸 글·사진 미션을 검토한다. 준비하기 '과제 전체'에서 본다.
+// 승인하면 완료(+별 자동 기록)가 되고, 다시 하기는 상태를 그대로 두고 다시 보내기를
+// 요청하고, 댓글만 남길 수도 있다. 사진 파일 업로드는 3단계에서 붙인다.
+export function missionInboxView() {
+  const missions = db().assignments.filter(a => !a.deletedAt && !a.isQuest && ['text', 'photo'].includes(a.submissionMode));
+  if (!missions.length) return '';
+  const rows = db().assignmentStates.filter(s => missions.some(a => a.id === s.assignmentId) && ['submitted', 'redo', 'approved'].includes(s.submissionStatus || 'none'))
+    .sort((a, b) => (a.submissionStatus === 'submitted' ? 0 : 1) - (b.submissionStatus === 'submitted' ? 0 : 1) || String(b.submittedAt || '').localeCompare(String(a.submittedAt || '')));
+  const pending = rows.filter(r => r.submissionStatus === 'submitted').length;
+  return `<section class="panel mission-inbox-panel"><div class="toolbar"><div><h3>미션 함</h3><small>학생이 보낸 미션을 확인하고 댓글·다시 하기·승인을 합니다.</small></div><span class="badge">${pending}건 대기</span></div>${rows.map(row => {
+    const a = missions.find(x => x.id === row.assignmentId);
+    return `<article class="mission-inbox-row" data-mission-state="${esc(row.id)}"><div><strong>${esc(name(row.studentId))}</strong> · ${esc(a.title)} <small>${esc(C.formatDate(row.date))}</small> <span class="badge">${esc(C.missionSubmissionLabel(row.submissionStatus))}</span></div>${row.submission?.text ? `<p class="mission-submission-text">${esc(row.submission.text)}</p>` : ''}${row.submission?.link ? `<p><a href="${esc(row.submission.link)}" target="_blank" rel="noreferrer">${esc(row.submission.link)}</a></p>` : ''}${row.reviewComment ? `<p class="muted">댓글: ${esc(row.reviewComment)}</p>` : ''}${row.submissionStatus === 'submitted' ? `<div class="row mission-review-actions"><label>댓글<input data-mission-comment="${esc(row.id)}" value="${esc(row.reviewComment || '')}" maxlength="500" placeholder="잘했어요! (선택)"></label>${btn('승인', () => run(() => reviewMission(row, 'approve')), 'primary')}${btn('다시 하기', () => run(() => reviewMission(row, 'redo')))}${btn('댓글만 남기기', () => run(() => reviewMission(row, 'comment')))}</div>` : ''}</article>`;
+  }).join('') || '<p class="muted">제출된 미션이 아직 없습니다.</p>'}</section>`;
+}
+async function reviewMission(row, action) {
+  const a = db().assignments.find(x => x.id === row.assignmentId);
+  if (!a) throw Error('미션을 확인하세요.');
+  const comment = document.querySelector(`[data-mission-comment="${row.id}"]`)?.value || '';
+  await commit(C.missionReviewOps(db(), a, row.date, row.studentId, action, comment));
+  render();
 }
 function longAssignmentsPanel(assignments) {
   return `<section class="panel long-assignments-panel"><div class="toolbar"><h3>도전</h3>${btn('+ 도전', () => assignmentEditor({ id: C.uid(), title: '', date: C.today(), repeat: { type: 'none' }, target: 'all', isQuest: true, questGoal: 10, questTitle: '', createdAt: C.now() }))}</div><div class="long-assignment-grid">${assignments.map(a => {
@@ -142,7 +163,7 @@ export function taskStateEditor(a, d, s, afterSave = null) {
     return;
   }
   const current = db().assignmentStates.find(x => x.id === C.stateId(a.id, d, s));
-  modal(`${name(s)} · ${a.title}`, `<p class="muted">${esc(C.formatDate(d))}의 과제 · 완료 +1 · 안함 −1 · 늦게완료/진행중/면제 0</p>${C.excluded(db(), s, d) ? '<div class="notice">출결 제외일입니다. 상태는 보존되며 점수 집계에서는 제외됩니다.</div>' : ''}${select('상태', 'status', C.STATUSES, current?.status || '진행중')}${input('상태 메모 · 선택', 'memo', current?.memo || '')}`, async f => {
+  modal(`${name(s)} · ${a.title}`, `<p class="muted">${esc(C.formatDate(d))}의 과제 · 완료 +1 · 안함 −1 · 늦게완료/진행중/면제 0</p>${C.excluded(db(), s, d) ? '<div class="notice">출결 제외일입니다. 상태는 보존되며 점수 집계에서는 제외됩니다.</div>' : ''}${current?.submission ? `<div class="panel"><small>미션 제출물 · ${esc(C.missionSubmissionLabel(current.submissionStatus))}</small>${current.submission.text ? `<p style="white-space:pre-wrap">${esc(current.submission.text)}</p>` : ''}${current.submission.link ? `<p><a href="${esc(current.submission.link)}" target="_blank" rel="noreferrer">${esc(current.submission.link)}</a></p>` : ''}${current.reviewComment ? `<p class="muted">댓글: ${esc(current.reviewComment)}</p>` : ''}<p class="muted">검토는 '과제 전체'의 미션 함에서 합니다.</p></div>` : ''}${select('상태', 'status', C.STATUSES, current?.status || '진행중')}${input('상태 메모 · 선택', 'memo', current?.memo || '')}`, async f => {
     await commit(C.taskStateOps(db(), a, d, s, f.get('status'), f.get('memo').trim()));
     if (afterSave) afterSave();else closeModal();
   });

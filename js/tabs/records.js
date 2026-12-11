@@ -3,15 +3,15 @@ export {newRecord};
 import {dateRangeField} from '../components/date-range.js';
 import { attachHoldDelete } from '../shared/hold-delete.js';
 import { actionIcon } from '../components/economy-action.js';
-import { praiseToolbarButton } from '../components/praise-view.js';
-import { render } from '../app.js';
+import { teacherPending, pendingBadge } from '../shared/teacher-pending.js';
+import { render, navigate } from '../app.js';
 import { closeModal, modal } from '../components/modal.js';
 import * as C from '../core.js';
 import { commit, db, kindLabel, name, up } from '../shared/data.js';
 import { state, store } from '../shared/state.js';
 import { $, badge, bindLater, btn, checkbox, empty, esc, input, localTime, multiple, select, textarea, toast, run, registerUndo, filterSelect, filterInput } from '../shared/ui.js';
 import { taskStateEditor } from './assignments.js';
-import { studentDetail } from './students.js';
+import { studentDetail, studentAnalysis } from './students.js';
 const recordDeletions = new Map();
 export async function bulkRecord(kind) {
   const ids = state.selected.filter(id => !C.excluded(db(), id, state.date));
@@ -188,7 +188,7 @@ function applyRecordFilters(form) {
 }
 export function recordsView() {
   const f=state.recordFilters;
-  return `<div class="toolbar"><div><h2>관찰기록</h2><small>사실을 남기고, 변화의 흐름을 살펴보세요.</small></div><div class="row">${praiseToolbarButton(recordEditor)}${btn('사건 목록',incidentList)}${btn('+ 기록',()=>recordEditor({date:state.date}),'primary')}</div></div><form id="record-filter" class="filters record-filters" role="search" aria-label="기록 필터">${dateRangeField(f.from,f.to,range=>{state.recordFilters={...Object.fromEntries(new FormData($('#record-filter'))),...range};render();},'조회 기간',{presets:[{label:'이번 달',range:()=>C.monthRange(C.today().slice(0,7))}]})}<input type="hidden" name="from" value="${esc(f.from)}"><input type="hidden" name="to" value="${esc(f.to)}">${filterSelect('학생','student',[['','전체 학생'],...db().students.map(s=>[s.id,name(s.id)])],f.student)}${filterSelect('유형','kind',[['','전체 유형'],...C.KINDS.map(k=>[k,kindLabel(k)])],f.kind)}${filterSelect('영역','area',[['','전체 영역'],...C.areaNames(db(),true)],f.area)}${filterInput('내용 검색','q',f.q)}</form><div id="record-results">${recordResults()}</div>${bindLater('record-filter','submit',event=>{event.preventDefault();applyRecordFilters(event.target);})}${bindLater('record-filter','change',event=>applyRecordFilters(event.currentTarget))}${bindLater('record-filter','input',event=>{if(event.target.name==='q'&&!event.isComposing)applyRecordFilters(event.currentTarget);})}${bindLater('record-filter','compositionend',event=>applyRecordFilters(event.currentTarget))}`;
+  return `<div class="toolbar"><div><h2>관찰기록</h2><small>사실을 남기고, 변화의 흐름을 살펴보세요.</small></div><div class="row">${btn(`<span>칭찬요청 · 신고</span>${pendingBadge(teacherPending(db()).records)}`, () => navigate('기록·살피기/칭찬·신고'), 'praise-review-open', `aria-label="칭찬요청과 신고 처리"`)}${btn('사건 목록', () => navigate('기록·살피기/사건'))}${btn('+ 기록',()=>recordEditor({date:state.date}),'primary')}</div></div><form id="record-filter" class="filters record-filters" role="search" aria-label="기록 필터">${dateRangeField(f.from,f.to,range=>{state.recordFilters={...Object.fromEntries(new FormData($('#record-filter'))),...range};render();},'조회 기간',{presets:[{label:'이번 달',range:()=>C.monthRange(C.today().slice(0,7))}]})}<input type="hidden" name="from" value="${esc(f.from)}"><input type="hidden" name="to" value="${esc(f.to)}">${filterSelect('학생','student',[['','전체 학생'],...db().students.map(s=>[s.id,name(s.id)])],f.student)}${filterSelect('유형','kind',[['','전체 유형'],...C.KINDS.map(k=>[k,kindLabel(k)])],f.kind)}${filterSelect('영역','area',[['','전체 영역'],...C.areaNames(db(),true)],f.area)}${filterInput('내용 검색','q',f.q)}</form><div id="record-results">${recordResults()}</div>${bindLater('record-filter','submit',event=>{event.preventDefault();applyRecordFilters(event.target);})}${bindLater('record-filter','change',event=>applyRecordFilters(event.currentTarget))}${bindLater('record-filter','input',event=>{if(event.target.name==='q'&&!event.isComposing)applyRecordFilters(event.currentTarget);})}${bindLater('record-filter','compositionend',event=>applyRecordFilters(event.currentTarget))}`;
 }
 export function incidentList() {
   modal('사건 목록', `${btn('+ 사건 기록', () => recordEditor({
@@ -216,7 +216,7 @@ export function incidentDetail(id) {
     extraType: '메모',
     incidentId: id,
     printIncluded: false
-  }))}${btn('기록 연결', () => linkRecords(id))}${btn('사건 연결', () => linkIncidents(id))}</div><div class="panel" style="margin-top:12px"><small>${esc(C.formatDate(incident.date))} · ${esc(incident.studentIds.map(name).join(', '))}</small><p style="white-space:pre-wrap">${esc(incident.description)}</p></div>${[...linked].filter(x => x !== id).map(x => {
+  }))}${btn('기록 연결', () => linkRecords(id))}${btn('사건 연결', () => linkIncidents(id))}${btn('학생 분석에서 보기', () => studentAnalysis(incident.studentIds, incident.date.slice(0, 7) + '-01', C.today()))}</div><div class="panel" style="margin-top:12px"><small>${esc(C.formatDate(incident.date))} · ${esc(incident.studentIds.map(name).join(', '))}</small><p style="white-space:pre-wrap">${esc(incident.description)}</p></div>${[...linked].filter(x => x !== id).map(x => {
     const i = db().incidents.find(v => v.id === x);
     return i ? badge('연결: ' + i.title) : '';
   }).join('')}${records.map(r => `<small>${esc(db().incidents.find(i => i.id === r.incidentId)?.title)}</small>${recordCard(r)}`).join('')}`);

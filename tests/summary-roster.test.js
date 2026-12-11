@@ -70,7 +70,9 @@ test('공개 과제 메모와 확인자는 최소한의 정보만 반환', () =>
   });
   assert.deepEqual(info, {
     memo: '태블릿\n준비',
-    checkerName: '3. 다온'
+    checkerName: '3. 다온',
+    submissionMode: 'check',
+    shareSubmissions: false
   });
   assert(!JSON.stringify(info).includes('PRIVATE_PASS'));
 });

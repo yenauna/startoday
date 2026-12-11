@@ -1555,7 +1555,7 @@ begin
  left join public.startoday_assignments a on a.class_id=cid and a.id=ast.data->>'assignmentId'
  where (r.data->>'autoRef' is null or (a.id is not null and ast.data->>'status'='완료')) and r.class_id=cid and r.data->>'kind'='칭찬' and r.data->'studentIds' ? sid and r.data->>'date'>=praise_from and r.data->>'date'<=day
  order by r.data->>'date' desc,r.data->>'createdAt' desc,r.id desc limit case when config->>'studentPraisePeriod'='recent3' then 3 else null end) x;
- select coalesce(jsonb_agg(jsonb_build_object('id',a.id,'title',a.data->>'title','memo',coalesce(a.data->>'memo',''),'checkerName',coalesce((select concat(s.data->>'no','. ',s.data->>'name') from public.startoday_students s where s.class_id=cid and s.id=a.data->>'checkerStudentId' and s.data->>'deletedAt' is null),''),'date',due.date,'isQuest',coalesce(a.data->>'isQuest','false')='true','goal',coalesce((a.data->>'questGoal')::integer,10),'stamps',coalesce((st.data->>'stamps')::integer,0),'startDate',a.data->>'date','endDate',a.data->>'endDate','questSubtasks',coalesce(a.data->'questSubtasks','[]'::jsonb),'completedSubtaskDates',coalesce(st.data->'completedSubtaskDates','{}'::jsonb),'completedSubtasks',coalesce(st.data->'completedSubtasks',(select coalesce(jsonb_agg(x.value order by x.n),'[]'::jsonb) from jsonb_array_elements(coalesce(a.data->'questSubtasks','[]'::jsonb)) with ordinality x(value,n) where x.n<=coalesce((st.data->>'stamps')::integer,0))),'overdue',due.date<day,'status',case when coalesce(a.data->>'isQuest','false')<>'true' and exists(select 1 from public.startoday_attendance atd where atd.class_id=cid and atd.data->>'studentId'=sid and atd.data->>'date'=due.date and atd.data->>'excluded'='true') then '면제' else coalesce(st.data->>'status','진행중') end) order by due.date,a.data->>'title'),'[]'::jsonb) into tasks
+ select coalesce(jsonb_agg(jsonb_build_object('id',a.id,'title',a.data->>'title','memo',coalesce(a.data->>'memo',''),'checkerName',coalesce((select concat(s.data->>'no','. ',s.data->>'name') from public.startoday_students s where s.class_id=cid and s.id=a.data->>'checkerStudentId' and s.data->>'deletedAt' is null),''),'date',due.date,'isQuest',coalesce(a.data->>'isQuest','false')='true','goal',coalesce((a.data->>'questGoal')::integer,10),'stamps',coalesce((st.data->>'stamps')::integer,0),'startDate',a.data->>'date','endDate',a.data->>'endDate','questSubtasks',coalesce(a.data->'questSubtasks','[]'::jsonb),'completedSubtaskDates',coalesce(st.data->'completedSubtaskDates','{}'::jsonb),'completedSubtasks',coalesce(st.data->'completedSubtasks',(select coalesce(jsonb_agg(x.value order by x.n),'[]'::jsonb) from jsonb_array_elements(coalesce(a.data->'questSubtasks','[]'::jsonb)) with ordinality x(value,n) where x.n<=coalesce((st.data->>'stamps')::integer,0))),'overdue',due.date<day,'status',case when coalesce(a.data->>'isQuest','false')<>'true' and exists(select 1 from public.startoday_attendance atd where atd.class_id=cid and atd.data->>'studentId'=sid and atd.data->>'date'=due.date and atd.data->>'excluded'='true') then '면제' else coalesce(st.data->>'status','진행중') end,'submissionMode',coalesce(a.data->>'submissionMode','check'),'submission',coalesce(st.data->'submission','{}'::jsonb),'submissionStatus',coalesce(st.data->>'submissionStatus','none'),'reviewComment',coalesce(st.data->>'reviewComment',''),'submittedAt',st.data->>'submittedAt') order by due.date,a.data->>'title'),'[]'::jsonb) into tasks
  from public.startoday_assignments a
  cross join lateral (select day as date where a.data->>'isQuest'='true' union all select to_char(value,'YYYY-MM-DD') as date from generate_series((a.data->>'date')::date,day::date,interval '1 day') value where coalesce(a.data->>'isQuest','false')<>'true') due
  left join public."startoday_assignmentStates" st on st.class_id=cid and st.id=a.id||':'||case when a.data->>'isQuest'='true' then a.data->>'date' else due.date end||':'||sid
@@ -1777,6 +1777,38 @@ begin
 end $$;
 revoke all on function public.startoday_student_routine_set(text,text,text,integer,text,text,boolean) from public;
 grant execute on function public.startoday_student_routine_set(text,text,text,integer,text,text,boolean) to anon,authenticated;
+
+-- A student can submit only their own assigned text/photo mission for a date it
+-- occurs. Submission never changes the task status or stars; the teacher reviews
+-- it in the mission inbox (approve / ask again / comment only).
+create or replace function public.startoday_student_mission_submit(p_school text,p_grade text,p_class text,p_no integer,p_password text,p_assignment text,p_date text,p_text text,p_link text)
+returns jsonb language plpgsql security definer set search_path=public,pg_temp as $$
+declare verified jsonb; cid uuid; sid text; a jsonb; old_state jsonb; state_key text; v jsonb; stamp text; owner uuid; rev bigint;
+begin
+ verified:=public.startoday_student_authenticate(p_school,p_grade,p_class,p_no,p_password);
+ if verified is null or verified->>'mustChangePassword'='true' then return null;end if;
+ cid:=(verified->>'cid')::uuid;sid:=verified->>'sid';
+ select data into a from public.startoday_assignments where class_id=cid and id=p_assignment and data->>'deletedAt' is null;
+ if a is null or a->>'isQuest'='true' or coalesce(a->>'submissionMode','check') not in ('text','photo') then return null;end if;
+ begin if to_char(p_date::date,'YYYY-MM-DD')<>p_date then return null;end if;exception when others then return null;end;
+ if not public.startoday_assignment_occurs(a,p_date) then return null;end if;
+ if not coalesce(a->'target'='"all"'::jsonb or a->'target'->'studentIds' ? sid,false) then return null;end if;
+ if exists(select 1 from public.startoday_attendance where class_id=cid and data->>'studentId'=sid and data->>'date'=p_date and data->>'excluded'='true') then return null;end if;
+ if coalesce(btrim(p_text),'')='' and coalesce(btrim(p_link),'')='' then return null;end if;
+ if length(coalesce(p_text,''))>2000 or length(coalesce(p_link,''))>500 or (coalesce(btrim(p_link),'')<>'' and btrim(p_link) !~* '^https?://') then return null;end if;
+ state_key:=p_assignment||':'||p_date||':'||sid;
+ select data into old_state from public."startoday_assignmentStates" where class_id=cid and id=state_key;
+ if old_state->>'submissionStatus'='approved' then return null;end if;
+ stamp:=to_char(clock_timestamp() at time zone 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"');
+ v:=coalesce(old_state,'{}'::jsonb)||jsonb_build_object('id',state_key,'assignmentId',p_assignment,'date',p_date,'studentId',sid,'status',coalesce(old_state->>'status','진행중'),'submission',jsonb_build_object('text',btrim(coalesce(p_text,'')),'link',btrim(coalesce(p_link,''))),'submissionStatus','submitted','reviewComment',coalesce(old_state->>'reviewComment',''),'submittedAt',stamp,'updatedAt',stamp);
+ select owner_id into owner from public.startoday_classes where id=cid;
+ insert into public."startoday_assignmentStates"(class_id,owner_id,id,data) values(cid,owner,state_key,v) on conflict(class_id,id) do update set data=excluded.data,updated_at=now();
+ update public.startoday_classes set revision=revision+1 where id=cid returning revision into rev;
+ insert into public.startoday_audit(owner_id,class_id,revision,table_name,row_id,operation) values(owner,cid,rev,'assignmentStates',state_key,'mission_submit');
+ return jsonb_build_object('classId',cid,'revision',rev,'snapshot',public.startoday_student_payload(cid,sid));
+end $$;
+revoke all on function public.startoday_student_mission_submit(text,text,text,integer,text,text,text,text,text) from public;
+grant execute on function public.startoday_student_mission_submit(text,text,text,integer,text,text,text,text,text) to anon,authenticated;
 
 -- Students may equip only their own earned title, never arbitrary profile fields.
 create or replace function public.startoday_student_title_set(p_school text,p_grade text,p_class text,p_no integer,p_password text,p_title text)

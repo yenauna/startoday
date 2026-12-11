@@ -187,7 +187,9 @@ export function assignmentPublicInfo(database, assignment) {
   const checker = database.students.find(student => student.id === assignment.checkerStudentId && !student.deletedAt);
   return {
     memo: assignment.memo || '',
-    checkerName: checker ? `${checker.no}. ${checker.name}` : ''
+    checkerName: checker ? `${checker.no}. ${checker.name}` : '',
+    submissionMode: assignment.submissionMode || 'check',
+    shareSubmissions: !!assignment.shareSubmissions
   };
 }
 export function classStatisticsSummary(database, date = today()) {
@@ -364,6 +366,7 @@ export function taskStateOps(db, a, d, s, status, memo = '') {
   if (!db.assignments.some(x => x.id === a.id) || !db.students.some(x => x.id === s) || !targeted(a, s)) throw Error('과제 대상 학생을 확인하세요.');
   const id = stateId(a.id, d, s),
     old = db.records.find(r => r.autoRef === id),
+    oldState = db.assignmentStates.find(x => x.id === id),
     stamp = now();
   const ops = [{
     table: 'assignmentStates',
@@ -375,6 +378,11 @@ export function taskStateOps(db, a, d, s, status, memo = '') {
       studentId: s,
       status,
       memo,
+      // 미션 제출물은 상태만 바꿀 때 지워지지 않는다(승인·다시 하기 판정 근거).
+      ...(oldState?.submission ? {submission: oldState.submission} : {}),
+      ...(oldState?.submissionStatus ? {submissionStatus: oldState.submissionStatus} : {}),
+      ...(oldState?.reviewComment ? {reviewComment: oldState.reviewComment} : {}),
+      ...(oldState?.submittedAt ? {submittedAt: oldState.submittedAt} : {}),
       updatedAt: stamp
     }
   }];
@@ -404,6 +412,73 @@ export function taskStateOps(db, a, d, s, status, memo = '') {
     remove: true
   });
   return ops;
+}
+// 미션 제출물 상태. 'none'은 아직 안 보냄, 'submitted'는 교사 검토 대기,
+// 'approved'는 승인(완료), 'redo'는 다시 보내기 요청이다.
+export const MISSION_SUBMISSION_STATUSES = ['none', 'submitted', 'approved', 'redo'];
+export function missionSubmissionLabel(status) {
+  return {none: '아직 안 보냈어요', submitted: '선생님이 보고 있어요', approved: '승인됐어요', redo: '다시 보내 주세요'}[status] || '아직 안 보냈어요';
+}
+// 학생이 글·사진 미션을 보내는 작업. 상태(완료 여부)는 바꾸지 않는다.
+// 사진 파일 업로드는 3단계에서 붙이고, 지금은 글과 링크로 보낸다.
+export function missionSubmissionOps(db, a, d, s, submission = {}) {
+  validateTaskDate(d);
+  if (a.isQuest) throw Error('도전은 미션 제출이 아닙니다.');
+  if (!['text', 'photo'].includes(a.submissionMode)) throw Error('글 제출 미션이 아닙니다.');
+  if (!db.assignments.some(x => x.id === a.id) || !db.students.some(x => x.id === s) || !targeted(a, s)) throw Error('미션 대상 학생을 확인하세요.');
+  if (!occurs(a, d)) throw Error('미션 날짜를 확인하세요.');
+  if (excluded(db, s, d)) throw Error('출결 제외일은 미션을 보낼 수 없습니다.');
+  const text = String(submission.text || '').trim(),
+    link = String(submission.link || '').trim();
+  if (!text && !link) throw Error('보낼 글 또는 링크를 입력하세요.');
+  if (text.length > 2000) throw Error('글은 2000자까지 보낼 수 있습니다.');
+  if (link && (link.length > 500 || !/^https?:\/\//i.test(link))) throw Error('링크는 http:// 또는 https://로 시작해야 합니다.');
+  const id = stateId(a.id, d, s),
+    old = db.assignmentStates.find(x => x.id === id),
+    stamp = now();
+  if (old?.submissionStatus === 'approved') throw Error('이미 승인된 미션입니다. 선생님께 말씀하세요.');
+  return [{
+    table: 'assignmentStates',
+    id,
+    data: {
+      ...(old || {id, assignmentId: a.id, date: d, studentId: s, status: '진행중', memo: ''}),
+      id,
+      assignmentId: a.id,
+      date: d,
+      studentId: s,
+      submission: {text, link},
+      submissionStatus: 'submitted',
+      reviewComment: old?.reviewComment || '',
+      submittedAt: stamp,
+      updatedAt: stamp
+    }
+  }];
+}
+// 교사가 미션 함에서 검토하는 작업. 'approve'는 완료로 바꾸고 별 자동 기록을
+// 남기고, 'redo'는 다시 보내기를 요청하고, 'comment'는 댓글만 남긴다.
+export function missionReviewOps(db, a, d, s, action, comment = '') {
+  validateTaskDate(d);
+  if (!['approve', 'redo', 'comment'].includes(action)) throw Error('검토 방식을 확인하세요.');
+  const trimmed = String(comment || '').trim();
+  if (trimmed.length > 500) throw Error('댓글은 500자까지 남길 수 있습니다.');
+  const id = stateId(a.id, d, s),
+    old = db.assignmentStates.find(x => x.id === id);
+  if (!old || old.submissionStatus !== 'submitted') throw Error('검토할 제출이 없습니다.');
+  if (action === 'approve') {
+    const ops = taskStateOps(db, a, d, s, '완료', old.memo || '');
+    ops[0].data = {...ops[0].data, submission: old.submission, submissionStatus: 'approved', reviewComment: trimmed, submittedAt: old.submittedAt};
+    return ops;
+  }
+  return [{
+    table: 'assignmentStates',
+    id,
+    data: {
+      ...old,
+      submissionStatus: action === 'redo' ? 'redo' : 'submitted',
+      reviewComment: trimmed,
+      updatedAt: now()
+    }
+  }];
 }
 function validateShopVisibility(item) {
   if (Object.hasOwn(item, 'teacherOnly') && typeof item.teacherOnly !== 'boolean') throw Error('교사 지급 전용 설정을 확인하세요.');
@@ -1988,7 +2063,7 @@ export function studentEconomySnapshot(database, studentId) {
 }
 // 체험(demo) 시드 전용 값입니다. 클라우드 학급 인증에는 쓰지 않으며, 교사가 정한 반 공통 초기 비밀번호만 인증에 쓰입니다.
 export const DEMO_INITIAL_PASSWORD = '바람123';
-export const DEMO_SEED_VERSION = 3;
+export const DEMO_SEED_VERSION = 4;
 export function demoDB() {
   const database = initialDB(),
     year = Number(today().slice(0, 4)),
@@ -2192,7 +2267,8 @@ export function demoDB() {
   const dailyMath = {id: uid(), title: '수학 익힘책 34-35쪽', date: schoolDay(-4), repeat: {type: 'daily'}, target: 'all', statArea: '과제', memo: '익힘책을 풀고 채점까지 해요.', checkerStudentId: null, submissionMode: 'check', shareSubmissions: false, noStar: false, isQuest: false, createdAt: stamp};
   const weeklyEnglish = {id: uid(), title: '영어 단어 10개 외우기', date: schoolDay(-9), repeat: {type: 'weekly', weekdays: [1, 3, 5]}, target: 'all', statArea: '과제', memo: '단어장에서 10개를 골라 외워요.', checkerStudentId: null, submissionMode: 'check', shareSubmissions: false, noStar: false, isQuest: false, createdAt: stamp};
   const dailyReading = {id: uid(), title: '독서 20분 읽기', date: schoolDay(-13), repeat: {type: 'daily'}, target: 'all', statArea: '학습', memo: '하루 20분, 좋아하는 책을 읽어요.', checkerStudentId: null, submissionMode: 'check', shareSubmissions: false, noStar: false, isQuest: false, createdAt: stamp};
-  database.assignments.push(quest1, quest2, dailyMath, weeklyEnglish, dailyReading);
+  const mission1 = {id: uid(), title: '우리 동네 자랑하기', date: schoolDay(-2), repeat: {type: 'none'}, target: 'all', statArea: '관계', memo: '우리 동네에서 자랑하고 싶은 곳을 글과 사진으로 소개해요.', checkerStudentId: null, submissionMode: 'text', shareSubmissions: true, noStar: false, isQuest: false, createdAt: stamp};
+  database.assignments.push(quest1, quest2, dailyMath, weeklyEnglish, dailyReading, mission1);
   const pushState = (assignment, date, s, status, extra = {}) => {
     if (excludedKeys.has(date + ':' + s.id)) return;
     database.assignmentStates.push({id: stateId(assignment.id, date, s.id), assignmentId: assignment.id, date, studentId: s.id, status, memo: '', updatedAt: stamp, ...extra});
@@ -2202,6 +2278,9 @@ export function demoDB() {
     return r < 65 ? '완료' : r < 78 ? '늦게완료' : r < 88 ? '진행중' : '안함';
   };
   for (const a of database.assignments.filter(a => !a.isQuest && a.date === today())) for (const s of roster) pushState(a, today(), s, mixStatus(a, today(), s));
+  // 미션 예시: 다섯 명은 제출했고, 한 명은 다시 보내기 요청을 받은 상태다.
+  for (const s of roster.slice(0, 5)) pushState(mission1, mission1.date, s, '진행중', {submission: {text: '우리 동네 공원에는 큰 느티나무가 있어요.', link: ''}, submissionStatus: 'submitted', reviewComment: '', submittedAt: stamp});
+  pushState(mission1, mission1.date, roster[5], '진행중', {submission: {text: '동네 도서관에서 빌린 책을 소개해요.', link: ''}, submissionStatus: 'redo', reviewComment: '사진도 함께 보내 주면 더 좋겠어요.', submittedAt: stamp});
   // 매일 반복 과제는 시작일부터 오늘까지 실제로 생기는 모든 날(주말 포함)의 상태를 채운다.
   // 과거 날짜는 대부분 완료로 두어, 오늘 화면에 지난 미완료가 쌓이지 않게 한다.
   const occurredDates = a => {

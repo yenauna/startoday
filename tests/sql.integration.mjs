@@ -175,6 +175,45 @@ let routineResponse=await routineSet();assert.equal(routineResponse.snapshot.rou
 await pg.exec('set role authenticated');await asUser(owner);snap=await snapshot();revision=Number(snap.revision);assert.equal(snap.data.records.length,recordCount);assert.equal(snap.data.routineStates.find(r=>r.id===rk).memo,'PRIVATE_ROUTINE');await commit([{table:'attendance',id:'self-exclude',data:{id:'self-exclude',studentId:'s1',date:day,excluded:true}}]);await pg.exec('set role anon');assert.equal(await routineSet(),null);
 await pg.exec('set role authenticated');await asUser(owner);revision=Number((await snapshot()).revision);await commit([{table:'attendance',id:'self-exclude',remove:true},{table:'routines',id:rr.id,data:{...rr,deletedAt:C.now()}}]);await pg.exec('set role anon');assert.equal(await routineSet(),null);
 console.log('PASS: 학생 루틴 본인 인증·대상·출결·예외·삭제 권한, 완료/진행중 토글, 메모 보존 및 별점 무변경');
+// Student mission submission is self-only, never changes status or stars, and the
+// teacher review in the mission inbox approves or asks again.
+await pg.exec('set role authenticated');await asUser(owner);snap=await snapshot();revision=Number(snap.revision);
+const mission={id:'mission-1',title:'우리 동네 자랑하기',date:day,repeat:{type:'none'},target:'all',statArea:'관계',submissionMode:'text',shareSubmissions:true};
+await commit([{table:'assignments',id:mission.id,data:mission}]);
+await pg.exec('set role anon');
+async function missionSubmit(text,link='',password='새암호123',aid='mission-1',date=day){return (await pg.query('select public.startoday_student_mission_submit($1,$2,$3,$4,$5,$6,$7,$8,$9) as data',['NEIS001','5','오',1,password,aid,date,text,link])).rows[0].data;}
+assert.equal(await missionSubmit('',''),null);
+assert.equal(await missionSubmit('글','', '틀린암호123'),null);
+assert.equal(await missionSubmit('글','', '새암호123','a1'),null);
+assert.equal(await missionSubmit('글','javascript:alert(1)'),null);
+let missionResult=await missionSubmit('우리 동네 공원이 좋아요.','https://example.com/park');
+assert.equal(missionResult.snapshot.tasks.find(t=>t.id==='mission-1').submissionStatus,'submitted');
+assert.equal(missionResult.snapshot.tasks.find(t=>t.id==='mission-1').submission.text,'우리 동네 공원이 좋아요.');
+assert.equal(missionResult.snapshot.tasks.find(t=>t.id==='mission-1').submissionMode,'text');
+assert.equal(missionResult.snapshot.tasks.find(t=>t.id==='mission-1').status,'진행중');
+missionResult=await missionSubmit('다시 쓴 글');
+assert.equal(missionResult.snapshot.tasks.find(t=>t.id==='mission-1').submission.text,'다시 쓴 글');
+await pg.exec('set role authenticated');await asUser(owner);snap=await snapshot();revision=Number(snap.revision);
+await commit(C.missionReviewOps(snap.data,mission,day,'s1','comment','사진도 함께 보내 주세요.'));
+snap=await snapshot();revision=Number(snap.revision);
+assert.equal(snap.data.assignmentStates.find(s=>s.id===C.stateId(mission.id,day,'s1')).submissionStatus,'submitted');
+assert.equal(snap.data.assignmentStates.find(s=>s.id===C.stateId(mission.id,day,'s1')).reviewComment,'사진도 함께 보내 주세요.');
+await commit(C.missionReviewOps(snap.data,mission,day,'s1','redo','다시 보내 주세요.'));
+snap=await snapshot();revision=Number(snap.revision);
+assert.equal(snap.data.assignmentStates.find(s=>s.id===C.stateId(mission.id,day,'s1')).submissionStatus,'redo');
+await pg.exec('set role anon');
+missionResult=await missionSubmit('고친 글','https://example.com/park2');
+assert.equal(missionResult.snapshot.tasks.find(t=>t.id==='mission-1').submissionStatus,'submitted');
+await pg.exec('set role authenticated');await asUser(owner);snap=await snapshot();revision=Number(snap.revision);
+const missionRecordsBefore=snap.data.records.length;
+await commit(C.missionReviewOps(snap.data,mission,day,'s1','approve','잘했어요!'));
+snap=await snapshot();revision=Number(snap.revision);
+assert.equal(snap.data.assignmentStates.find(s=>s.id===C.stateId(mission.id,day,'s1')).submissionStatus,'approved');
+assert.equal(snap.data.assignmentStates.find(s=>s.id===C.stateId(mission.id,day,'s1')).status,'완료');
+assert.equal(snap.data.records.length,missionRecordsBefore+1);
+await pg.exec('set role anon');
+assert.equal(await missionSubmit('또 보내기'),null);
+console.log('PASS: 미션 제출 본인 인증·제출 방식·날짜 권한, 상태·별점 무변경, 댓글·다시 하기·승인 검토');
 // Practice 11: safe historical task projection and corrected reward policy.
 await pg.exec('set role authenticated');await asUser(owner);snap=await snapshot();revision=Number(snap.revision);
 const yesterday=C.addDays(day,-1),pastTask={id:'past-task',title:'지난 과제',date:yesterday,repeat:{type:'none'},target:'all',statArea:'생활'};

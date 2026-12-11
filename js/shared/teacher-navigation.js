@@ -6,12 +6,12 @@ export const TEACHER_MENU = ['오늘','기록·살피기','준비하기','우리
 export function teacherRoute(value='오늘', options={}) {
   value=typeof value==='string'?value:'오늘';
   // 예전 주소·예전 이름은 새 메뉴로 이어진다. 같은 구역은 같은 해시로 정규화한다.
-  const aliases = {'사건':'기록·살피기/사건','통계':'기록·살피기/학생 분석','학생':'기록·살피기/학생 분석','학생 분석':'기록·살피기/학생 분석','학생 종합 분석':'기록·살피기/학생 분석/생기부','알림장':'준비하기/알림장','자리':'수업도구/자리','시간표·일정':'준비하기','과제':'준비하기/과제','루틴':'준비하기/루틴','학급회의':'우리 반/학급회의','투표':'우리 반/학급회의','회의록':'우리 반/학급회의','설문':'우리 반/설문','자료실':'우리 반/자료실'};
+  const aliases = {'사건':'기록·살피기/사건','통계':'기록·살피기/학생 분석','학생':'기록·살피기/학생 분석','학생 분석':'기록·살피기/학생 분석','학생 종합 분석':'기록·살피기/학생 분석/생기부','칭찬·신고':'기록·살피기/칭찬·신고','칭찬요청':'기록·살피기/칭찬·신고','알림장':'준비하기/알림장','자리':'수업도구/자리','시간표·일정':'준비하기','과제':'준비하기/과제','루틴':'준비하기/루틴','학급회의':'우리 반/학급회의','투표':'우리 반/학급회의','회의록':'우리 반/학급회의','설문':'우리 반/설문','자료실':'우리 반/자료실'};
   const tabAliases = {'대시보드':'오늘','기록':'기록·살피기','일정':'준비하기','경제':'살림','광장':'우리 반'};
   const [rawCandidate,section='',view='']=(Object.hasOwn(aliases,value)?aliases[value]:value).split('/');
   const candidate=tabAliases[rawCandidate]||rawCandidate;
   const tab=[...TEACHER_MENU,'수업도구'].includes(candidate)?candidate:'오늘';
-  const recordsSection=tab==='기록·살피기'&&['학생 분석','마음 지도 분석'].includes(section)?section:tab==='기록·살피기'&&section==='통계'?'학생 분석':tab==='기록·살피기'&&section==='사건'?'사건':'전체 기록';
+  const recordsSection=tab==='기록·살피기'&&['학생 분석','마음 지도 분석','칭찬·신고'].includes(section)?section:tab==='기록·살피기'&&section==='통계'?'학생 분석':tab==='기록·살피기'&&section==='사건'?'사건':'전체 기록';
   const analysisSection=recordsSection==='학생 분석'&&['생기부','생기부 · AI 작업'].includes(view)?'ai':'observations';
   const scheduleSection=tab==='준비하기'&&section==='알림장'?'알림장':'일정';
   const toolsSection=tab==='수업도구'&&section==='자리'?'자리':'도구';
