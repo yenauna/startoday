@@ -34,7 +34,7 @@ export function assignmentEditor(a = null, d = state.date) {
     statArea: C.areaRows(db()).find(area => area.id === 'area-2')?.name || null,
     createdAt: C.now()
   };
-  modal(db().assignments.some(item => item.id === r.id) ? '과제 수정' : r.isQuest ? '새 장기과제' : '새 과제', `<div class="formgrid">${input('과제 제목', 'title', r.title, 'text', 'required')}<div class="assignment-start-field">${input(r.isQuest ? '시작일 (기본 오늘)' : '시작일 / 마감일', 'date', r.date, 'date', 'required')}</div>${select('반복', 'repeat', [['none', '없음'], ['daily', '매일'], ['weekly', '매주 요일 지정']], r.repeat.type)}${select('분야', 'statArea', [['', '미지정'], ...C.areaNames(db(), true).filter(a => C.areaNames(db()).includes(a) || a === r.statArea)], r.statArea || '')}<div class="span2" id="repeat-days"><label>반복 요일</label>${multiple([[1, '월'], [2, '화'], [3, '수'], [4, '목'], [5, '금'], [6, '토'], [0, '일']].map(([x, y]) => [String(x), y]), 'weekdays', (r.repeat.weekdays || []).map(String))}</div>${targetForm(r.target)}${select('제출 방식', 'submissionMode', [['check', '단순 체크'], ['text', '글 제출'], ['photo', '사진 첨부']], r.submissionMode || 'check')}${checkbox('학급 친구들에게 제출물 공유', 'shareSubmissions', r.shareSubmissions)}${checkbox('칭찬 별 부여하지 않음 (단순 체크리스트)', 'noStar', r.noStar)}${checkbox('장기과제', 'isQuest', r.isQuest)}<div id="quest-options" class="span2 formgrid">${input('마감일 (선택, 비워두면 무기한)', 'questEndDate', r.endDate || '', 'date')}${textarea('세부 항목 목록 (선택, 줄바꿈으로 구분)', 'questSubtasks', (r.questSubtasks || []).join('\n'))}${input('목표 횟수', 'questGoal', r.questGoal || 10, 'number', 'min="1" max="999" step="1"')}${input('완료 보상 칭호', 'questTitle', r.questTitle || '', 'text', 'maxlength="40"')}<small class="span2 muted">장기과제 도장은 교사가 확인합니다. 달성 보상 칭호는 영구 보존됩니다.</small></div>${textarea('메모(안내사항)', 'memo', r.memo || '')}${checkerPicker(r.checkerStudentId || '')}</div>`, async f => {
+  modal(db().assignments.some(item => item.id === r.id) ? '과제 수정' : r.isQuest ? '새 도전' : '새 과제', `<div class="formgrid">${input('과제 제목', 'title', r.title, 'text', 'required')}<div class="assignment-start-field">${input(r.isQuest ? '시작일 (기본 오늘)' : '시작일 / 마감일', 'date', r.date, 'date', 'required')}</div>${select('반복', 'repeat', [['none', '없음'], ['daily', '매일'], ['weekly', '매주 요일 지정']], r.repeat.type)}${select('분야', 'statArea', [['', '미지정'], ...C.areaNames(db(), true).filter(a => C.areaNames(db()).includes(a) || a === r.statArea)], r.statArea || '')}<div class="span2" id="repeat-days"><label>반복 요일</label>${multiple([[1, '월'], [2, '화'], [3, '수'], [4, '목'], [5, '금'], [6, '토'], [0, '일']].map(([x, y]) => [String(x), y]), 'weekdays', (r.repeat.weekdays || []).map(String))}</div>${targetForm(r.target)}${select('제출 방식', 'submissionMode', [['check', '단순 체크'], ['text', '글 제출'], ['photo', '사진 첨부']], r.submissionMode || 'check')}${checkbox('학급 친구들에게 제출물 공유', 'shareSubmissions', r.shareSubmissions)}${checkbox('칭찬 별 부여하지 않음 (단순 체크리스트)', 'noStar', r.noStar)}${checkbox('도전', 'isQuest', r.isQuest)}<div id="quest-options" class="span2 formgrid">${input('마감일 (선택, 비워두면 무기한)', 'questEndDate', r.endDate || '', 'date')}${textarea('세부 항목 목록 (선택, 줄바꿈으로 구분)', 'questSubtasks', (r.questSubtasks || []).join('\n'))}${input('목표 횟수', 'questGoal', r.questGoal || 10, 'number', 'min="1" max="999" step="1"')}${input('완료 보상 칭호', 'questTitle', r.questTitle || '', 'text', 'maxlength="40"')}<small class="span2 muted">도전 도장은 교사가 확인합니다. 달성 보상 칭호는 영구 보존됩니다.</small></div>${textarea('메모(안내사항)', 'memo', r.memo || '')}${checkerPicker(r.checkerStudentId || '')}</div>`, async f => {
     const repeat = {
       type: f.get('isQuest') ? 'none' : f.get('repeat')
     };
@@ -69,8 +69,8 @@ export function assignmentEditor(a = null, d = state.date) {
       if (!next.questTitle) throw Error('완료 보상 칭호를 입력하세요.');
       if (next.questTitle.length > 40) throw Error('보상 칭호는 40자 이내로 입력하세요.');
     }
-    if (states.length && !!a?.isQuest !== next.isQuest) throw Error('상태가 기록된 과제는 복사하여 새 장기과제로 등록하세요.');
-    if (a?.isQuest && states.length && next.date !== a.date) throw Error('스탬프를 보존하려면 장기과제 시작일을 유지하세요.');
+    if (states.length && !!a?.isQuest !== next.isQuest) throw Error('상태가 기록된 과제는 복사하여 새 도전으로 등록하세요.');
+    if (a?.isQuest && states.length && next.date !== a.date) throw Error('스탬프를 보존하려면 도전 시작일을 유지하세요.');
     const rewardOps = next.isQuest || !!a?.noStar === next.noStar ? [] : next.noStar ? db().records.filter(r => r.autoRef && states.some(s => s.id === r.autoRef)).map(r => ({
       table: 'records',
       id: r.id,
@@ -123,11 +123,11 @@ export function assignmentsView(embedded = false) {
   })}`;
 }
 function longAssignmentsPanel(assignments) {
-  return `<section class="panel long-assignments-panel"><div class="toolbar"><h3>장기과제</h3>${btn('+ 장기과제', () => assignmentEditor({ id: C.uid(), title: '', date: C.today(), repeat: { type: 'none' }, target: 'all', isQuest: true, questGoal: 10, questTitle: '', createdAt: C.now() }))}</div><div class="long-assignment-grid">${assignments.map(a => {
+  return `<section class="panel long-assignments-panel"><div class="toolbar"><h3>도전</h3>${btn('+ 도전', () => assignmentEditor({ id: C.uid(), title: '', date: C.today(), repeat: { type: 'none' }, target: 'all', isQuest: true, questGoal: 10, questTitle: '', createdAt: C.now() }))}</div><div class="long-assignment-grid">${assignments.map(a => {
     const targets = students().filter(s => C.targeted(a,s.id));
     const complete = targets.filter(s => C.questProgress(db(),a,s.id).status === '완료').length;
     return `<article class="long-assignment-card"><div class="long-assignment-heading"><strong>${esc(a.title)}</strong> <span>(보상 : ${esc(a.questTitle || '없음')})</span>${a.endDate ? `<span class="long-assignment-deadline"> · 마감 : ${esc(C.formatShortDate(a.endDate))}</span>` : ''}</div><div class="long-assignment-bottom"><span class="long-assignment-count" aria-label="완료 ${complete}명 / 전체 ${targets.length}명">${complete}/${targets.length}</span><div class="long-assignment-actions">${btn('진행도/도장판', () => assignmentActions(a, state.date))}${btn('수정', () => assignmentEditor(a), 'record-edit')}${btn('삭제', () => deleteAssignment(a), 'danger record-delete')}</div></div></article>`;
-  }).join('') || '<p class="muted">등록된 장기과제가 없습니다.</p>'}</div></section>`;
+  }).join('') || '<p class="muted">등록된 도전이 없습니다.</p>'}</div></section>`;
 }
 export function taskStateEditor(a, d, s, afterSave = null) {
   if (a.isQuest) {
@@ -450,7 +450,7 @@ async function awaitQuestStamp(a, date, studentId, change) {
 
 function questSubtaskDialog(a, date, studentId, afterSave) {
   const latest = db().assignments.find(item => item.id === a.id && !item.deletedAt);
-  if (!latest || !C.targeted(latest, studentId)) throw Error('장기과제 대상 학생을 확인하세요.');
+  if (!latest || !C.targeted(latest, studentId)) throw Error('도전 대상 학생을 확인하세요.');
   const p = C.questProgress(db(), latest, studentId);
   modal(name(studentId) + ' · ' + latest.title, `<section class="quest-subtask-editor"><p>🏅 ${p.stamps}/${p.goal} · 원하는 항목을 자유롭게 체크하거나 해제하세요.</p><div class="quest-subtask-buttons">${p.questSubtasks.map(item => {
     const checked = p.completedSubtasks.includes(item);
@@ -459,7 +459,7 @@ function questSubtaskDialog(a, date, studentId, afterSave) {
       await persistAssignment(async () => {
         if (scope !== assignmentScope()) return;
         const current = db().assignments.find(row => row.id === latest.id && !row.deletedAt);
-        if (!current) throw Error('장기과제를 확인하세요.');
+        if (!current) throw Error('도전을 확인하세요.');
         const ops = C.questSubtaskOps(db(), current, C.today(), studentId, item, !C.questProgress(db(), current, studentId).completedSubtasks.includes(item));
         await commit(ops, '항목 도장을 저장했습니다.');
         questSubtaskDialog(current, date, studentId, afterSave);
@@ -469,12 +469,12 @@ function questSubtaskDialog(a, date, studentId, afterSave) {
 }
 
 async function deleteLongAssignment(a) {
-  if (!confirm('이 장기과제를 삭제할까요? 학생들의 스탬프 기록도 함께 삭제됩니다.')) return;
+  if (!confirm('이 도전을 삭제할까요? 학생들의 스탬프 기록도 함께 삭제됩니다.')) return;
   await commit(C.deleteLongAssignmentOps(db(), a.id));
   closeModal();
 }
 
-// 선택 날짜의 과제·장기과제를 일정 탭 오른쪽 카드에 요약한다.
+// 선택 날짜의 과제·도전을 준비하기 탭 오른쪽 카드에 요약한다.
 function scheduleTaskProgress(a, date) {
   const targets = students().filter(s => C.targeted(a, s.id) && !C.excluded(db(), s.id, date));
   const done = targets.filter(s => ['완료', '늦게완료', '면제'].includes(C.assignmentStatus(db(), a.id, date, s.id))).length;
@@ -497,10 +497,10 @@ export function scheduleAssignmentsCard() {
     tasks = db().assignments.filter(a => !a.deletedAt && !a.isQuest && C.occurs(a, date)),
     quests = db().assignments.filter(a => !a.deletedAt && a.isQuest);
   return `<section class="panel schedule-card schedule-card-assignments" aria-labelledby="schedule-assignments-title">
-    <div class="schedule-card-head"><h3 id="schedule-assignments-title">과제 <small>${esc(C.formatDate(date))}</small></h3><div class="row schedule-card-actions">${btn('+ 과제', () => assignmentEditor(null, date), 'primary schedule-add')}${btn('+ 장기과제', () => assignmentEditor({ id: C.uid(), title: '', date: C.today(), repeat: { type: 'none' }, target: 'all', isQuest: true, questGoal: 10, questTitle: '', createdAt: C.now() }), 'schedule-add')}${btn(manage ? '과제 전체 닫기' : '과제 전체', () => setScheduleManage(manage ? '' : '과제'), 'schedule-manage-toggle' + (manage ? ' is-active' : ''), `aria-expanded="${manage}" aria-controls="schedule-manage"`)}</div></div>
+    <div class="schedule-card-head"><h3 id="schedule-assignments-title">과제 <small>${esc(C.formatDate(date))}</small></h3><div class="row schedule-card-actions">${btn('+ 과제', () => assignmentEditor(null, date), 'primary schedule-add')}${btn('+ 도전', () => assignmentEditor({ id: C.uid(), title: '', date: C.today(), repeat: { type: 'none' }, target: 'all', isQuest: true, questGoal: 10, questTitle: '', createdAt: C.now() }), 'schedule-add')}${btn(manage ? '과제 전체 닫기' : '과제 전체', () => setScheduleManage(manage ? '' : '과제'), 'schedule-manage-toggle' + (manage ? ' is-active' : ''), `aria-expanded="${manage}" aria-controls="schedule-manage"`)}</div></div>
     <div class="schedule-task-list">${tasks.map(a => scheduleTaskRow(a, date, !!open[a.id])).join('') || '<p class="muted schedule-empty">이 날짜에 마감되는 과제가 없습니다.</p>'}</div>
-    <h4 class="schedule-subhead">진행 중인 장기과제</h4>
-    <div class="schedule-quest-list">${quests.map(a => scheduleQuestRow(a, date)).join('') || '<p class="muted schedule-empty">진행 중인 장기과제가 없습니다.</p>'}</div>
+    <h4 class="schedule-subhead">진행 중인 도전</h4>
+    <div class="schedule-quest-list">${quests.map(a => scheduleQuestRow(a, date)).join('') || '<p class="muted schedule-empty">진행 중인 도전이 없습니다.</p>'}</div>
   </section>`;
 }
 function scheduleTaskRow(a, date, expanded) {

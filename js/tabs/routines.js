@@ -14,7 +14,7 @@ export function routineEditor(r = null) {
     sortOrder: db().routines.length,
     createdAt: C.now()
   };
-  modal(r ? '루틴 수정' : '새 루틴', `<div class="formgrid">${input('루틴 제목', 'title', row.title, 'text', 'required')}${input('정렬 순서', 'sortOrder', row.sortOrder, 'number')}${targetForm(row.target)}</div>`, async f => {
+  modal(r ? '매일 챙기기 수정' : '새 매일 챙기기', `<div class="formgrid">${input('매일 챙기기 제목', 'title', row.title, 'text', 'required')}${input('정렬 순서', 'sortOrder', row.sortOrder, 'number')}${targetForm(row.target)}</div>`, async f => {
     await commit([up('routines', {
       ...row,
       title: f.get('title').trim(),
@@ -40,16 +40,16 @@ let routineMonth = '';
 export function routinesView(embedded = false) {
   const routines = db().routines.filter(r => !r.deletedAt).sort((a, b) => a.sortOrder - b.sortOrder);
   if (!routineMonth) routineMonth = state.date.slice(0, 7);
-  return `<div class="toolbar"><div>${embedded ? '<h3>루틴 전체 목록</h3>' : '<h2>루틴</h2>'}<small>반복할 루틴과 날짜별 예외를 관리합니다. 점수에는 영향을 주지 않습니다.</small></div>${btn('+ 루틴', () => routineEditor(), 'primary')}</div><section class="panel"><div class="toolbar"><h3>${esc(routineMonth.replace('-', '.'))}</h3><div class="row">${btn('이전 달', () => changeRoutineMonth(-1))}${btn('오늘', () => {
+  return `<div class="toolbar"><div>${embedded ? '<h3>매일 챙기기 전체 목록</h3>' : '<h2>매일 챙기기</h2>'}<small>반복할 매일 챙기기와 날짜별 예외를 관리합니다. 점수에는 영향을 주지 않습니다.</small></div>${btn('+ 매일 챙기기', () => routineEditor(), 'primary')}</div><section class="panel"><div class="toolbar"><h3>${esc(routineMonth.replace('-', '.'))}</h3><div class="row">${btn('이전 달', () => changeRoutineMonth(-1))}${btn('오늘', () => {
     state.date = C.today();
     routineMonth = state.date.slice(0, 7);
     render();
-  })}${btn('다음 달', () => changeRoutineMonth(1))}</div></div>${routineCalendar(routines)}</section><section class="panel"><div class="toolbar"><h3>루틴 목록</h3><span class="date-control"><span class="date-display" aria-hidden="true">${esc(C.formatDate(state.date)) || '날짜 선택'}</span><input aria-label="루틴 날짜" type="date" id="routine-date" value="${state.date}"></span></div><div class="table-wrap"><table class="routine-table"><thead><tr><th>루틴</th><th>대상</th><th>선택일 진행</th><th>관리</th></tr></thead><tbody>${routines.map(r => {
+  })}${btn('다음 달', () => changeRoutineMonth(1))}</div></div>${routineCalendar(routines)}</section><section class="panel"><div class="toolbar"><h3>매일 챙기기 목록</h3><span class="date-control"><span class="date-display" aria-hidden="true">${esc(C.formatDate(state.date)) || '날짜 선택'}</span><input aria-label="매일 챙기기 날짜" type="date" id="routine-date" value="${state.date}"></span></div><div class="table-wrap"><table class="routine-table"><thead><tr><th>매일 챙기기</th><th>대상</th><th>선택일 진행</th><th>관리</th></tr></thead><tbody>${routines.map(r => {
     const target = students().filter(s => C.targeted(r, s.id) && !C.excluded(db(), s.id, state.date)),
       done = target.filter(s => C.routineStatus(db(), r.id, state.date, s.id) === '완료').length;
     const exception = r.exceptions?.[state.date];
     return `<tr><td>${esc(r.title)}</td><td>${r.target === 'all' ? '전체' : target.length + '명'}</td><td>${exception?.exempt ? '쉬는 날 · ' + esc(exception.memo || '') : done + ' / ' + target.length + '명 완료'}</td><td><div class="row">${actionPopover(r.title+' 일괄 상태',['진행중','완료','면제'].map(status=>({label:status==='진행중'?'전체 리셋':'전체 '+status,action:()=>bulkRoutine(r,status)})),{text:'일괄 상태',disabled:!!exception?.exempt})}${actionPopover(r.title+' 관리',[{label:'수정',icon:'edit',action:()=>routineEditor(r)},{label:'삭제',icon:'delete',cls:'danger',action:async()=>{if(confirm('루틴을 삭제할까요? 기존 체크 이력은 보존합니다.'))await commit([up('routines',{...r,deletedAt:C.now()})]);}}])}</div></td></tr>`;
-  }).join('')}</tbody></table></div>${!routines.length ? empty('매일 확인할 루틴을 등록하세요.') : ''}</section>${routines.length ? exceptionEditor(routines) : ''}${bindLater('routine-date', 'change', e => {
+  }).join('')}</tbody></table></div>${!routines.length ? empty('매일 확인할 항목을 등록하세요.') : ''}</section>${routines.length ? exceptionEditor(routines) : ''}${bindLater('routine-date', 'change', e => {
     state.date = e.target.value || C.today();
     routineMonth = state.date.slice(0, 7);
     render();
@@ -96,7 +96,7 @@ export async function bulkRoutine(r, status) {
   })));
 }
 function exceptionEditor(routines) {
-  return `<section class="panel"><h3>${esc(C.formatDate(state.date))} 예외 설정</h3><form id="routine-exception" class="row">${select('루틴', 'routineId', routines.map(r => [r.id, r.title]), routines[0].id)}${select('이날 처리', 'exempt', [['true', '쉬는 날 · 자동 면제'], ['false', '정상 진행']], routines[0].exceptions?.[state.date]?.exempt ? 'true' : 'false')}${input('사유', 'memo', routines[0].exceptions?.[state.date]?.memo || '', 'text', 'placeholder="체험학습 등"')}<button type="submit" class="primary">예외 적용</button></form>${bindLater('routine-exception', 'change', e => {
+  return `<section class="panel"><h3>${esc(C.formatDate(state.date))} 예외 설정</h3><form id="routine-exception" class="row">${select('매일 챙기기', 'routineId', routines.map(r => [r.id, r.title]), routines[0].id)}${select('이날 처리', 'exempt', [['true', '쉬는 날 · 자동 면제'], ['false', '정상 진행']], routines[0].exceptions?.[state.date]?.exempt ? 'true' : 'false')}${input('사유', 'memo', routines[0].exceptions?.[state.date]?.memo || '', 'text', 'placeholder="체험학습 등"')}<button type="submit" class="primary">예외 적용</button></form>${bindLater('routine-exception', 'change', e => {
     if (e.target.name !== 'routineId') return;
     const r = routines.find(r => r.id === e.target.value),
       f = e.currentTarget;
@@ -106,7 +106,7 @@ function exceptionEditor(routines) {
     e.preventDefault();
     const f = new FormData(e.target),
       r = db().routines.find(r => r.id === f.get('routineId'));
-    if (!r || r.deletedAt) throw Error('루틴을 다시 선택하세요.');
+    if (!r || r.deletedAt) throw Error('매일 챙기기를 다시 선택하세요.');
     const exceptions = {
       ...r.exceptions
     };

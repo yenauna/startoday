@@ -30,7 +30,7 @@ let studentEconomyTab = 'assets',
   studentSection = 'home',
   studentEconomyScope = '',
   studentEconomySaving = false,
-  studentSquareTab = 'votes';
+  studentSquareTab = 'meetings';
 let avatarTab = 'closet', avatarCategory = '캐릭터', avatarSaving = false;
 // 옷 가게 미리보기: 상점에서 누른 물건을 무대에 임시로만 올려 본다.
 // 구매·장착·잔액에 전혀 손대지 않는 화면 상태라 store/db에는 저장하지 않는다.
@@ -175,7 +175,7 @@ export function studentSnapshot(source, student, date = C.today()) {
     meeting: C.meetingSnapshot(source,student.id),
     square: C.praiseStudentBoard(source, student.id, date),
     songs: C.songStudentBoard(source, student.id, date),
-    // 광장 '노래 신청' 사용 여부. 선생님이 설정에서 끄면 학생 화면에서도 구역을 숨긴다.
+    // 우리 반 '노래 신청' 사용 여부. 선생님이 설정에서 끄면 학생 화면에서도 구역을 숨긴다.
     songRequestsEnabled: C.isSongRequestsEnabled(source.settings[0]),
     classConstitution: C.classConstitution(source.settings[0]),
     classScore: C.classScoreStudentSnapshot(source.settings[0],date),
@@ -454,6 +454,19 @@ export function leaveStudentView() {
   }
   render();
 }
+// 할 일 목록은 '오늘' 홈이 아니라 '할 일' 탭에서 그린다. 매일 챙기기는 점수·검사가 아니라
+// 스스로 챙기는 항목이라 '매일 챙기기'로 부른다. 도전도 할 일 탭에 둔다.
+const taskList = (list, routine = false) => list.map(task => {
+  const done = ['완료', '늦게완료', '면제'].includes(task.status);
+  return `${routine ? `<button type="button" class="student-task student-routine-toggle ${done ? 'is-complete' : 'is-pending'}" data-routine-id="${esc(task.id || '')}" ${task.status === '면제' || !task.id ? 'disabled' : ''} aria-pressed="${done}">` : `<div class="student-task ${task.overdue ? 'is-overdue ' : ''}${done ? 'is-complete' : 'is-pending'}">`}<div><strong class="${routine ? 'student-routine-title' : ''}">${esc(task.title)}</strong>${task.isQuest && task.startDate ? `<small>${esc(C.formatDate(task.startDate))} ~ ${task.endDate ? esc(C.formatDate(task.endDate)) : '무기한'}</small>` : task.date ? `<small>${esc(C.formatDate(task.date))}</small>` : ''}${!routine && task.memo ? `<p class="assignment-public-memo">${esc(task.memo)}</p>` : ''}${!routine && checkerLabel(task.checkerName) ? `<small class="assignment-checker">🔍 확인 : ${checkerLabel(task.checkerName)}</small>` : ''}</div><span>${task.isQuest ? `${task.status === '면제' ? '면제 · ' : ''}🏅 ${task.stamps}/${task.goal}` : (done ? '✓ ' : '') + esc(task.status)}</span>${task.isQuest ? questStampBoard(task.stamps, task.goal) + studentQuestSubtasks(task) : ''}${routine ? '</button>' : '</div>'}`;
+}).join('') || '<p class="muted">오늘 할 일이 없습니다.</p>';
+function studentTasksView(data) {
+  return `<main class="student-tasks-page"><section class="student-card student-tasks-card"><h2 class="student-card-title">${icon('assignments')}<span>할 일</span></h2><h3 class="student-section-heading">오늘의 과제</h3>${taskList(data.tasks.filter(task => !task.isQuest))}<h3 class="student-section-heading">매일 챙기기</h3>${taskList(data.routines, true)}${studentUpcomingAssignments(data)}${(data.checkingAssignments || []).map(a => btn('🔍 내가 확인할 친구 과제: ' + esc(a.title), () => openCheckerChecklist(a.id), 'peer-checker-card')).join('')}</section><section class="student-card student-long-assignments"><h2 class="student-card-title">${icon('book')}<span>도전</span></h2>${studentLongAssignments(data.tasks.filter(task => task.isQuest))}</section></main>`;
+}
+function studentNewsCard(data) {
+  const news=unreadNotifications(data,studentNotificationScope(data));
+  return `<section class="student-card student-news-card"><h2 class="student-card-title">${icon('bell')}<span>소식</span></h2>${news.length?`<ul class="student-news-list">${news.slice(0,5).map(n=>`<li><small>${esc(n.kind)}</small><strong>${esc(n.text)}</strong></li>`).join('')}</ul>${news.length>5?`<p class="muted">외 ${news.length-5}건이 더 있어요.</p>`:''}`:'<p class="student-empty">새 소식이 없어요.</p>'}<div class="row">${btn('알림 모두 보기', openStudentNotifications)}</div></section>`;
+}
 export function renderStudentShell() {
   if (state.studentPasswordPending) return `<main class="student-shell"><section class="student-card"><h2>새 비밀번호를 설정해 주세요</h2><p>비밀번호 변경을 완료해야 학생 화면을 볼 수 있습니다.</p>${btn('로그인으로 돌아가기', leaveStudentView)}</section></main>`;
   const student = state.impersonatingStudentId ? store.db?.students.find(s => s.id === state.impersonatingStudentId && !s.deletedAt) : state.studentUser;
@@ -465,7 +478,7 @@ export function renderStudentShell() {
   if (scopeEconomy !== studentEconomyScope) {
     studentEconomyScope = scopeEconomy;
     studentSection = 'home';
-    studentSquareTab = 'votes';
+    studentSquareTab = 'meetings';
     studentEconomyTab = 'assets';
     studentEconomyCategory = '전체';
     avatarTab = 'closet';
@@ -481,10 +494,12 @@ export function renderStudentShell() {
   }, category => {
     studentEconomyCategory = category;
     render();
-  }, studentEconomyAct, studentFinanceAct, studentJobsAct);
+  }, studentEconomyAct, studentFinanceAct, studentJobsAct, ()=>{studentSection='avatar';avatarTab='closet';avatarPreview=null;render();});
   const titleButton = () => btn(C.kingdomBadge(data.student, data.titleCounts, data.titleConfig)||'칭호도감', openKingdomCodex, 'kingdom-title-button', 'aria-label="칭호도감 열기"');
   const profileAreas = Object.fromEntries(C.areaScoreEntries(data.score.areas || {}));
   const progress=C.studentTodayProgress(data);
+  const routineDone=data.routines.filter(r=>['완료','늦게완료','면제'].includes(r.status)).length;
+  const newsCount=unreadNotifications(data,studentNotificationScope(data)).length;
   const profileHeading=`<div class="student-profile-info"><small class="student-profile-class">${esc(data.className)}</small><div class="student-profile-topline"><h1 class="student-profile-name">${esc(student.no)}번 ${esc(student.name)}</h1><div class="student-profile-score" aria-label="누적 별 ${esc(data.score.total)}개"><span class="student-profile-star" aria-hidden="true">${C.scoreStar()}</span><strong>${esc(data.score.total)}</strong></div></div><div class="student-profile-nickname"><span>${esc(data.student.nickname || '별명 설정')}</span>${btn('✎',studentNicknameDialog,'student-nickname-open student-profile-edit','aria-label="별명 설정" title="별명 설정"')}</div></div>`;
   // 프로필 카드: 왼쪽은 히어로(별자리·이름·별 개수) + 칭호·옷장 버튼 + 영역별
   // 점수를 합친 정사각형 정보 패널, 오른쪽은 캐릭터 무대 정사각형 프레임.
@@ -492,21 +507,17 @@ export function renderStudentShell() {
   const profileCard = `<section class="student-card student-growth student-profile-card" aria-label="내 프로필"><div class="student-profile-main"><div class="student-profile-info-panel">${constellationHero('오늘 내 별자리',progress.done,progress.total,'개',{content:profileHeading,className:'student-profile-header'})}<div class="student-profile-controls">${titleButton()}${btn('내 옷장',()=>{studentSection='avatar';avatarTab='closet';avatarPreview=null;render();},'student-wardrobe-open','aria-label="내 옷장 열기"')}</div><div class="student-profile-areas" aria-label="영역별 별 개수">${C.KINGDOM_DOMAINS.map(domain => {
     const label = data.titleConfig?.labels?.[domain.id] || domain.label;
     return `<div><span>${esc(label)}</span><strong>${esc(profileAreas[label] || 0)}</strong></div>`;
-  }).join('')}</div></div><div class="student-avatar-stage">${studentAvatarScene(data, {moving:true})}</div></div></section>`;
-  const taskList = (list, routine = false) => list.map(task => {
-    const done = ['완료', '늦게완료', '면제'].includes(task.status);
-    return `${routine ? `<button type="button" class="student-task student-routine-toggle ${done ? 'is-complete' : 'is-pending'}" data-routine-id="${esc(task.id || '')}" ${task.status === '면제' || !task.id ? 'disabled' : ''} aria-pressed="${done}">` : `<div class="student-task ${task.overdue ? 'is-overdue ' : ''}${done ? 'is-complete' : 'is-pending'}">`}<div><strong class="${routine ? 'student-routine-title' : ''}">${esc(task.title)}</strong>${task.isQuest && task.startDate ? `<small>${esc(C.formatDate(task.startDate))} ~ ${task.endDate ? esc(C.formatDate(task.endDate)) : '무기한'}</small>` : task.date ? `<small>${esc(C.formatDate(task.date))}</small>` : ''}${!routine && task.memo ? `<p class="assignment-public-memo">${esc(task.memo)}</p>` : ''}${!routine && checkerLabel(task.checkerName) ? `<small class="assignment-checker">🔍 확인 : ${checkerLabel(task.checkerName)}</small>` : ''}</div><span>${task.isQuest ? `${task.status === '면제' ? '면제 · ' : ''}🏅 ${task.stamps}/${task.goal}` : (done ? '✓ ' : '') + esc(task.status)}</span>${task.isQuest ? questStampBoard(task.stamps, task.goal) + studentQuestSubtasks(task) : ''}${routine ? '</button>' : '</div>'}`;
-  }).join('') || '<p class="muted">오늘 할 일이 없습니다.</p>';
-  return `<div class="student-shell">${state.impersonatingStudentId ? `<aside class="student-preview-banner">👁️ 선생님 대리 접속 모드${btn('교사 화면으로 돌아가기', leaveStudentView)}</aside>` : ''}<div class="student-home-topbar"><header class="student-header"><strong class="student-site-name"><img class="student-brand-logo" src="assets/logo-icon.webp" alt="" width="30" height="30">오늘의 별</strong><small class="student-header-class">${esc(data.schoolName || recentStudentSchool().name || '')} ${esc(data.className)}</small><div class="student-header-actions">${studentNotificationBell(data)}${state.impersonatingStudentId ? '' : btn('로그아웃', leaveStudentView, 'student-logout')}</div></header>${economyNavigation}</div>${studentSection === 'square' ? studentSquareView(data,student) : studentSection === 'economy' ? `<main class="student-economy">${economyContent()}</main>` : studentSection === 'avatar' ? studentAvatarView(data) : `<main class="student-dashboard student-home-village">${profileCard}<section class="student-card student-timetable-card"><h2 class="student-card-title">${icon('calendar')}<span>오늘의 일정</span></h2><div class="student-today-events">${studentTodayEvents(data)}</div>${studentDaySchedule(data)}</section><section class="student-card student-tasks-card"><h2 class="student-card-title">${icon('assignments')}<span>오늘의 과제 &amp; 루틴</span></h2><h3 class="student-section-heading">오늘의 과제</h3>${taskList(data.tasks.filter(task => !task.isQuest))}<h3 class="student-section-heading">매일 루틴</h3>${taskList(data.routines, true)}${studentUpcomingAssignments(data)}${(data.checkingAssignments || []).map(a => btn('🔍 내가 확인할 친구 과제: ' + esc(a.title), () => openCheckerChecklist(a.id), 'peer-checker-card')).join('')}</section>${studentBooksShortcut(data)}<section class="student-card student-calendar-card"><h2 class="student-card-title">${icon('calendar')}<span>과제·일정 달력</span></h2>${studentCalendarView(data, student.id)}</section><section class="student-card student-long-assignments"><h2 class="student-card-title">${icon('book')}<span>장기과제</span></h2>${studentLongAssignments(data.tasks.filter(task => task.isQuest))}</section><section class="student-card student-praise-card"><h2 class="student-card-title">${icon('medal')}<span>선생님의 칭찬 편지함</span></h2>${(data.praise || []).filter(r => r.kind === '칭찬').map(r => `<article class="student-praise"><small>${esc(C.formatDate(r.date))}${r.period ? ' ' + esc(r.period) : ''}</small><div class="record-content-line">${C.recordAreas(r).map(area => `<span class="badge">${esc(area)}</span>`).join('')}<span class="body">${esc(r.text)}</span></div></article>`).join('') || '<p class="student-empty">선생님의 따뜻한 칭찬이 여기에 차곡차곡 쌓여요! 오늘도 힘내요 ⭐</p>'}</section></main>`}</div>`;
+  }).join('')}</div><div class="student-profile-today-lines" role="status">${data.routines.length?`<span>오늘 챙기기 ${routineDone}/${data.routines.length}개</span>`:''}<span>새 소식 ${newsCount}건</span></div></div><div class="student-avatar-stage">${studentAvatarScene(data, {moving:true})}</div></div></section>`;
+  return `<div class="student-shell">${state.impersonatingStudentId ? `<aside class="student-preview-banner">👁️ 선생님 대리 접속 모드${btn('교사 화면으로 돌아가기', leaveStudentView)}</aside>` : ''}<div class="student-home-topbar"><header class="student-header"><strong class="student-site-name"><img class="student-brand-logo" src="assets/logo-icon.webp" alt="" width="30" height="30">오늘의 별</strong><small class="student-header-class">${esc(data.schoolName || recentStudentSchool().name || '')} ${esc(data.className)}</small><div class="student-header-actions">${studentNotificationBell(data)}${state.impersonatingStudentId ? '' : btn('로그아웃', leaveStudentView, 'student-logout')}</div></header>${economyNavigation}</div>${studentSection === 'square' ? studentSquareView(data,student) : studentSection === 'economy' ? `<main class="student-economy">${economyContent()}</main>` : studentSection === 'tasks' ? studentTasksView(data) : studentSection === 'avatar' ? studentAvatarView(data) : `<main class="student-dashboard student-home-village">${profileCard}<section class="student-card student-timetable-card"><h2 class="student-card-title">${icon('calendar')}<span>오늘의 일정</span></h2><div class="student-today-events">${studentTodayEvents(data)}</div>${studentDaySchedule(data)}</section>${studentNewsCard(data)}${studentBooksShortcut(data)}<section class="student-card student-calendar-card"><h2 class="student-card-title">${icon('calendar')}<span>과제·일정 달력</span></h2>${studentCalendarView(data, student.id)}</section><section class="student-card student-praise-card"><h2 class="student-card-title">${icon('medal')}<span>선생님의 칭찬 편지함</span></h2>${(data.praise || []).filter(r => r.kind === '칭찬').map(r => `<article class="student-praise"><small>${esc(C.formatDate(r.date))}${r.period ? ' ' + esc(r.period) : ''}</small><div class="record-content-line">${C.recordAreas(r).map(area => `<span class="badge">${esc(area)}</span>`).join('')}<span class="body">${esc(r.text)}</span></div></article>`).join('') || '<p class="student-empty">선생님의 따뜻한 칭찬이 여기에 차곡차곡 쌓여요! 오늘도 힘내요 ⭐</p>'}</section></main>`}</div>`;
 }
 function studentSquareView(data, student) {
   setTimeout(()=>revealSelectedSquareTab(document.querySelector('.student-square>.square-subtabs')),0);
   // 설정을 끈 학급은 '노래 신청' 구역을 숨기고, 그 구역에 남아 있던 경우 첫 구역으로 돌려보낸다.
   const songRequestsOn = data?.songRequestsEnabled !== undefined ? data.songRequestsEnabled !== false : C.isSongRequestsEnabled(store.db?.settings?.[0]);
   if (!isSquareTab(studentSquareTab, songRequestsOn)) studentSquareTab = firstSquareTab(songRequestsOn);
-  const nav = `<nav class="economy-subtabs square-subtabs" aria-label="광장 구역">${squareTabs(songRequestsOn).map(({key,label})=>btn(label,()=>{studentSquareTab=key;render();},studentSquareTab===key?'active':'',`aria-pressed="${studentSquareTab===key}" data-square-tab="${key}"`)).join('')}</nav>`;
+  const nav = `<nav class="economy-subtabs square-subtabs" aria-label="우리 반 구역">${squareTabs(songRequestsOn).map(({key,label})=>btn(label,()=>{studentSquareTab=key;render();},studentSquareTab===key?'active':'',`aria-pressed="${studentSquareTab===key}" data-square-tab="${key}"`)).join('')}</nav>`;
   const scope = store.mode + ':' + store.classId;
-  const body = studentSquareTab === 'resources' ? resourcesView(data.resources,studentResourcesAct,render,scope+':'+(data.className||'')) : studentSquareTab === 'books' ? studentBooksView(data.books,studentBooksAct,searchStudentBooks,scope+':'+student.id,render,loadStudentBookPalettes) : studentSquareTab === 'constitution' ? studentConstitutionView(data.classConstitution || C.DEFAULT_CLASS_CONSTITUTION,render,scope) : studentSquareTab === 'minutes' ? meetingView(data.meeting, studentMeetingAct, render, scope + ':minutes', 'minutes') : studentSquareTab === 'songs' ? studentSongView(data.songs, student, studentSongAct, render) : studentSquareTab === 'survey' ? `<div class="row">${btn('설문 새로고침',()=>studentEconomyAct('refresh'))}</div>${studentSurveyView(data.survey, student.id, submitStudentSurvey)}` : studentSquareTab === 'praise' ? studentPraiseView(data.square, student, studentPraiseAct, render) : meetingView(data.meeting, studentMeetingAct, render, scope + ':votes', 'votes');
+  const body = studentSquareTab === 'resources' ? resourcesView(data.resources,studentResourcesAct,render,scope+':'+(data.className||'')) : studentSquareTab === 'books' ? studentBooksView(data.books,studentBooksAct,searchStudentBooks,scope+':'+student.id,render,loadStudentBookPalettes) : studentSquareTab === 'constitution' ? studentConstitutionView(data.classConstitution || C.DEFAULT_CLASS_CONSTITUTION,render,scope) : studentSquareTab === 'songs' ? studentSongView(data.songs, student, studentSongAct, render) : studentSquareTab === 'survey' ? `<div class="row">${btn('설문 새로고침',()=>studentEconomyAct('refresh'))}</div>${studentSurveyView(data.survey, student.id, submitStudentSurvey)}` : studentSquareTab === 'praise' ? studentPraiseView(data.square, student, studentPraiseAct, render) : meetingView(data.meeting, studentMeetingAct, render, scope, '');
   setTimeout(bindPraiseDraft, 0);
   return `<main class="student-square" data-square-section="${esc(studentSquareTab)}">${nav}<div class="student-square-body">${body}</div></main>`;
 }
@@ -693,7 +704,7 @@ export async function toggleStudentRoutine(routineId) {
   if (!id) throw Error('학생 로그인을 확인하세요.');
   const snapshot = state.impersonatingStudentId ? studentSnapshot(store.db, store.db.students.find(s => s.id === id)) : state.studentSnapshot;
   const routine = snapshot?.routines.find(r => r.id === routineId);
-  if (!routine || routine.status === '면제') throw Error('체크할 루틴을 확인하세요.');
+  if (!routine || routine.status === '면제') throw Error('체크할 매일 챙기기를 확인하세요.');
   studentRoutineSaving = true;
   try {
     const completed = routine.status !== '완료';
@@ -722,7 +733,7 @@ export async function toggleStudentRoutine(routineId) {
       });
       if (credentials !== checkerCredentials || id !== state.studentUser?.id) throw Error('학생 화면이 변경되었습니다.');
       studentRpcError(error);
-      if (!data) throw Error('오늘 체크할 수 있는 루틴이 아니거나 로그인이 만료되었습니다.');
+      if (!data) throw Error('오늘 체크할 수 있는 매일 챙기기가 아니거나 로그인이 만료되었습니다.');
       state.studentSnapshot = data.snapshot;
       store.signalChange('cloud', data.classId, data.revision);
     }
@@ -1084,7 +1095,7 @@ function studentQuestSubtasks(task) {
 }
 
 function studentLongAssignments(tasks) {
-  return tasks.map(task => `<details class="student-long-card"><summary><span class="student-long-title-row"><strong>${esc(task.title)}</strong><span>🏅 ${esc(task.stamps)}/${esc(task.goal)}</span></span>${task.endDate ? `<small class="student-long-deadline">마감일 ${esc(C.formatDate(task.endDate))}</small>` : ''}${checkerLabel(task.checkerName) ? `<small class="student-long-checker">확인 : ${checkerLabel(task.checkerName)}</small>` : ''}</summary><div class="student-long-expanded">${questStampBoard(task.stamps, task.goal)}${studentQuestSubtasks(task)}</div></details>`).join('') || '<p class="muted">진행 중인 장기과제가 없습니다.</p>';
+  return tasks.map(task => `<details class="student-long-card"><summary><span class="student-long-title-row"><strong>${esc(task.title)}</strong><span>🏅 ${esc(task.stamps)}/${esc(task.goal)}</span></span>${task.endDate ? `<small class="student-long-deadline">마감일 ${esc(C.formatDate(task.endDate))}</small>` : ''}${checkerLabel(task.checkerName) ? `<small class="student-long-checker">확인 : ${checkerLabel(task.checkerName)}</small>` : ''}</summary><div class="student-long-expanded">${questStampBoard(task.stamps, task.goal)}${studentQuestSubtasks(task)}</div></details>`).join('') || '<p class="muted">진행 중인 도전이 없습니다.</p>';
 }
 
 async function submitStudentSurvey(surveyId,placements){

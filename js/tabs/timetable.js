@@ -14,7 +14,7 @@ export function calendarDayDetails(date) {
   modal(C.formatDate(date) + ' · 시간표와 메모', timeSlots(date) + events.map(event => btn(esc(event.title) + (event.description ? `<small>${esc(event.description)}</small>` : ''), () => dayEditor(date, '일정', null, event), 'event')).join(''));
   bindTimetableDrag();
 }
-const SCHEDULE_FILTERS = [['time', '시간표'], ['events', '행사'], ['tasks', '과제'], ['routines', '루틴'], ['detail', '자세히']];
+const SCHEDULE_FILTERS = [['time', '시간표'], ['events', '행사'], ['tasks', '과제'], ['routines', '매일 챙기기'], ['detail', '자세히']];
 function eventPeriodLabel(period) {
   return period == null ? '' : period === 0 ? '아침' : period === 7 ? '점심' : period === 8 ? '방과후' : period + '교시';
 }
@@ -41,7 +41,7 @@ function scheduleDayCell(d) {
     ${filters.events ? events.map(e => calendarEventPill(d, e)).join('') : ''}
     ${filters.time ? timeSlots(d, true) : ''}
     ${tasks.map(a => calendarTaskPill(d, a)).join('')}
-    ${exempt.length ? `<div class="routine-exempt-line">🚫 루틴 쉬는 날${exempt.length > 1 ? ` <small>${exempt.length}</small>` : ''}</div>` : ''}
+    ${exempt.length ? `<div class="routine-exempt-line">🚫 매일 챙기기 쉬는 날${exempt.length > 1 ? ` <small>${exempt.length}</small>` : ''}</div>` : ''}
   </div>`;
 }
 function scheduleEventRow(d, e) {
@@ -93,7 +93,7 @@ export function calendarView() {
     state.calendarDate = dt.toISOString().slice(0, 10);
     render();
   };
-  return `<div class="toolbar schedule-toolbar"><div><h2>일정</h2><small>시간표·행사·과제·루틴을 한 화면에서 봅니다. 날짜를 누르면 오른쪽 카드가 그 날짜로 바뀝니다.</small></div><div class="row schedule-toolbar-nav">${btn('‹', () => {
+  return `<div class="toolbar schedule-toolbar"><div><h2>일정</h2><small>시간표·행사·과제·매일 챙기기를 한 화면에서 봅니다. 날짜를 누르면 오른쪽 카드가 그 날짜로 바뀝니다.</small></div><div class="row schedule-toolbar-nav">${btn('‹', () => {
     if (state.calendarMode === 'week') {
       state.calendarDate = C.addDays(state.calendarDate, -7);
       render();

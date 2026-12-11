@@ -1,6 +1,6 @@
 import {surveyGraphs} from '../components/survey-graphs.js';
 import * as C from '../core.js';
-import {render} from '../app.js';
+import {render,navigate} from '../app.js';
 import {state,store} from '../shared/state.js';
 import {db,students,commit} from '../shared/data.js';
 import {btn,esc,input,textarea,toast} from '../shared/ui.js';
@@ -26,6 +26,15 @@ function studentReasonTagGroups(survey,point) {
 }
 let graphFocus='';
 let selectedSurvey='',comparison='',surveyResponseDirection='sent',surveyDetailsOpen=false;
+// 우리 반 설문 구역에는 제출 현황만 한 줄로 보여 주고, 마음 지도 분석은
+// 기록·살피기 탭에서 본다. 분석 화면은 teacherSurveys()가 그대로 그린다.
+export function teacherSurveyStatus(){
+ const rounds=[...(db().surveys||[])].sort((a,b)=>b.createdAt.localeCompare(a.createdAt));
+ const survey=rounds.find(s=>s.id===selectedSurvey)||rounds[0];
+ if(!survey)return '<section class="panel survey-teacher-status"><p class="muted">새 설문을 시작하면 여기에 제출 현황이 표시됩니다.</p></section>';
+ const report=C.surveyAnalysis(db(),survey.id);
+ return `<section class="panel survey-teacher-status"><div class="toolbar"><h3>${esc(survey.title)}</h3>${btn('마음 지도 분석 보기',()=>navigate('기록·살피기/마음 지도 분석'))}</div><p>제출 ${report.submitted.length}/${students().length}명 · 미제출: ${esc(report.missing.map(s=>surveyStudentName(s.id)).join(', ')||'없음')}</p></section>`;
+}
 export function teacherSurveys(){
  const rounds=[...(db().surveys||[])].sort((a,b)=>b.createdAt.localeCompare(a.createdAt));
  if(!rounds.some(s=>s.id===selectedSurvey))selectedSurvey=rounds[0]?.id||'';

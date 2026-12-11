@@ -33,13 +33,13 @@ function selectStudentSemester(term) {
   render();
 }
 // 기록 탭의 '관계 통계': 마음 지도 최신 회차의 짝 카드에 그 두 학생이 함께 나온 기록을 바로 붙인다.
-// 마음 지도 화면(광장 탭)과 달리 짝 하나를 카드 하나로 두고(갈등 → 일방적 호감 → 상호 친밀 순),
+// 마음 지도 화면(우리 반 탭)과 달리 짝 하나를 카드 하나로 두고(갈등 → 일방적 호감 → 상호 친밀 순),
 // 기록은 `pairRecordsBlock`이 같은 순수 함수로 골라 최근 3건과 전체 보기 모달까지 그림다.
 // 설문·기록 모두 읽기만 하고 DB는 건드리지 않는다.
 function relationStatistics() {
   const signals = C.surveyPairSignals(db());
   const panel = body => `<section class="panel relation-statistics" aria-label="관계 통계">${body}</section>`;
-  if (!signals.survey) return panel('<h3>관계 통계 · 마음 지도</h3><p class="muted">아직 마음 지도 설문이 없습니다. 광장 탭에서 설문을 마치면 짝별 관계와 두 학생이 함께 나온 기록이 여기에 모입니다.</p>');
+  if (!signals.survey) return panel('<h3>관계 통계 · 마음 지도</h3><p class="muted">아직 마음 지도 설문이 없습니다. 우리 반 탭에서 설문을 마치면 짝별 관계와 두 학생이 함께 나온 기록이 여기에 모입니다.</p>');
   const order = ['갈등·불편 주의', '일방적 호감', '상호 친밀'],
     rank = p => { const i = order.findIndex(type => p.types.includes(type)); return i < 0 ? order.length : i; },
     no = id => db().students.find(s => s.id === id)?.no ?? 0,
@@ -360,7 +360,7 @@ export function studentAnalysis(ids=null,from=studentRange?.from||state.date.sli
   setStudentRange({from,to});
   const model=analysisWorkspace();model.selectedIds=ids?students().filter(s=>ids.includes(s.id)).map(s=>s.id):students().map(s=>s.id);
   closeModal();
-  return navigate('기록/학생 분석/생기부').then(()=>{const heading=$('#student-analysis-heading');heading?.focus({preventScroll:true});heading?.scrollIntoView({block:'start'});});
+  return navigate('기록·살피기/학생 분석/생기부').then(()=>{const heading=$('#student-analysis-heading');heading?.focus({preventScroll:true});heading?.scrollIntoView({block:'start'});});
 }
 export function behaviorConverter(...args){return studentAnalysis(...args);}
 export function consultationSheet(id,from,to){return studentAnalysis([id],from,to);}

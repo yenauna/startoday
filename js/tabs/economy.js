@@ -312,9 +312,9 @@ async function paySalary(draft) {
 }
 
 // This renderer accepts only the student's allow-listed economy projection.
-export function studentEconomyView(data, tab, category, changeTab, changeCategory, act, financeAct, jobsAct) {
+export function studentEconomyView(data, tab, category, changeTab, changeCategory, act, financeAct, jobsAct, openWardrobe) {
   if (!data) return '<section class="panel">경제 정보를 불러오려면 다시 로그인해 주세요.</section>';
-  const navigation = `<nav class="village-categories village-economy-tabs" aria-label="경제 보기">${btn('내 자산', () => changeTab('assets'), tab === 'assets' ? 'is-selected' : '', `aria-pressed="${tab === 'assets'}"`)}${btn('상점', () => changeTab('shop'), tab === 'shop' ? 'is-selected' : '', `aria-pressed="${tab === 'shop'}"`)}${btn('은행',()=>changeTab('bank'),tab==='bank'?'is-selected':'')}${btn('주식',()=>changeTab('stocks'),tab==='stocks'?'is-selected':'')}${btn('알바',()=>changeTab('jobs'),tab==='jobs'?'is-selected':'')}</nav>`;
+  const navigation = `<nav class="village-categories village-economy-tabs" aria-label="경제 보기">${btn('내 자산', () => changeTab('assets'), tab === 'assets' ? 'is-selected' : '', `aria-pressed="${tab === 'assets'}"`)}${btn('상점', () => changeTab('shop'), tab === 'shop' ? 'is-selected' : '', `aria-pressed="${tab === 'shop'}"`)}${btn('은행',()=>changeTab('bank'),tab==='bank'?'is-selected':'')}${btn('주식',()=>changeTab('stocks'),tab==='stocks'?'is-selected':'')}${btn('알바',()=>changeTab('jobs'),tab==='jobs'?'is-selected':'')}${openWardrobe?btn('내 옷장',openWardrobe,'','aria-label="내 옷장 열기"'):''}</nav>`;
   return villageEconomyFrame(tab==='jobs'?'알바':tab==='bank'?'은행':tab==='stocks'?'주식':tab === 'assets' ? `${pointUnit()} 보관함` : `${pointUnit()} 상점`, data.balance, navigation, tab==='jobs'?jobsView(data.jobs,jobsAct):['bank','stocks'].includes(tab)?studentFinanceView(data,tab,financeAct):tab === 'assets' ? villageAssetsView(data, act) : villageShopView(data, category, changeCategory, act));
 }
 let ledgerScope = '', ledgerPage = 1;
