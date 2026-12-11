@@ -16,7 +16,7 @@ import { render } from '../app.js';
 import { closeModal, modal } from '../components/modal.js';
 import * as C from '../core.js';
 import { state, store } from '../shared/state.js';
-import { btn, esc, input, toast, run } from '../shared/ui.js';
+import { btn, esc, input, textarea, toast, run } from '../shared/ui.js';
 import { koreanPasswordField, bindKoreanPasswordFields } from '../components/korean-password.js';
 import { schoolPickerFields, bindSchoolPicker, recentStudentSchool, rememberStudentLogin, forgetStudentLogin, savedStudentLogin } from '../components/school-picker.js';
 import { studentPasswordInfo, studentIdentityMatches, validateStudentPassword, studentPasswordStrength } from '../shared/student-auth.js';
@@ -199,16 +199,24 @@ export function studentSnapshot(source, student, date = C.today()) {
     })), ...C.pending(source, student.id, date).filter(item => item.date < date)].map(({
       assignment: a,
       date: due
-    }) => ({
-      id: a.id,
-      title: a.title,
-      isQuest: !!a.isQuest,
-      ...(a.isQuest ? { ...C.questProgress(source, a, student.id), startDate: a.date, endDate: a.endDate || null } : {}),
-      date: due,
-      overdue: due < date,
-      ...C.assignmentPublicInfo(source, a),
-      status: !a.isQuest && due === date && excluded ? '면제' : C.assignmentStatus(source, a.id, due, student.id)
-    })),
+    }) => {
+      const assignmentState = source.assignmentStates.find(row => row.assignmentId === a.id && row.date === due && row.studentId === student.id);
+      return {
+        id: a.id,
+        title: a.title,
+        isQuest: !!a.isQuest,
+        ...(a.isQuest ? { ...C.questProgress(source, a, student.id), startDate: a.date, endDate: a.endDate || null } : {}),
+        date: due,
+        overdue: due < date,
+        ...C.assignmentPublicInfo(source, a),
+        // 미션 제출 상태만 학생에게 보여준다. 교사 메모(state.memo)는 넘기지 않는다.
+        submission: assignmentState?.submission || null,
+        submissionStatus: assignmentState?.submissionStatus || 'none',
+        reviewComment: assignmentState?.reviewComment || '',
+        submittedAt: assignmentState?.submittedAt || null,
+        status: !a.isQuest && due === date && excluded ? '면제' : C.assignmentStatus(source, a.id, due, student.id)
+      };
+    }),
     routines: source.routines.filter(r => !r.deletedAt && C.targeted(r, student.id)).map(r => ({
       id: r.id,
       title: r.title,
@@ -460,8 +468,68 @@ const taskList = (list, routine = false) => list.map(task => {
   const done = ['완료', '늦게완료', '면제'].includes(task.status);
   return `${routine ? `<button type="button" class="student-task student-routine-toggle ${done ? 'is-complete' : 'is-pending'}" data-routine-id="${esc(task.id || '')}" ${task.status === '면제' || !task.id ? 'disabled' : ''} aria-pressed="${done}">` : `<div class="student-task ${task.overdue ? 'is-overdue ' : ''}${done ? 'is-complete' : 'is-pending'}">`}<div><strong class="${routine ? 'student-routine-title' : ''}">${esc(task.title)}</strong>${task.isQuest && task.startDate ? `<small>${esc(C.formatDate(task.startDate))} ~ ${task.endDate ? esc(C.formatDate(task.endDate)) : '무기한'}</small>` : task.date ? `<small>${esc(C.formatDate(task.date))}</small>` : ''}${!routine && task.memo ? `<p class="assignment-public-memo">${esc(task.memo)}</p>` : ''}${!routine && checkerLabel(task.checkerName) ? `<small class="assignment-checker">🔍 확인 : ${checkerLabel(task.checkerName)}</small>` : ''}</div><span>${task.isQuest ? `${task.status === '면제' ? '면제 · ' : ''}🏅 ${task.stamps}/${task.goal}` : (done ? '✓ ' : '') + esc(task.status)}</span>${task.isQuest ? questStampBoard(task.stamps, task.goal) + studentQuestSubtasks(task) : ''}${routine ? '</button>' : '</div>'}`;
 }).join('') || '<p class="muted">오늘 할 일이 없습니다.</p>';
+// 미션(글·사진 제출 과제)은 '오늘 할 일'(체크만 하는 과제)과 따로 보여준다.
+// 학생이 고를 것은 [글 보내기] 누르기뿐이다. 보상은 교사가 정한다.
+const missionTaskList = list => list.map(task => {
+  const approved = task.submissionStatus === 'approved',
+    submitted = task.submissionStatus === 'submitted',
+    redo = task.submissionStatus === 'redo',
+    statusText = approved ? '승인됐어요' : submitted ? '선생님이 보고 있어요' : redo ? '다시 보내 주세요' : '아직 안 보냈어요';
+  return `<div class="student-task student-mission-task ${approved ? 'is-complete' : 'is-pending'}"><div><strong>${esc(task.title)}</strong>${task.date ? `<small>${esc(C.formatDate(task.date))}</small>` : ''}${task.memo ? `<p class="assignment-public-memo">${esc(task.memo)}</p>` : ''}<p class="student-mission-status">${esc(statusText)}${(redo || submitted) && task.reviewComment ? ` · 선생님: ${esc(task.reviewComment)}` : ''}</p>${task.submission?.text ? `<p class="student-mission-submitted">내가 보낸 글: ${esc(task.submission.text)}</p>` : ''}${task.submission?.link ? `<p class="student-mission-submitted">내가 보낸 링크: <a href="${esc(task.submission.link)}" target="_blank" rel="noreferrer">${esc(task.submission.link)}</a></p>` : ''}</div><span>${approved ? '✓ 승인' : ''}</span>${approved ? '' : `<div class="row">${btn(redo || submitted ? '다시 보내기' : '글 보내기', () => submitMission(task), 'primary student-mission-submit')}</div>`}</div>`;
+}).join('') || '<p class="muted">보낼 미션이 없습니다.</p>';
+let missionSaving = false;
+export async function submitMission(task) {
+  const id = state.impersonatingStudentId || state.studentUser?.id,
+    credentials = checkerCredentials;
+  if (!id) throw Error('학생 로그인을 확인하세요.');
+  if (missionSaving) return;
+  if (!['text', 'photo'].includes(task.submissionMode)) throw Error('보낼 미션을 확인하세요.');
+  modal(task.title + ' · 미션 보내기', `<p class="muted">${esc(task.submissionMode === 'photo' ? '사진은 링크로 보내요. 사진 파일로 바로 보내는 것은 다음에 열려요.' : '글을 보내면 선생님이 보고 승인하거나 다시 보내 달라고 할 수 있어요.')}</p>${textarea('보낼 글', 'missionText', task.submission?.text || '')}${input('링크 · 선택', 'missionLink', task.submission?.link || '', 'url', 'placeholder="https://"')}`, async f => {
+    const payload = {text: f.get('missionText') || '', link: f.get('missionLink') || ''};
+    missionSaving = true;
+    try {
+      if (state.impersonatingStudentId || ['demo', 'local'].includes(store.mode)) {
+        const assignment = store.db.assignments.find(a => a.id === task.id);
+        if (!assignment) throw Error('보낼 미션을 확인하세요.');
+        if (['demo', 'local'].includes(store.mode)) {
+          const raw = localStorage.getItem('startoday-demo-v1');
+          if (raw) store.db = C.normalizeDB(JSON.parse(raw));
+        }
+        if (!state.impersonatingStudentId) {
+          const student = credentials && localStudentMatch(credentials.identity),
+            info = student && studentPasswordInfo(student, store.db.settings[0]);
+          if (student?.id !== id || !info || info.mustChangePassword || info.password !== credentials.password) throw Error('다시 로그인해 주세요.');
+        }
+        await store.commit(C.missionSubmissionOps(store.db, assignment, task.date, id, payload));
+        if (!state.impersonatingStudentId) state.studentSnapshot = studentSnapshot(store.db, store.db.students.find(s => s.id === id));
+      } else {
+        if (!credentials || !store.client) throw Error('다시 로그인해 주세요.');
+        const {data, error} = await store.client.rpc('startoday_student_mission_submit', {
+          ...studentRpcIdentity(credentials.identity),
+          p_password: credentials.password,
+          p_assignment: task.id,
+          p_date: task.date,
+          p_text: payload.text,
+          p_link: payload.link
+        });
+        if (credentials !== checkerCredentials || id !== state.studentUser?.id) throw Error('학생 화면이 변경되었습니다.');
+        studentRpcError(error);
+        if (!data) throw Error('미션을 보내지 못했습니다. 선생님께 확인하세요.');
+        state.studentSnapshot = data.snapshot;
+        store.signalChange('cloud', data.classId, data.revision);
+      }
+      closeModal();
+      if (state.viewMode === 'student') render();
+      toast('미션을 보냈어요. 선생님이 보고 있어요.');
+    } finally {
+      missionSaving = false;
+    }
+  });
+}
 function studentTasksView(data) {
-  return `<main class="student-tasks-page"><section class="student-card student-tasks-card"><h2 class="student-card-title">${icon('assignments')}<span>할 일</span></h2><h3 class="student-section-heading">오늘의 과제</h3>${taskList(data.tasks.filter(task => !task.isQuest))}<h3 class="student-section-heading">매일 챙기기</h3>${taskList(data.routines, true)}${studentUpcomingAssignments(data)}${(data.checkingAssignments || []).map(a => btn('🔍 내가 확인할 친구 과제: ' + esc(a.title), () => openCheckerChecklist(a.id), 'peer-checker-card')).join('')}</section><section class="student-card student-long-assignments"><h2 class="student-card-title">${icon('book')}<span>도전</span></h2>${studentLongAssignments(data.tasks.filter(task => task.isQuest))}</section></main>`;
+  const missions = data.tasks.filter(task => !task.isQuest && ['text', 'photo'].includes(task.submissionMode)),
+    checkTasks = data.tasks.filter(task => !task.isQuest && !['text', 'photo'].includes(task.submissionMode));
+  return `<main class="student-tasks-page"><section class="student-card student-tasks-card"><h2 class="student-card-title">${icon('assignments')}<span>할 일</span></h2><h3 class="student-section-heading">오늘 할 일</h3>${taskList(checkTasks)}<h3 class="student-section-heading">미션</h3>${missionTaskList(missions)}<h3 class="student-section-heading">매일 챙기기</h3>${taskList(data.routines, true)}${studentUpcomingAssignments(data)}${(data.checkingAssignments || []).map(a => btn('🔍 내가 확인할 친구 과제: ' + esc(a.title), () => openCheckerChecklist(a.id), 'peer-checker-card')).join('')}</section><section class="student-card student-long-assignments"><h2 class="student-card-title">${icon('book')}<span>도전</span></h2>${studentLongAssignments(data.tasks.filter(task => task.isQuest))}</section></main>`;
 }
 function studentNewsCard(data) {
   const news=unreadNotifications(data,studentNotificationScope(data));
