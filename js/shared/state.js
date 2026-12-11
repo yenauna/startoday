@@ -3,7 +3,7 @@ import { Store } from '../store.js';
 
 // One live state object shared by every tab and component.
 export const state = {
-  tab: '대시보드',
+  tab: '오늘',
   recordsSection:'전체 기록',
   analysisSection:'observations',
   scheduleSection:'일정',
