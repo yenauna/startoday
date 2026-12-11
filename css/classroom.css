@@ -43,7 +43,16 @@
 .classroom-brand h1 { font-size:24px; }
 .classroom-brand small { font-size:14px; }
 .classroom-datetime { font-size:clamp(25px,3vw,46px); gap:22px; }
-.lockscreen .class-announcement { max-height:none; overflow:visible; padding:8px 14px; margin-bottom:8px; }
+/* 공지는 앉은 자리에서도 보이도록 왼쪽 맨 위에 두고, 내용이 많아도 학생 카드를 밀지 않도록 상한을 둔다. 상한을 넘으면 공지 안에서 스크롤된다. */
+.lockscreen .class-announcement { max-height:32vh; overflow-y:auto; padding:8px 14px; margin-bottom:0; pointer-events:auto; touch-action:pan-y; overscroll-behavior:contain; }
+/* 교실화면 2열 배치: 왼쪽 유동 구역(공지 위·학생 카드 아래) + 오른쪽 고정 칸(학급 점수 위·시간표 세로 아래).
+   점수·시간표 크기는 거의 변하지 않으니 오른쪽 칸을 고정하고, 공지 양에 따라 왼쪽만 조절한다. */
+.classroom-body { flex:1 1 0; min-height:0; display:grid; grid-template-columns:minmax(0,1fr) clamp(200px,22vw,240px); gap:10px; }
+.classroom-main { display:flex; flex-direction:column; gap:8px; min-width:0; min-height:0; }
+.classroom-main .students.classroom-students { min-height:120px; }
+.classroom-side { grid-column:2; display:flex; flex-direction:column; gap:8px; min-width:0; min-height:0; }
+/* 점수 카드는 고정 높이로, 구간이 많아도 카드가 커지지 않고 규칙 목록 안에서 스크롤된다. */
+#app .classroom-side .class-score-classroom { flex:0 0 auto; height:224px; }
 .lockscreen .classroom-schedule { padding:8px 12px; margin-bottom:0; }
 .classroom-schedule .registered-schedule { margin-top:6px; }
 .classroom-schedule .slot { min-height:48px; padding:6px 8px; }
@@ -69,12 +78,14 @@
   .classroom-brand h1 { font-size:15px; }
   .classroom-brand small { font-size:10px; }
   .classroom-datetime { flex-wrap:wrap; gap:0 8px; justify-content:center; font-size:clamp(14px,3.6vw,22px); }
-  .lockscreen .class-announcement { max-height:none; padding:4px 7px; margin-bottom:4px; }
+  .lockscreen .class-announcement { padding:4px 7px; margin-bottom:0; }
   .classroom-schedule { max-height:none; overflow:visible; }
-  .classroom-schedule .registered-schedule { display:flex; gap:4px; margin-top:2px; }
-  .classroom-schedule .slot { flex:1; min-width:0; min-height:28px; padding:2px 4px; }
-  .classroom-schedule .slot-time,.classroom-schedule .slot-description,.classroom-schedule .event-description { display:none; }
-  .classroom-schedule .slot-content>strong { font-size:10px; white-space:nowrap; }
+  .classroom-schedule .registered-schedule { display:flex; flex-direction:column; gap:4px; margin-top:2px; }
+  .classroom-schedule .slot { min-height:32px; padding:4px 6px; gap:8px; }
+  .classroom-schedule .slot .slot-clock,.classroom-schedule .slot-description,.classroom-schedule .event-description { display:none; }
+  .classroom-schedule .slot .slot-period-row { min-width:44px; }
+  .classroom-schedule .slot .slot-time { font-size:11px; }
+  .classroom-schedule .slot .subject-title { font-size:15px; }
   .lockscreen .students.classroom-students { gap:5px; }
   .lockscreen .classroom-student { justify-content:center; align-items:center; padding:4px; border-radius:16px; }
   .lockscreen .classroom-student .student-head { margin:0; width:100%; text-align:center; justify-content:center; }
@@ -98,7 +109,17 @@
   .lockscreen .classroom-student .classroom-complete { display:block;font-size:10px;margin:0;line-height:1.2; }
 }
 @media(max-width:360px){.lockscreen .classroom-student .classroom-student-name:has(.classroom-label-name){font-size:11px;}}
-@media(max-width:768px){.lockscreen .class-announcement{max-height:none;}}
+@media(max-width:640px){
+  /* 좁은 화면에서는 쌓는다: 공지, 점수·시간표, 학생 카드 순. */
+  .classroom-body { display:flex; flex-direction:column; gap:8px; }
+  .classroom-main,.classroom-side { display:contents; }
+  .lockscreen .class-announcement { order:1; }
+  #app .classroom-side .class-score-classroom { order:2; display:grid; grid-template-columns:auto minmax(0,1fr); height:180px; }
+  #app .classroom-side .class-score-classroom .class-score-rules { grid-template-columns:minmax(0,1fr); }
+  .lockscreen .classroom-side .classroom-schedule { order:3; }
+  .classroom-routine-summary { order:4; }
+  .lockscreen .students.classroom-students { order:5; }
+}
 
 .classroom-student-top { flex:0 0 auto; min-width:0; }
 /* 교실화면 학생 카드에는 마스코트를 보여 주지 않는다. 마스코트는 랜덤뽑기
@@ -164,7 +185,7 @@
   .classroom-brand h1 { font-size:14px; }
   .classroom-brand small { font-size:10px; }
   .classroom-datetime { gap:5px; font-size:16px; flex-wrap:nowrap; }
-  .lockscreen .class-announcement { padding:2px 6px; margin-bottom:3px; }
+  .lockscreen .class-announcement { padding:2px 6px; margin-bottom:0; }
   .lockscreen .classroom-schedule { padding:3px 6px; }
   .classroom-schedule .registered-schedule { margin-top:2px; }
   .lockscreen .classroom-student-top { display:flex; justify-content:space-between; align-items:center; gap:4px; height:18px; min-height:18px; }
@@ -173,7 +194,8 @@
   .lockscreen .classroom-student-top .classroom-score { flex:0 0 auto; margin:0; gap:2px; justify-content:flex-end; line-height:18px; }
   .lockscreen .classroom-student-top .score-star,.lockscreen .classroom-student-top .score-total { font-size:12px; line-height:18px; }
 }
-.classroom-schedule:not(:has(.classroom-event)):has(.registered-schedule:empty) { display:none; }
+/* 시간표가 없어도 오른쪽 칸은 그대로 두고 한 줄 빈 상태를 보여 준다. 숨기면 점수 카드가 넓은 칸으로 이사 간다. */
+.classroom-schedule-empty { margin:6px 0 0; font-size:13px; color:var(--st-text-muted); }
 
 /* Let header content keep its natural height; the roster owns its scroll area. */
 .lockscreen { overflow:auto; pointer-events:auto; }
@@ -187,10 +209,17 @@
 .lock-exit { display:inline-flex; align-items:center; padding:6px 12px; }
 .lockscreen .classroom-schedule .slot-public-memo { white-space:pre-line; }
 @media(max-width:768px) { .lockscreen .classroom-schedule .slot-public-memo { font-size:11px; line-height:1.3; } }
-.lockscreen .classroom-schedule .registered-schedule { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:6px; }
+/* 시간표는 세로 나열: 교시마다 한 줄, 과목 글씨는 뒤에서도 보이게 크게. */
+#app .lockscreen .classroom-schedule .registered-schedule { display:flex; flex-direction:column; gap:6px; }
+#app .lockscreen .classroom-schedule .registered-schedule>.slot { flex:0 0 auto; }
+#app .lockscreen .classroom-schedule .registered-schedule>.timeline-slot { flex:0 0 auto; width:100%; }
 .lockscreen .classroom-schedule .slot-heading .slot-time { display:inline-flex; }
-.lockscreen .classroom-schedule .slot { padding-left:8px; }
-.lockscreen .classroom-schedule .slot { min-height:0; height:auto; }
+.lockscreen .classroom-schedule .slot { display:flex; align-items:center; gap:10px; min-height:44px; height:auto; padding:8px 10px; }
+.lockscreen .classroom-schedule .slot .slot-period-row { flex:0 0 auto; display:flex; flex-direction:column; gap:0; min-width:64px; }
+.lockscreen .classroom-schedule .slot .slot-time { font-size:12px; }
+.lockscreen .classroom-schedule .slot .slot-clock { font-size:10px; color:var(--st-text-muted); }
+.lockscreen .classroom-schedule .slot .subject-title { font-size:20px; font-weight:700; }
+#app .lockscreen .classroom-schedule .slot .slot-subject-row { flex:1 1 auto; min-width:0; }
 .lockscreen .classroom-schedule .slot-period-row .slot-time { display:inline-flex; }
 
 .fullscreen-countdown-overlay { position:fixed; inset:0; z-index:150; width:100%; height:100dvh; border:0; border-radius:0; padding:clamp(16px,4vw,60px); background:#232120; color:#f8fafc; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:clamp(10px,2vh,28px); text-align:center; overflow-y:auto; box-shadow:none; }
