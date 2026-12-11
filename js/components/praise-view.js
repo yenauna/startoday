@@ -1,6 +1,6 @@
 import {switchField} from './switch.js';
 import * as C from '../core.js';
-import {render} from '../app.js';
+import { render, navigate } from '../app.js';
 import {store} from '../shared/state.js';
 import {btn, esc, run} from '../shared/ui.js';
 import {modal, closeModal} from './modal.js';
@@ -211,6 +211,19 @@ export function praiseReviewModal(tab = reviewTab) {
   reviewInline = false;
   reviewTab = tab;
   modal('칭찬요청 · 신고', praiseReviewTabs(() => praiseReviewModal(reviewTab)) + praiseReviewBody().html);
+}
+// 우리 반에서는 처리하지 않고 목록만 본다. 처리는 '기록·살피기/칭찬·신고'에서 한다.
+export function teacherPraiseSummary() {
+  const board = C.praiseTeacherBoard(store.db);
+  const rows = [...board.requests, ...board.reports].sort((a, b) => String(b.date).localeCompare(String(a.date))).slice(0, 20);
+  return `<section class="panel praise-teacher-pane"><div class="toolbar"><div><h2>칭찬·신고</h2><small>학생이 보낸 칭찬요청 ${board.pendingPraise}건 대기 · 신고 ${board.openReports}건 미확인입니다. 처리는 기록·살피기에서 합니다.</small></div>${btn('기록·살피기에서 처리하기', () => navigate('기록·살피기/칭찬·신고'), 'primary')}</div><div class="praise-review-list">${rows.map(row => {
+    const isPraise = board.requests.some(r => r.id === row.id);
+    return `<article class="panel ${isPraise ? 'praise-request' : 'report-review'} is-done"><div class="praise-review-head"><div><strong>${esc(teacherStudentLine(row.targetId))}</strong><div class="muted">${isPraise ? '칭찬요청' : '신고'} · 신청 ${esc(teacherStudentLine(row.studentId))} · ${esc(C.formatDate(row.date))}</div></div><span class="badge">${esc((isPraise ? C.PRAISE_STATUS : C.REPORT_STATUS)[row.status] || row.status)}</span></div><p class="report-review-body">${esc(row.text)}</p></article>`;
+  }).join('') || '<p class="muted">보낸 칭찬요청·신고가 없습니다.</p>'}</div></section>`;
+}
+// 기록·살피기 '칭찬·신고' 구역에서 그리는 처리 창. 기록 열기는 records.js에서 가져온다.
+export function praiseReviewSection() {
+  return teacherPraisePane(async (...args) => (await import('../tabs/records.js')).recordEditor(...args));
 }
 // 우리 반 안에서는 창을 띄우지 않고 같은 카드·같은 동작을 그 자리에 그린다.
 export function teacherPraisePane(recordOpener = null) {
