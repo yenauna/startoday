@@ -119,21 +119,23 @@ function updateClassroomCountdown() {
     return;
   }
   if (!overlay) {
-    overlay = document.createElement('button');
-    overlay.type = 'button';
+    overlay = document.createElement('div');
     overlay.className = 'fullscreen-countdown-overlay';
-    overlay.setAttribute('aria-label', '수업 시작 알림 닫기');
-    overlay.onclick = event => {
-      event.stopPropagation();
-      dismissedCountdowns.add(overlay.dataset.key);
-      overlay.remove();
-    };
+    overlay.setAttribute('role', 'alertdialog');
+    overlay.setAttribute('aria-label', '수업 시작 알림');
     document.querySelector('.lockscreen')?.append(overlay);
   }
   overlay.dataset.key = next.key;
   const clock = C.formatTime(new Date());
   const remaining = next.remaining >= 60 ? `${Math.floor(next.remaining / 60)}분 ${next.remaining % 60}초 남음` : `${next.remaining}초 남음`;
-  overlay.innerHTML = `<time class="countdown-clock">${esc(clock)}</time><strong class="countdown-remaining">${remaining}</strong><div class="countdown-lesson">[${next.period}교시] ${esc(next.subject)}${next.location ? ' (' + esc(next.location) + ')' : ''}</div>${next.memo ? `<p class="countdown-memo">${esc(next.memo)}</p>` : ''}<small>화면을 누르면 알림이 닫힙니다.</small>`;
+  // 윗줄: 과목 + 남은 분(시계에 맞춰 5분 전 → 4분 전으로 실시간 갱신), 가운데: 알림 문구 크게.
+  // 잠긴 교실화면에서는 아무 곳이나 눌러 닫히지 않고, 오른쪽 위 X 버튼으로만 닫힌다.
+  overlay.innerHTML = `<button type="button" class="countdown-close" aria-label="알림 닫기">✕</button><time class="countdown-clock">${esc(clock)}</time><div class="countdown-top">${esc(next.subject)} ${next.minutesLeft}분 전</div><strong class="countdown-message">${esc(next.message)}</strong><div class="countdown-lesson">[${next.period}교시] ${esc(next.subject)}${next.location ? ' (' + esc(next.location) + ')' : ''}</div>${next.memo ? `<p class="countdown-memo">${esc(next.memo)}</p>` : ''}<small>${esc(remaining)}</small>`;
+  overlay.querySelector('.countdown-close').onclick = event => {
+    event.stopPropagation();
+    dismissedCountdowns.add(overlay.dataset.key);
+    overlay.remove();
+  };
 }
 function classroomStudent(student, date) {
   // 교실화면 카드는 2줄만 쓴다. 윗줄은 이름(+칭호이 있으면 이름 옆 작은 배지)+별,
