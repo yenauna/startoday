@@ -1,6 +1,6 @@
 """Extract the logo's yellow connected component and trace its actual silhouette.
 Requires Pillow, NumPy, SciPy and Matplotlib (development only).
-Writes the source-derived SVG path into icons.js; never changes the JPEG.
+Writes the source-derived SVG path into icons.js; never changes the source image.
 """
 from pathlib import Path
 import hashlib, json, re
@@ -10,7 +10,7 @@ from scipy import ndimage
 from matplotlib.figure import Figure
 from matplotlib.path import Path as PlotPath
 ROOT=Path(__file__).resolve().parents[1]
-source=ROOT/'assets/logo-icon.jpg'
+source=ROOT/'assets/logo-icon.png'
 pixels=np.array(Image.open(source).convert('RGB')).astype(float)
 r,g,b=pixels.transpose(2,0,1)
 mask=(r>170)&(g>130)&(b<170)&(r-b>80)
@@ -46,9 +46,9 @@ traced=PlotPath(coords,codes).contains_points(np.column_stack([x.ravel(),y.ravel
 iou=np.count_nonzero(mask&traced)/np.count_nonzero(mask|traced)
 assert iou>.995,f'Unexpected trace deviation: {iou}'
 icons=ROOT/'js/components/icons.js';text=icons.read_text()
-constant=f'// Traced from assets/logo-icon.jpg; source-mask IoU {iou:.6f}.\nexport const LOGO_STAR_PATH = {json.dumps(path)};\n'
-text=re.sub(r'// Traced from assets/logo-icon.jpg;[^\n]*\nexport const LOGO_STAR_PATH = [^\n]*\n','',text)
-start=text.index("if(name==='gold-star')return ");end=text.index(';return `<svg',start)
+constant=f'// Traced from assets/logo-icon.png; source-mask IoU {iou:.6f}.\nexport const LOGO_STAR_PATH = {json.dumps(path)};\n'
+text=re.sub(r'// Traced from assets/logo-icon\.(?:jpg|png);[^\n]*\nexport const LOGO_STAR_PATH = [^\n]*\n','',text)
+start=text.index("if(name==='gold-star')return ");end=text.index('`;',start)+1
 text=text[:start]+'''if(name==='gold-star')return `<svg class="ui-icon gold-star-icon" width="22" height="22" viewBox="0 0 100 100" aria-hidden="true" focusable="false"><path d="${LOGO_STAR_PATH}" fill="#F6C344"/></svg>`'''+text[end:]
 icons.write_text(constant+text)
 report={'source_sha256':hashlib.sha256(source.read_bytes()).hexdigest(),'source_bbox':[lo.tolist(),hi.tolist()],'segments':len(v),'mask_iou':iou,'svg_path_characters':len(path)}
