@@ -29,8 +29,8 @@ test('미션 제출은 빈 내용·체크 과제·도전을 거부한다', () =>
   const student = db.students[10];
   assert.throws(() => C.missionSubmissionOps(db, mission, mission.date, student.id, {text: ' ', link: ''}), /보낼 글 또는 링크/);
   assert.throws(() => C.missionSubmissionOps(db, mission, mission.date, student.id, {text: '글', link: 'example.com/x'}), /링크는 http/);
-  assert.throws(() => C.missionSubmissionOps(db, check, check.date, student.id, {text: '글'}), /글 제출 미션/);
-  assert.throws(() => C.missionSubmissionOps(db, quest, quest.date, student.id, {text: '글'}), /도전은 미션 제출/);
+  assert.throws(() => C.missionSubmissionOps(db, check, check.date, student.id, {text: '글'}), /글 제출 과제/);
+  assert.throws(() => C.missionSubmissionOps(db, quest, quest.date, student.id, {text: '글'}), /도전은 과제 제출/);
 });
 
 test('미션 검토는 댓글·다시 하기·승인으로 나뉘고 승인만 완료(+별)를 만든다', () => {
@@ -60,7 +60,7 @@ test('미션 검토는 댓글·다시 하기·승인으로 나뉘고 승인만 �
   assert.equal(state.reviewComment, '잘했어요!');
   assert.equal(next.records.length, recordsBefore + 1);
   assert.equal(next.records.find(r => r.autoRef === state.id)?.kind, '칭찬');
-  assert.throws(() => C.missionSubmissionOps(next, mission, mission.date, student.id, {text: '또 보내기'}), /이미 승인된 미션/);
+  assert.throws(() => C.missionSubmissionOps(next, mission, mission.date, student.id, {text: '또 보내기'}), /이미 승인된 과제/);
 });
 
 test('과제 상태만 바꿔도 미션 제출물이 지워지지 않는다', () => {

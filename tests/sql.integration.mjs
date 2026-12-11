@@ -473,3 +473,4 @@ await import('./books.sql.mjs');
 
 await import('./ui-settings.sql.mjs');
 await import('./resources.sql.mjs');
+await import('./songs.sql.mjs');

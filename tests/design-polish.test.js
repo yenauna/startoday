@@ -140,7 +140,7 @@ test('밀어서 확정은 손잡이를 끝까지 밀어야 하고, 짧은 끌기
 });
 
 test('길게 눌러 지우기는 다 채우기 전에 손을 떼면 실행하지 않는다', async () => {
-  const {context, advance, fire} = moduleContext(read('../js/shared/hold-confirm.js'));
+  const {context, advance, fire} = moduleContext(read('../js/shared/hold-confirm.js'), {modules: ['../js/shared/hold-ring.js']});
   let confirmed = 0;
   context.holdConfirm('길게 눌러 지우기', () => { confirmed++; }, {done: '지우는 중…'});
   const button = fakeButton('holdConfirm');

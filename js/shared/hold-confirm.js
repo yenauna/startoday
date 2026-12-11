@@ -1,5 +1,7 @@
-// Hold to Delete — 되돌릴 수 없는 초기화 버튼을 1.2초 동안 누르면 안쪽이 차오르고,
-// 차오른 순간에만 실행한다. 손을 떼면 스프링처럼 줄어들어 실수로 눌리지 않는다.
+// Hold to Delete — 되돌릴 수 없는 버튼을 1.2초 동안 누르면 테두리 링이 한 바퀴 차오르고,
+// 다 찬 순간에만 실행한다. 버튼 크기·자리는 끝까지 그대로라 양옆 버튼을 밀지 않고,
+// 손가락으로 가려지지 않는 테두리에서 진행이 보인다. 손을 떼면 링이 잦아든다.
+import {holdRing, paintHoldRing} from './hold-ring.js';
 const jobs = new Map();
 let seq = 0;
 const HOLD_MS = 1200;
@@ -9,13 +11,19 @@ const esc = text => String(text).replace(/[&<>"']/g, ch => ({'&': '&amp;', '<': 
 export function holdConfirm(label, onConfirm, {done = '처리 중…', cls = '', attrs = '', description = '길게 누르면 실행됩니다.'} = {}) {
   const id = 'hold-confirm-' + (++seq);
   jobs.set(id, {onConfirm, done});
-  return `<button type="button" class="hold-confirm${cls ? ' ' + cls : ''}" data-hold-confirm="${id}" aria-description="${esc(description)}" ${attrs}><span class="hold-confirm-fill" aria-hidden="true"></span><span class="hold-confirm-text"><span class="hold-confirm-label">${label}</span><span class="hold-confirm-done" aria-hidden="true">${done}</span></span></button>`;
+  return `<button type="button" class="hold-confirm${cls ? ' ' + cls : ''}" data-hold-confirm="${id}" aria-description="${esc(description)}" ${attrs}><span class="hold-confirm-text"><span class="hold-confirm-label">${label}</span><span class="hold-confirm-done" aria-hidden="true">${done}</span></span></button>`;
 }
 
 const timers = new WeakMap();
+function ringOf(button) {
+  const state = timers.get(button);
+  if (state?.ring) return state.ring;
+  const ring = holdRing(button, 'rect');
+  if (ring && state) state.ring = ring;
+  return ring;
+}
 function paint(button, value) {
-  const fill = button.querySelector('.hold-confirm-fill');
-  if (fill) fill.style.transform = `scaleX(${Math.max(0, Math.min(1, value))})`;
+  paintHoldRing(ringOf(button), value);
 }
 function release(button, immediate) {
   const state = timers.get(button);
@@ -26,7 +34,7 @@ function release(button, immediate) {
     button.classList.remove('is-holding');
     if (immediate || reduce()) paint(button, 0);
     else {
-      // 손을 떼면 남아 있던 만큼이 짧게 튀어 오른 뒤 0으로 잦아든다.
+      // 손을 떼면 남아 있던 만큼이 짧게 잦아든 뒤 0이 된다.
       const from = state.value;
       const started = performance.now();
       const settle = now => {
@@ -44,6 +52,9 @@ function begin(button, pointerId) {
   if (!job || button.disabled || timers.get(button)?.holding) return;
   const state = {holding: true, value: 0, succeeded: false, raf: 0, started: performance.now(), pointerId};
   button.classList.add('is-holding');
+  const ring = holdRing(button, 'rect');
+  state.ring = ring;
+  paint(button, 0.001);
   const step = now => {
     const current = timers.get(button);
     if (!current?.holding || !button.isConnected) return;

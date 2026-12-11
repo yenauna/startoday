@@ -57,13 +57,17 @@ try{
   assert.equal(await hold.locator('.hold-glyph.base').evaluate(e=>getComputedStyle(e).color),await hold.evaluate(e=>getComputedStyle(e).color));
   assert.equal(await hold.locator('.hold-glyph.invert').evaluate(e=>getComputedStyle(e).color),'rgb(255, 255, 255)');
   await hold.hover();assert.equal(await hold.evaluate(e=>getComputedStyle(e).transform),'none');
+  // 길게 누르기: 버튼 크기·자리는 그대로이고 테두리 링만 차오른다.
+  const before=await hold.boundingBox();
   await hold.dispatchEvent('pointerdown',{button:0,pointerId:7,isPrimary:true,pointerType:touch?'touch':'mouse'});await page.waitForTimeout(450);
-  const matrix=await hold.evaluate(e=>{const m=new DOMMatrix(getComputedStyle(e).transform);return{scale:m.a,y:m.f,z:e.style.zIndex};});
-  assert(Math.abs(matrix.scale-1.4)<.02,JSON.stringify(matrix));assert(Math.abs(matrix.y+8)<.3,JSON.stringify(matrix));assert.equal(matrix.z,'20');
+  const ring=await hold.evaluate(e=>{const bar=e.querySelector('.hold-ring-bar'),box=e.getBoundingClientRect();return{offset:Number(bar?.style.strokeDashoffset),radius:getComputedStyle(e).borderRadius,w:Math.round(box.width),h:Math.round(box.height),transform:getComputedStyle(e).transform};});
+  assert(ring.offset<1&&ring.offset>0,'ring progress '+ring.offset);
+  assert.equal(ring.transform,'none');assert.equal(ring.w,Math.round(before.width));assert.equal(ring.h,Math.round(before.height));
   await page.screenshot({path:`/tmp/ui-refinements-hold-${width}.png`});
   await hold.dispatchEvent('pointerup',{pointerId:7});await page.waitForFunction(()=>document.querySelector('.hold-delete')?.style.transform==='');
   assert.equal(await hold.evaluate(e=>e.style.transform),'');assert.equal(await hold.evaluate(e=>e.style.zIndex),'');
-  assert.equal(await hold.locator('.fill').evaluate(e=>e.style.width),'0px');
+  await page.waitForFunction(()=>Number(document.querySelector('.hold-delete .hold-ring-bar')?.style.strokeDashoffset||1)>=0.99);
+  assert.equal(await hold.evaluate(e=>e.querySelector('.fill')?.style.width||'0px'),'0px');
   await page.evaluate(async()=>(await import('/js/app.js')).navigate('설정'));
   await page.locator('[data-settings-tab="화면·경제 단위"]').click();
   const checkbox=page.locator('input[name=classroomShowScores]');

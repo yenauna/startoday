@@ -11,8 +11,25 @@ try{
  const snapshot=async()=>(await pg.query('select public.startoday_snapshot() as data')).rows[0].data;
  let snap=await snapshot();const cid=snap.class_id,d=C.initialDB();
  d.students=Array.from({length:4},(_,i)=>({id:'s'+(i+1),no:i+1,name:'학생'+(i+1)}));
- Object.assign(d.settings[0],{schoolName:'가상노래학교',schoolCode:'SONG001',grade:5,classGroup:'1',defaultStudentPassword:'바람123'});
+ // 노래 신청 가능 시간은 설정의 교시 시간으로 정해진다. 이 테스트는 실행 시각과 무관하게
+ // 신청이 열려 있어야 하므로 교시를 새벽으로 두고, 시간 규칙은 아래에서 시각을 직접 넣어 따로 검증한다.
+ Object.assign(d.settings[0],{schoolName:'가상노래학교',schoolCode:'SONG001',grade:5,classGroup:'1',defaultStudentPassword:'바람123',periodTimes:Array.from({length:6},()=>'03:00–03:10')});
  await pg.query('select public.startoday_commit($1,$2,$3::jsonb)',[cid,snap.revision,JSON.stringify(C.TABLES.flatMap(t=>d[t].map(data=>({table:t,id:data.id,data}))))]);
+ // 수업 시간 잠금: 함수에 시각을 직접 넣어 규칙만 검증한다(테스트 실행 시각과 무관).
+ const schoolTimes=['09:00–09:40','09:50–10:30','10:40–11:20','11:30–12:10','13:00–13:40','13:50–14:30'];
+ snap=await snapshot();
+ await pg.query('select public.startoday_commit($1,$2,$3::jsonb)',[cid,snap.revision,JSON.stringify([{table:'settings',id:'main',data:{...d.settings[0],periodTimes:schoolTimes}}])]);
+ // 내부 함수는 anon/authenticated에서 실행 권한을 회수했으므로 규칙 계산은 관리자 역할로 확인한다.
+ await pg.exec('reset role');
+ const windowOpen=async at=>(await pg.query('select public.startoday_song_window_open($1,$2::timestamptz) as v',[cid,at])).rows[0].v;
+ assert.equal(await windowOpen('2026-12-14T10:00:00+09:00'),false,'월요일 2교시는 닫힌다');
+ assert.equal(await windowOpen('2026-12-14T12:30:00+09:00'),true,'점심시간은 열린다');
+ assert.equal(await windowOpen('2026-12-14T08:30:00+09:00'),true,'아침은 열린다');
+ assert.equal(await windowOpen('2026-12-14T16:00:00+09:00'),true,'방과 후는 열린다');
+ assert.equal(await windowOpen('2026-12-19T10:00:00+09:00'),true,'토요일은 열린다');
+ await as('authenticated',owner);
+ snap=await snapshot();
+ await pg.query('select public.startoday_commit($1,$2,$3::jsonb)',[cid,snap.revision,JSON.stringify([{table:'settings',id:'main',data:{...d.settings[0],periodTimes:Array.from({length:6},()=>'03:00–03:10')}}])]);
  const teacher=async(action,payload={})=>(await pg.query('select public.startoday_teacher_song($1,$2,$3::jsonb,null) as data',[cid,action,JSON.stringify(payload)])).rows[0].data;
  const student=async(no,action,payload={},password=null)=>(await pg.query("select public.startoday_student_song('SONG001','5','1',$1,$2,$3,$4::jsonb) as data",[no,password||('별빛학생'+no),action,JSON.stringify(payload)])).rows[0].data;
  await as('anon');for(const no of [1,2,3,4])await pg.query("select public.startoday_student_change_password('SONG001','5','1',$1,'바람123',$2,$3)",[no,'별빛학생'+no,'학생'+no]);
@@ -25,6 +42,7 @@ try{
  let result=await student(1,'refresh');
  assert.equal(result.snapshot.songs.date,new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Seoul'}).format(new Date()));
  assert.equal(result.snapshot.songs.limit,3);
+ assert.equal(result.snapshot.songs.accepting,true,'새벽 교시 설정에서는 지금 신청할 수 있다');
  assert.equal(result.snapshot.songs.remaining,3);
  assert.deepEqual(result.snapshot.songs.today,[]);
  assert.deepEqual(result.snapshot.songs.mine,[]);

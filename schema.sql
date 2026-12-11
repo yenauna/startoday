@@ -690,6 +690,27 @@ do $$ begin
  create policy song_owner on public.startoday_song_requests for all to authenticated using(owner_id=auth.uid()) with check(owner_id=auth.uid());
  revoke all on public.startoday_song_requests from public,anon,authenticated;
 end $$;
+-- 학생 신청 가능 시간: 설정 > 학사·과목의 교시별 시작·끝 시간(periodTimes)과 겹치면 닫는다.
+-- 주말·자율휴업일은 수업이 없으므로 연다. 교사 앱(songRequestWindow)과 같은 규칙을 쓴다.
+create or replace function public.startoday_song_window_open(cid uuid, at timestamptz default now()) returns boolean language plpgsql stable security definer set search_path=public,pg_temp as $$
+declare cfg jsonb;local_ts timestamp;day text;mins integer;i integer;ptext text;m text[];st integer;en integer;
+begin
+ select data into cfg from public.startoday_settings where class_id=cid and id='main';
+ local_ts:=at at time zone 'Asia/Seoul';
+ day:=to_char(local_ts,'YYYY-MM-DD');
+ if extract(isodow from local_ts)>=6 then return true;end if;
+ if jsonb_typeof(cfg->'academicCalendar'->'holidays')='array' and (cfg->'academicCalendar'->'holidays') ? day then return true;end if;
+ mins:=extract(hour from local_ts)::integer*60+extract(minute from local_ts)::integer;
+ for i in 0..5 loop
+  ptext:=coalesce(cfg->'periodTimes'->>i, (array['09:00–09:40','09:50–10:30','10:40–11:20','11:30–12:10','13:00–13:40','13:50–14:30'])[i+1]);
+  m:=regexp_match(ptext,'([0-9]{1,2}):([0-9]{2})\s*[~～–—-]\s*([0-9]{1,2}):([0-9]{2})');
+  if m is null then continue;end if;
+  st:=m[1]::integer*60+m[2]::integer;en:=m[3]::integer*60+m[4]::integer;
+  if en>st and mins>=st and mins<en then return false;end if;
+ end loop;
+ return true;
+end $$;
+revoke all on function public.startoday_song_window_open(uuid,timestamptz) from public,anon,authenticated;
 -- 교사 스냅샷: 최근 신청만 싣는다(오래된 기록으로 스냅샷이 커지지 않게).
 create or replace function public.startoday_song_payload(cid uuid) returns jsonb language sql stable security definer set search_path=public,pg_temp as $$
  select coalesce(jsonb_agg(jsonb_build_object('id',r.id,'studentId',r.student_id,'trackId',r.track_id,'title',r.title,'artist',r.artist,'playTime',r.play_time,'albumImage',r.album_image,'songKey',r.song_key,'status',r.status,'date',r.request_date,'createdAt',r.created_at,'handledAt',r.handled_at) order by r.request_date desc,r.created_at desc,r.id),'[]'::jsonb)
@@ -700,7 +721,7 @@ create or replace function public.startoday_song_student_payload(cid uuid,sid te
 declare day text:=to_char(now() at time zone 'Asia/Seoul','YYYY-MM-DD');v_limit constant integer:=3;
 begin
  return jsonb_build_object(
- 'date',day,'limit',v_limit,
+ 'date',day,'limit',v_limit,'accepting',public.startoday_song_window_open(cid),
  'remaining',greatest(0,v_limit-(select count(*) from public.startoday_song_requests r where r.class_id=cid and r.student_id=sid and r.request_date=day)),
  'mine',coalesce((select jsonb_agg(jsonb_build_object('id',r.id,'trackId',r.track_id,'title',r.title,'artist',r.artist,'playTime',r.play_time,'albumImage',r.album_image,'songKey',r.song_key,'status',r.status,'date',r.request_date) order by r.created_at desc,r.id) from public.startoday_song_requests r where r.class_id=cid and r.student_id=sid and r.request_date=day),'[]'::jsonb),
  'today',coalesce((select jsonb_agg(jsonb_build_object('id',r.id,'trackId',r.track_id,'title',r.title,'artist',r.artist,'playTime',r.play_time,'albumImage',r.album_image,'songKey',r.song_key,'status',r.status,'date',r.request_date,'studentId',r.student_id,'studentNo',s.data->'no','studentName',coalesce(s.data->>'name','나간 학생'),'mine',r.student_id=sid) order by r.created_at,r.id) from public.startoday_song_requests r left join public.startoday_students s on s.class_id=cid and s.id=r.student_id where r.class_id=cid and r.request_date=day and r.status<>'rejected'),'[]'::jsonb));
@@ -714,6 +735,7 @@ begin
  if p is null or jsonb_typeof(p)<>'object' or octet_length(p::text)>20000 then raise exception 'SONG_INVALID_DATA';end if;
  v_day:=to_char(now() at time zone 'Asia/Seoul','YYYY-MM-DD');
  if not teacher and action='request' then
+  if not public.startoday_song_window_open(cid) then raise exception 'SONG_CLOSED';end if;
   v_track:=btrim(coalesce(p->>'trackId',''));
   v_title:=btrim(coalesce(p->>'title',''));
   v_artist:=btrim(coalesce(p->>'artist',''));
@@ -1384,16 +1406,27 @@ revoke all on function public.startoday_class_score_payload(jsonb,date) from pub
 
 -- 자료실 표는 직접 공개하지 않고 검증된 RPC만 사용한다.
 create or replace function public.startoday_resource_content(value jsonb) returns jsonb language plpgsql immutable set search_path=public,pg_temp as $$
-declare title text;body text;links jsonb;link jsonb;
+declare title text;body text;links jsonb;link jsonb;attachments jsonb;item jsonb;kind text;
 begin
  if jsonb_typeof(value->'title') is distinct from 'string' or jsonb_typeof(value->'body') is distinct from 'string' then raise exception 'RESOURCE_INVALID_CONTENT';end if;
- title:=btrim(value->>'title');body:=replace(replace(value->>'body',E'\r\n',E'\n'),E'\r',E'\n');links:=coalesce(value->'links','[]'::jsonb);
+ title:=btrim(value->>'title');body:=replace(replace(value->>'body',E'\r\n',E'\n'),E'\r',E'\n');links:=coalesce(value->'links','[]'::jsonb);attachments:=coalesce(value->'attachments','[]'::jsonb);
  if length(title) not between 1 and 100 or length(body)>20000 or jsonb_typeof(links) is distinct from 'array' then raise exception 'RESOURCE_INVALID_CONTENT';end if;
- if jsonb_array_length(links)>10 or length(btrim(body))=0 and jsonb_array_length(links)=0 then raise exception 'RESOURCE_INVALID_CONTENT';end if;
+ if jsonb_typeof(attachments) is distinct from 'array' then raise exception 'RESOURCE_INVALID_ATTACHMENT';end if;
+ if jsonb_array_length(links)>10 or jsonb_array_length(attachments)>6 or length(btrim(body))=0 and jsonb_array_length(links)=0 and jsonb_array_length(attachments)=0 then raise exception 'RESOURCE_INVALID_CONTENT';end if;
  for link in select * from jsonb_array_elements(links) loop
   if jsonb_typeof(link) is distinct from 'object' or jsonb_typeof(link->'label') is distinct from 'string' or length(link->>'label')>100 or jsonb_typeof(link->'url') is distinct from 'string' or length(link->>'url')>2048 or link->>'url' !~ '^https?://[^/?#@[:space:]]+([/?#][^[:space:]]*)?$' or link->>'url' ~ '[[:cntrl:]]' then raise exception 'RESOURCE_INVALID_LINK';end if;
  end loop;
- return jsonb_build_object('title',title,'body',body,'links',links);
+ -- 사진·파일 첨부는 경로·이름·크기만 검사한다. 실제 파일 권한은 Storage 정책이 맡는다.
+ for item in select * from jsonb_array_elements(attachments) loop
+  kind:=coalesce(item->>'kind','image');
+  if jsonb_typeof(item) is distinct from 'object' or kind not in ('image','file') then raise exception 'RESOURCE_INVALID_ATTACHMENT';end if;
+  if jsonb_typeof(item->'id') is distinct from 'string' or (item->>'id') !~ '^[A-Za-z0-9_:-]{1,64}$' or jsonb_typeof(item->'name') is distinct from 'string' or length(btrim(item->>'name')) not between 1 and 120 then raise exception 'RESOURCE_INVALID_ATTACHMENT';end if;
+  if jsonb_typeof(item->'size') is distinct from 'number' or (item->>'size')::numeric<0 or (item->>'size')::numeric>(case when kind='image' then 8388608 else 10485760 end) then raise exception 'RESOURCE_INVALID_ATTACHMENT';end if;
+  if item ? 'path' and (jsonb_typeof(item->'path') is distinct from 'string' or (item->>'path') !~ '^[A-Za-z0-9-]{8,64}/[A-Za-z0-9_:-]{1,100}/[A-Za-z0-9_.-]{1,140}$') then raise exception 'RESOURCE_INVALID_ATTACHMENT';end if;
+  if item ? 'url' and (jsonb_typeof(item->'url') is distinct from 'string' or length(item->>'url')>4096 or (item->>'url') !~ '^https://') then raise exception 'RESOURCE_INVALID_ATTACHMENT';end if;
+  if not(item ? 'path') and not(item ? 'url') then raise exception 'RESOURCE_INVALID_ATTACHMENT';end if;
+ end loop;
+ return jsonb_build_object('title',title,'body',body,'links',links,'attachments',attachments);
 end $$;
 revoke all on function public.startoday_resource_content(jsonb) from public,anon,authenticated;
 create or replace function public.startoday_resource_validate_row() returns trigger language plpgsql set search_path=public,pg_temp as $$
@@ -1407,6 +1440,7 @@ begin
   if tg_table_name='startoday_resource_posts' then
    if jsonb_typeof(new.data->'pinned') is distinct from 'boolean' or not(new.data ? 'authorId') or new.data->'authorId'<>'null'::jsonb and (jsonb_typeof(new.data->'authorId') is distinct from 'string' or not exists(select 1 from public.startoday_students where class_id=new.class_id and id=new.data->>'authorId')) then raise exception 'RESOURCE_INVALID_AUTHOR';end if;
    if new.data ? 'boardId' and new.data->'boardId'<>'null'::jsonb and (jsonb_typeof(new.data->'boardId') is distinct from 'string' or new.data->>'boardId' !~ '^[A-Za-z0-9_:-]{1,100}$') then raise exception 'RESOURCE_INVALID_BOARD';end if;
+   if new.data ? 'comments' and (jsonb_typeof(new.data->'comments') is distinct from 'array' or jsonb_array_length(new.data->'comments')>200 or exists(select 1 from jsonb_array_elements(new.data->'comments') c where jsonb_typeof(c) is distinct from 'object' or jsonb_typeof(c->'id') is distinct from 'string' or (c->>'id') !~ '^[A-Za-z0-9_:-]{1,64}$' or jsonb_typeof(c->'authorId') is distinct from 'string' or jsonb_typeof(c->'text') is distinct from 'string' or length(c->>'text') not between 1 and 500)) then raise exception 'RESOURCE_INVALID_COMMENT';end if;
   else
    if jsonb_typeof(new.data->'studentId') is distinct from 'string' or not exists(select 1 from public.startoday_students where class_id=new.class_id and id=new.data->>'studentId') or not(new.data ? 'readAt') or new.data->'readAt'<>'null'::jsonb and jsonb_typeof(new.data->'readAt') is distinct from 'string' then raise exception 'RESOURCE_INVALID_RECIPIENT';end if;
    if new.data->>'readAt' is not null then perform (new.data->>'readAt')::timestamptz;end if;
@@ -1448,13 +1482,13 @@ begin
  elsif not exists(select 1 from public.startoday_students where class_id=cid and id=sid and data->>'deletedAt' is null) then raise exception 'RESOURCE_AUTH_REQUIRED';end if;
  select coalesce(data->'allowStudentPosts'='true'::jsonb,false),public.startoday_resource_boards(coalesce(data->'boards','[]'::jsonb)) into allowed,boards from public.startoday_resource_options where class_id=cid and id='main';
  if boards is null then boards:=public.startoday_resource_boards('[]'::jsonb);end if;
- select coalesce(jsonb_agg(jsonb_build_object('id',r.id,'title',r.data->'title','body',r.data->'body','links',r.data->'links','boardId',case when exists(select 1 from jsonb_array_elements(boards) b where b->>'id'=r.data->>'boardId') then r.data->>'boardId' else boards->0->>'id' end,'pinned',r.data->'pinned','authorId',r.data->'authorId','authorName',coalesce((s.data->>'no')||'. '||(s.data->>'name'),'선생님'),'canEdit',teacher or coalesce(r.data->>'authorId'=sid,false),'createdAt',r.data->'createdAt','updatedAt',r.data->'updatedAt','version',r.data->'version') order by (r.data->>'pinned')::boolean desc,(r.data->>'createdAt')::timestamptz desc,r.id),'[]') into posts from public.startoday_resource_posts r left join public.startoday_students s on s.class_id=cid and s.id=r.data->>'authorId' where r.class_id=cid and r.data->>'deletedAt' is null;
+ select coalesce(jsonb_agg(jsonb_build_object('id',r.id,'title',r.data->'title','body',r.data->'body','links',r.data->'links','attachments',coalesce(r.data->'attachments','[]'::jsonb),'comments',coalesce((select jsonb_agg(jsonb_build_object('id',c->>'id','authorId',c->>'authorId','authorName',coalesce((cs.data->>'no')||'. '||(cs.data->>'name'),'선생님'),'text',c->>'text','createdAt',c->>'createdAt') order by c->>'createdAt',c->>'id') from jsonb_array_elements(coalesce(r.data->'comments','[]'::jsonb)) c left join public.startoday_students cs on cs.class_id=cid and cs.id=c->>'authorId'),'[]'::jsonb),'boardId',case when exists(select 1 from jsonb_array_elements(boards) b where b->>'id'=r.data->>'boardId') then r.data->>'boardId' else boards->0->>'id' end,'pinned',r.data->'pinned','authorId',r.data->'authorId','authorName',coalesce((s.data->>'no')||'. '||(s.data->>'name'),'선생님'),'canEdit',teacher or coalesce(r.data->>'authorId'=sid,false),'createdAt',r.data->'createdAt','updatedAt',r.data->'updatedAt','version',r.data->'version') order by (r.data->>'pinned')::boolean desc,(r.data->>'createdAt')::timestamptz desc,r.id),'[]') into posts from public.startoday_resource_posts r left join public.startoday_students s on s.class_id=cid and s.id=r.data->>'authorId' where r.class_id=cid and r.data->>'deletedAt' is null;
  select coalesce(jsonb_agg(jsonb_build_object('id',r.id,'title',r.data->'title','body',r.data->'body','links',r.data->'links','studentId',r.data->'studentId','readAt',r.data->'readAt','batchId',r.data->'batchId','createdAt',r.data->'createdAt','updatedAt',r.data->'updatedAt','version',r.data->'version')||case when teacher then jsonb_build_object('studentName',(s.data->>'no')||'. '||(s.data->>'name')) else '{}'::jsonb end order by (r.data->>'createdAt')::timestamptz desc,r.id),'[]') into deliveries from public.startoday_resource_deliveries r left join public.startoday_students s on s.class_id=cid and s.id=r.data->>'studentId' where r.class_id=cid and (teacher or r.data->>'studentId'=sid) and r.data->>'deletedAt' is null;
  return jsonb_build_object('isTeacher',teacher,'studentId',sid,'allowStudentPosts',coalesce(allowed,false),'boards',boards,'posts',posts,'deliveries',deliveries);
 end $$;
 revoke all on function public.startoday_resources_payload(uuid,text,boolean) from public,anon,authenticated;
 create or replace function public.startoday_resources_mutate(cid uuid,sid text,teacher boolean,action text,payload jsonb) returns void language plpgsql security definer set search_path=public,pg_temp as $$
-declare c public.startoday_classes;old jsonb;value jsonb;content jsonb;entry jsonb;bid text;rid text;target text;boards jsonb;board_id text;stamp text:=to_char(clock_timestamp() at time zone 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"');changed boolean:=false;n integer:=0;existing integer;
+declare c public.startoday_classes;old jsonb;value jsonb;content jsonb;entry jsonb;bid text;rid text;target text;boards jsonb;board_id text;stamp text:=to_char(clock_timestamp() at time zone 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"');changed boolean:=false;n integer:=0;existing integer;comments jsonb;ctext text;comment_id text;
 begin
  select * into c from public.startoday_classes where id=cid for update;
  if c.id is null or teacher and (auth.uid() is null or c.owner_id<>auth.uid()) then raise exception 'RESOURCE_FORBIDDEN';end if;
@@ -1490,9 +1524,29 @@ begin
    boards:=public.startoday_resource_boards(coalesce((select data->'boards' from public.startoday_resource_options where class_id=cid and id='main'),'[]'::jsonb));
    board_id:=coalesce(nullif(payload->>'boardId',''),old->>'boardId',boards->0->>'id');
    if not exists(select 1 from jsonb_array_elements(boards) b where b->>'id'=board_id) then raise exception 'RESOURCE_INVALID_BOARD';end if;
-   value:=content||jsonb_build_object('id',rid,'boardId',board_id,'authorId',case when old is not null then old->'authorId' when teacher then 'null'::jsonb else to_jsonb(sid) end,'pinned',case when teacher then coalesce(payload->'pinned','false'::jsonb) else coalesce(old->'pinned','false'::jsonb) end,'createdAt',coalesce(old->>'createdAt',stamp),'updatedAt',stamp,'version',coalesce((old->>'version')::integer,0)+1);
+   value:=content||jsonb_build_object('id',rid,'boardId',board_id,'authorId',case when old is not null then old->'authorId' when teacher then 'null'::jsonb else to_jsonb(sid) end,'pinned',case when teacher then coalesce(payload->'pinned','false'::jsonb) else coalesce(old->'pinned','false'::jsonb) end,'comments',coalesce(old->'comments','[]'::jsonb),'createdAt',coalesce(old->>'createdAt',stamp),'updatedAt',stamp,'version',coalesce((old->>'version')::integer,0)+1);
    insert into public.startoday_resource_posts(class_id,owner_id,id,data) values(cid,c.owner_id,rid,value) on conflict(class_id,id) do update set data=excluded.data,updated_at=now();
   end if;changed:=true;
+ elsif action in ('comment_add','comment_delete') then
+  -- 댓글: 같은 반 학생과 선생님이 달고, 지우기는 쓴 사람과 선생님만 한다. 글 버전은 올리지 않는다(수정 충돌과 분리).
+  rid:=payload->>'postId';if rid is null or rid !~ '^[A-Za-z0-9_:-]{1,100}$' then raise exception 'RESOURCE_INVALID_ID';end if;
+  select data into old from public.startoday_resource_posts where class_id=cid and id=rid and data->>'deletedAt' is null;
+  if old is null then raise exception 'RESOURCE_NOT_FOUND';end if;
+  comments:=coalesce(old->'comments','[]'::jsonb);
+  if action='comment_add' then
+   ctext:=btrim(regexp_replace(coalesce(payload->>'text',''),E'\r\n?',E'\n','g'));
+   if length(ctext) not between 1 and 500 then raise exception 'RESOURCE_INVALID_COMMENT';end if;
+   if jsonb_array_length(comments)>=200 then raise exception 'RESOURCE_COMMENT_LIMIT';end if;
+   comment_id:=nullif(payload->>'id','');
+   if comment_id is null or comment_id !~ '^[A-Za-z0-9_:-]{1,64}$' then comment_id:='c-'||replace(gen_random_uuid()::text,'-','');end if;
+   comments:=comments||jsonb_build_array(jsonb_build_object('id',comment_id,'authorId',case when teacher then '' else sid end,'text',ctext,'createdAt',stamp));
+  else
+   comment_id:=payload->>'commentId';
+   if comment_id is null or not exists(select 1 from jsonb_array_elements(comments) cm where cm->>'id'=comment_id) then raise exception 'RESOURCE_NOT_FOUND';end if;
+   if not teacher and not exists(select 1 from jsonb_array_elements(comments) cm where cm->>'id'=comment_id and cm->>'authorId'=sid) then raise exception 'RESOURCE_FORBIDDEN';end if;
+   select coalesce(jsonb_agg(cm order by cm->>'createdAt',cm->>'id'),'[]'::jsonb) into comments from jsonb_array_elements(comments) cm where cm->>'id' is distinct from comment_id;
+  end if;
+  update public.startoday_resource_posts set data=data||jsonb_build_object('comments',comments),updated_at=now() where class_id=cid and id=rid;
  elsif action='read' then
   select data into old from public.startoday_resource_deliveries where class_id=cid and id=payload->>'id' and data->>'studentId'=sid;
   if old is null then raise exception 'RESOURCE_FORBIDDEN';end if;
@@ -1553,12 +1607,33 @@ begin
  verified:=public.startoday_student_authenticate(p_school,p_grade,p_class,p_no,p_password,p_name);
  if verified is null or verified->>'mustChangePassword'='true' then return null;end if;
  cid:=(verified->>'cid')::uuid;sid:=verified->>'sid';
- if p_action not in ('list','post_save','post_delete','read') then raise exception 'RESOURCE_FORBIDDEN';end if;
+ if p_action not in ('list','post_save','post_delete','read','comment_add','comment_delete') then raise exception 'RESOURCE_FORBIDDEN';end if;
  perform public.startoday_resources_mutate(cid,sid,false,p_action,p_payload);
  return jsonb_build_object('classId',cid,'revision',(select revision from public.startoday_classes where id=cid),'resources',public.startoday_resources_payload(cid,sid,false));
 end $$;
 revoke all on function public.startoday_student_resources(text,text,text,integer,text,text,jsonb,text) from public;
 grant execute on function public.startoday_student_resources(text,text,text,integer,text,text,jsonb,text) to anon,authenticated;
+
+-- 담벼락 사진·파일: 비공개 Storage 버킷 'startoday-resources'.
+-- 경로는 '<학급 id>/<글 id>/<파일 id>.<확장자>'이고, 로그인한 교사(학급 소유자)만 올리고 지울 수 있다.
+-- 학생은 Supabase Auth로 로그인하지 않으므로 버킷을 직접 읽지 못하고, 글을 저장할 때 만든
+-- 서명 URL(만료 전까지)로만 본다. 아래 블록은 Storage가 설치된 Supabase에서만 실행되고,
+-- PGlite 같은 로컬 SQL 검증 환경에서는 건너뛴다.
+do $do$
+begin
+ if to_regclass('storage.buckets') is null or to_regclass('storage.objects') is null or not exists(select 1 from pg_roles where rolname='authenticated') then return;end if;
+ insert into storage.buckets(id,name,public,file_size_limit,allowed_mime_types)
+ values('startoday-resources','startoday-resources',false,10485760,array['image/jpeg','image/png','image/webp','image/gif','application/pdf','application/x-hwp','application/haansofthwp','application/haansofthwpx','application/vnd.openxmlformats-officedocument.wordprocessingml.document','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet','application/vnd.openxmlformats-officedocument.presentationml.presentation','text/plain','text/csv','application/zip','application/octet-stream'])
+ on conflict(id) do update set public=false,file_size_limit=excluded.file_size_limit,allowed_mime_types=excluded.allowed_mime_types;
+ execute 'drop policy if exists startoday_resource_files_read on storage.objects';
+ execute $p$create policy startoday_resource_files_read on storage.objects for select to authenticated using(bucket_id='startoday-resources' and exists(select 1 from public.startoday_classes c where c.id::text=split_part(name,'/',1) and c.owner_id=auth.uid()))$p$;
+ execute 'drop policy if exists startoday_resource_files_insert on storage.objects';
+ execute $p$create policy startoday_resource_files_insert on storage.objects for insert to authenticated with check(bucket_id='startoday-resources' and owner_id=auth.uid() and exists(select 1 from public.startoday_classes c where c.id::text=split_part(name,'/',1) and c.owner_id=auth.uid()))$p$;
+ execute 'drop policy if exists startoday_resource_files_update on storage.objects';
+ execute $p$create policy startoday_resource_files_update on storage.objects for update to authenticated using(bucket_id='startoday-resources' and exists(select 1 from public.startoday_classes c where c.id::text=split_part(name,'/',1) and c.owner_id=auth.uid())) with check(bucket_id='startoday-resources' and exists(select 1 from public.startoday_classes c where c.id::text=split_part(name,'/',1) and c.owner_id=auth.uid()))$p$;
+ execute 'drop policy if exists startoday_resource_files_delete on storage.objects';
+ execute $p$create policy startoday_resource_files_delete on storage.objects for delete to authenticated using(bucket_id='startoday-resources' and exists(select 1 from public.startoday_classes c where c.id::text=split_part(name,'/',1) and c.owner_id=auth.uid()))$p$;
+end $do$;
 
 create or replace function public.startoday_student_payload(cid uuid,sid text)
 returns jsonb language plpgsql security definer set search_path=public,pg_temp as $$

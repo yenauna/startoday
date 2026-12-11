@@ -1,73 +1,93 @@
-// The supplied hold springs; only actively moving buttons own an rAF callback.
+// 길게 눌러 삭제: 누르는 동안 버튼 테두리를 따라 링이 차오르고, 다 찬 순간에만 실행한다.
+// 버튼 크기·자리(z-index·transform)는 누르는 동안에도 바뀌지 않는다. 예전처럼 1.4배로 커지며
+// 양옆 버튼을 밀거나 손가락에 가려지는 일이 없도록, 진행은 테두리 링에서만 보여 준다.
+import {holdRing, paintHoldRing} from './hold-ring.js';
 const active = new Set();
 // A completed hold can remove its touch target before pointerup. Swallow only
 // that sequence's synthetic click, so it cannot hit the undo button underneath.
 const completedPointers = new Set();
-let suppressClickUntil=0;
-document.addEventListener('pointerdown',e=>{suppressClickUntil=0;completedPointers.delete(e.pointerId);},true);
-document.addEventListener('pointerup',e=>{
-  if(completedPointers.delete(e.pointerId)){suppressClickUntil=performance.now()+500;e.preventDefault();}
-},true);
-document.addEventListener('click',e=>{
-  if(e.detail && performance.now()<suppressClickUntil){suppressClickUntil=0;e.preventDefault();e.stopImmediatePropagation();}
-},true);
+let suppressClickUntil = 0;
+document.addEventListener('pointerdown', e => {suppressClickUntil = 0; completedPointers.delete(e.pointerId);}, true);
+document.addEventListener('pointerup', e => {
+  if (completedPointers.delete(e.pointerId)) {suppressClickUntil = performance.now() + 500; e.preventDefault();}
+}, true);
+document.addEventListener('click', e => {
+  if (e.detail && performance.now() < suppressClickUntil) {suppressClickUntil = 0; e.preventDefault(); e.stopImmediatePropagation();}
+}, true);
 const stopActive = () => active.forEach(control => control.stop());
 window.addEventListener('blur', stopActive);
-document.addEventListener('visibilitychange', () => { if(document.hidden)stopActive(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) stopActive(); });
+
 export function attachHoldDelete(btn, onConfirm) {
-  if(btn._holdDelete)return;
-  btn._holdDelete=true;
-  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const S=(x,k=400,c=30)=>({x,v:0,t:x,k,c:reduce?2*Math.sqrt(k):c});
-  const tune=(s,k,c)=>{s.k=k;s.c=reduce?2*Math.sqrt(k):c;};
-  const step=(s,dt)=>{const a=-s.k*(s.x-s.t)-s.c*s.v;s.v+=a*dt;s.x+=s.v*dt;};
-  const fill=btn.querySelector('.fill'),top=btn.querySelector('.hold-glyph.invert');
-  // The control keeps its compact size at rest; the press grows it and lifts it
-  // clear of the finger while the rose fill sweeps across the circle.
-  const holdSec=1.2,grow=1.4,lift=8,p=S(0,260,14),sc=S(1,520,20),shake=S(0,700,9);
-  let mode='idle',holding=false,raf=0,last=0,pointer=null,key=null;
-  const control={stop};
-  function resetPaint(){btn.style.transform='';btn.style.zIndex='';fill.style.width='0px';top.style.clipPath='inset(0 100% 0 0)';}
-  function tick(now){
-    if(!btn.isConnected || btn.disabled && mode!=='done'){holding=false;raf=0;active.delete(control);resetPaint();mode='idle';p.x=p.v=p.t=0;return;}
-    const dt=Math.min((now-last)/1000,1/30);last=now;
-    for(let k=0;k<4;k++){
-      const sub=dt/4;
-      if(holding){p.x=Math.min(1,p.x+sub/holdSec);p.v=0;p.t=p.x;if(p.x>=1){complete();break;}}
-      else step(p,sub);
-      step(sc,sub);step(shake,sub);
-    }
-    const w=btn.clientWidth??btn.offsetWidth,fw=Math.max(0,p.x)*w;
-    btn.style.transform=`translateX(${shake.x}px) translateY(${-(sc.x-1)/(grow-1)*lift}px) scale(${sc.x})`;
-    fill.style.width=fw+'px';top.style.clipPath=`inset(0 ${Math.max(0,w-fw)}px 0 0)`;
-    if(mode==='done'){raf=0;active.delete(control);btn.style.transform='';btn.style.zIndex='';return;}
-    const settled=!holding && Math.abs(p.x)<.001 && Math.abs(p.v)<.001 && Math.abs(sc.x-1)<.001 && Math.abs(sc.v)<.001 && Math.abs(shake.x)<.05 && Math.abs(shake.v)<.05;
-    if(settled){raf=0;active.delete(control);resetPaint();return;}
-    raf=requestAnimationFrame(tick);
+  if (btn._holdDelete) return;
+  btn._holdDelete = true;
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const holdSec = 1.2;
+  // 진행률만 스프링으로 다룬다. 다 찬 뒤나 손을 뗀 뒤에는 부드럽게 잦아든다.
+  const S = (x, k = 400, c = 30) => ({x, v: 0, t: x, k, c: reduce ? 2 * Math.sqrt(k) : c});
+  const p = S(0, 260, 14);
+  let mode = 'idle', holding = false, raf = 0, last = 0, pointer = null, key = null, ring = null;
+  const control = {stop};
+  function resetPaint() {
+    paintHoldRing(ring, 0);
+    btn.classList.remove('is-holding');
   }
-  function ensureLoop(){if(!raf){active.add(control);last=performance.now();raf=requestAnimationFrame(tick);}}
-  function start(){if(mode!=='idle'||btn.disabled)return;holding=true;mode='holding';sc.t=grow;btn.style.zIndex='20';ensureLoop();}
-  function stop(){
-    if(mode!=='holding')return;
-    holding=false;mode='idle';sc.t=1;pointer=null;key=null;
-    if(p.x<1){tune(p,260,14);p.t=0;shake.v+=260*Math.min(1,p.x*2+.3);}
+  function tick(now) {
+    if (!btn.isConnected || btn.disabled && mode !== 'done') {
+      holding = false; raf = 0; active.delete(control); resetPaint(); mode = 'idle'; p.x = p.v = p.t = 0; return;
+    }
+    const dt = Math.min((now - last) / 1000, 1 / 30); last = now;
+    for (let k = 0; k < 4; k++) {
+      const sub = dt / 4;
+      if (holding) {
+        p.x = Math.min(1, p.x + sub / holdSec); p.v = 0; p.t = p.x;
+        if (p.x >= 1) { complete(); break; }
+      } else {
+        const a = -p.k * (p.x - p.t) - p.c * p.v;
+        p.v += a * sub; p.x += p.v * sub;
+        if (Math.abs(p.x - p.t) < .001 && Math.abs(p.v) < .001) { p.x = p.t; p.v = 0; }
+      }
+    }
+    paintHoldRing(ring, p.x);
+    if (mode === 'done') { raf = 0; active.delete(control); return; }
+    const settled = !holding && p.x <= .001 && Math.abs(p.v) < .001;
+    if (settled) { raf = 0; active.delete(control); resetPaint(); return; }
+    raf = requestAnimationFrame(tick);
+  }
+  function ensureLoop() { if (!raf) { active.add(control); last = performance.now(); raf = requestAnimationFrame(tick); } }
+  function start() {
+    if (mode !== 'idle' || btn.disabled) return;
+    holding = true; mode = 'holding';
+    ring = holdRing(btn, 'circle');
+    btn.classList.add('is-holding');
+    paintHoldRing(ring, 0.001);
     ensureLoop();
   }
-  function complete(){
-    holding=false;mode='done';sc.t=1;sc.v+=2.5;
-    if(pointer!==null)completedPointers.add(pointer);
+  function stop() {
+    if (mode !== 'holding') return;
+    holding = false; mode = 'idle'; pointer = null; key = null;
+    btn.classList.remove('is-holding');
+    if (p.x < 1) { p.t = 0; p.k = 260; p.c = reduce ? 2 * Math.sqrt(260) : 14; }
+    if (reduce) { p.x = p.v = 0; paintHoldRing(ring, 0); return; }
+    ensureLoop();
+  }
+  function complete() {
+    holding = false; mode = 'done';
+    paintHoldRing(ring, 1);
+    if (pointer !== null) completedPointers.add(pointer);
     // No circle morph or extra delay: persistence begins on the full frame.
-    Promise.resolve().then(onConfirm).catch(error=>{console.error(error);}).finally(()=>{
-      if(btn.isConnected){mode='idle';p.x=p.v=p.t=0;sc.x=sc.t=1;sc.v=shake.x=shake.v=shake.t=0;resetPaint();}
+    Promise.resolve().then(onConfirm).catch(error => { console.error(error); }).finally(() => {
+      if (!btn.isConnected) return;
+      mode = 'idle'; p.x = p.v = p.t = 0; resetPaint();
     });
   }
-  btn.addEventListener('pointerdown',e=>{if(e.button!==0||!e.isPrimary)return;pointer=e.pointerId;start();try{btn.setPointerCapture(e.pointerId);}catch{}});
-  btn.addEventListener('pointerup',e=>{if(e.pointerId===pointer)stop();});
-  btn.addEventListener('pointercancel',stop);
-  btn.addEventListener('lostpointercapture',stop);
-  btn.addEventListener('blur',stop);
-  btn.addEventListener('keydown',e=>{if((e.key===' '||e.key==='Enter')&&!e.repeat){e.preventDefault();key=e.key;start();}});
-  btn.addEventListener('keyup',e=>{if(e.key===key){e.preventDefault();stop();}});
-  btn.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();});
-  btn.addEventListener('contextmenu',e=>e.preventDefault());
+  btn.addEventListener('pointerdown', e => {if (e.button !== 0 || !e.isPrimary) return; pointer = e.pointerId; start(); try {btn.setPointerCapture(e.pointerId);} catch {}});
+  btn.addEventListener('pointerup', e => {if (e.pointerId === pointer) stop();});
+  btn.addEventListener('pointercancel', stop);
+  btn.addEventListener('lostpointercapture', stop);
+  btn.addEventListener('blur', stop);
+  btn.addEventListener('keydown', e => {if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) {e.preventDefault(); key = e.key; start();}});
+  btn.addEventListener('keyup', e => {if (e.key === key) {e.preventDefault(); stop();}});
+  btn.addEventListener('click', e => {e.preventDefault(); e.stopPropagation();});
+  btn.addEventListener('contextmenu', e => e.preventDefault());
 }

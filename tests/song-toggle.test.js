@@ -29,17 +29,18 @@ test('노래 신청을 끄면 우리 반 구역 목록에서만 빠지고 순서
   assert.equal(isSquareTab('songs', true), true);
   assert.equal(isSquareTab('설문', false), false);
 });
-test('노래 신청을 끄면 처리 대기에서 노래 칩이 빠지고 신청 기록은 남는다', () => {
+test('노래 신청은 처리 대기 알림에서 빠지고, 신청 기록은 그대로 남는다', () => {
   const d = fixture();
   d.song_requests = [{id: 'song', studentId: 's1', status: 'pending', date: C.today(), title: '밤편지', artist: '아이유', createdAt: C.now()}];
-  assert.equal(teacherPending(d).songs, 1);
-  d.settings[0].songRequestsEnabled = false;
   const pending = teacherPending(d);
-  assert.equal(pending.songs, 0);
+  assert.equal('songs' in pending, false, '대시보드 대기 알림에는 노래 신청을 세지 않는다');
   assert.equal(pending.total, pending.records);
   assert.equal(d.song_requests.length, 1);
   assert.equal(C.songPendingCount(d), 1, '신청 기록 자체는 삭제하지 않는다');
   assert.equal(C.songTeacherBoard(d).pending, 1);
+  d.settings[0].songRequestsEnabled = false;
+  assert.equal(teacherPending(d).total, teacherPending(d).records);
+  assert.equal(C.songPendingCount(d), 1);
 });
 test("'우리 반/노래 신청' 경로는 끈 학급에서 우리 반 첫 구역으로 떨어진다", () => {
   assert.equal(teacherRoute('우리 반/노래 신청').squareSection, 'songs');
