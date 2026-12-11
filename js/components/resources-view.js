@@ -27,6 +27,8 @@ function resourceCard(data,row,act,roster,personal,query=''){
  const edit=personal?data.isTeacher:row.canEdit&&(data.isTeacher||data.allowStudentPosts),meta=personal?(data.isTeacher?row.studentName+' · ':'')+(row.readAt?'확인함':'아직 확인하지 않음'):row.authorName+(row.pinned?' · 상단 고정':'');
  return `<article class="resource-card" data-resource-id="${esc(row.id)}" data-resource-search="${esc([row.title,row.body,meta].join(' ').toLowerCase())}" ${query&&![row.title,row.body,meta].join(' ').toLowerCase().includes(query.trim().toLowerCase())?'hidden':''}><header><div><h3>${esc(row.title)}</h3><p class="muted">${esc(meta)} · ${esc(C.formatTimestamp(row.createdAt))}</p></div>${edit?`<div class="row">${btn(icon('edit'),()=>editor(data,act,roster,row,personal),'icon-button',`aria-label="${esc(row.title)} 수정"`)}${btn(icon('trash'),()=>removeResource(data,row,act,personal),'icon-button danger',`aria-label="${esc(row.title)} 삭제"`)}</div>`:''}</header>${personal?copyableBody(row):`<p class="resource-body">${esc(row.body)}</p>`}${linksMarkup(row.links||[])}<footer class="row">${liquidCopy('복사',()=>copy(C.resourcePlainText(row)),{icon:icon('copy'),attrs:`aria-label="${esc(row.title)} 내용 복사"`})}${personal&&!data.isTeacher?(row.readAt?'<span class="resource-read">확인했어요</span>':btn('확인했어요',()=>act('read',{id:row.id,version:row.version}),'',`aria-label="${esc(row.title)} 확인했어요"`)):''}</footer></article>`;
 }
+// 보드 저장은 최신 schema.sql의 함수가 필요하다. 예전 DB에서는 권한 오류로 돌아오므로 안내를 바꾼다.
+function boardsMessage(error) { return /RESOURCE_FORBIDDEN/.test(error?.message || '') ? '담벼락 보드를 쓰려면 Supabase에 최신 schema.sql을 반영해 주세요.' : C.resourcesMessage(error); }
 const boardListOf = data => Array.isArray(data.boards) && data.boards.length ? data.boards : [{id:'main',name:'모두의 자료'}];
 function boardPosts(data, boardId) { return data.posts.filter(post => post.boardId === boardId); }
 // 보드(페이지)를 만들고 이름을 바꾸거나 지운다. 보드 목록은 한 번에 저장한다.
@@ -37,7 +39,7 @@ function boardDialog(data, act, render, board = null) {
     const current = boardListOf(data).map(row => ({...row})),
       next = board ? current.map(row => row.id === board.id ? {...row, name} : row) : [...current, {id: 'board-' + C.uid().replace(/[^A-Za-z0-9_-]/g, ''), name}];
     try { await act('boards_save', {boards: next}); closeModal(); }
-    catch (error) { const field = document.querySelector('#resource-board-error'); if (field) field.textContent = C.resourcesMessage(error); throw error; }
+    catch (error) { const field = document.querySelector('#resource-board-error'); if (field) field.textContent = boardsMessage(error); throw error; }
   }, board ? '저장' : '만들기');
 }
 function removeBoard(data, act, board) {
