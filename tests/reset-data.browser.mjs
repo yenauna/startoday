@@ -100,7 +100,7 @@ try {
     assert(text.trim().length > 0);
     assert(await panel.isVisible(), '지운 뒤 설정 화면이 그려지지 않았다');
     assert.equal(await page.locator('[data-settings-category="데이터 백업"]').count(), 1);
-    await page.evaluate(async () => (await import('/js/app.js')).navigate('대시보드'));
+    await page.evaluate(async () => (await import('/js/app.js')).navigate('오늘'));
     await page.waitForTimeout(250);
     const main = await page.locator('main').innerText();
     assert(main.length > 20, '대시보드가 비어 있다');

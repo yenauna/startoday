@@ -53,7 +53,7 @@ try{
  // 4) 교사 화면: 대시보드·기록·경제(인라인 스타일 다수)·설정이 CSP 위반 없이 렌더링된다.
  await page.getByRole('button',{name:'가상 명단으로 먼저 살펴보기',exact:true}).click();
  await page.locator('.constellation-hero').waitFor();
- for(const tab of ['기록','경제','설정','대시보드']){
+ for(const tab of ['기록·살피기','살림','설정','오늘']){
   await page.evaluate(async name=>(await import('/js/app.js')).navigate(name), tab);
   await page.waitForTimeout(120);
   assert((await page.locator('#app').innerText()).trim().length>0);

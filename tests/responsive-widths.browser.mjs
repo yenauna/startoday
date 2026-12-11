@@ -16,7 +16,7 @@ const server=http.createServer((req,res)=>{
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
 const base=`http://127.0.0.1:${server.address().port}`;
 const sizes=[[320,640],[360,800],[375,812],[412,891],[414,896],[768,1024],[1024,768],[1280,800],[1440,900],[1920,1080]];
-const teacherTabs=['대시보드','기록','사건','일정','경제','알림장','광장','통계','수업도구','자리','설정'];
+const teacherTabs=['오늘','기록·살피기','사건','준비하기','살림','알림장','우리 반','통계','수업도구','자리','설정'];
 let browser;
 try{
  browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE_PATH||'/usr/bin/chromium',headless:true,args:['--no-sandbox']});
@@ -54,16 +54,16 @@ try{
   await page.evaluate(async id=>(await import('/js/tabs/student-view.js')).previewStudent(id),sid);
   await state('student:home');
   const section=async text=>{await page.locator('.student-home-topbar .economy-subtabs button',{hasText:text}).first().click();};
-  await section('시장');await state('student:시장');
-  await state('student:시장-상점');
-  await page.getByRole('button',{name:'광장',exact:true}).click();await state('student:광장-투표');
-  await page.locator('.square-subtabs button').filter({hasText:'칭찬·신고'}).click();await state('student:광장-칭찬신고');
+  await section('모으기');await state('student:모으기');
+  await state('student:모으기-상점');
+  await page.getByRole('button',{name:'우리 반',exact:true}).click();await state('student:우리 반-학급회의');
+  await page.locator('.square-subtabs button').filter({hasText:'칭찬·신고'}).click();await state('student:우리 반-칭찬신고');
   await page.locator('.square-subtabs button').filter({hasText:'설문'}).click();await state('student:설문');
-  await section('별빛 교실');
+  await section('오늘');
   await page.evaluate(async id=>{const m=await import('/js/tabs/student-view.js');m.leaveStudentView();m.previewStudent(id);},sid);
   if(width===768||width===1024){
    await page.evaluate(async()=>{const m=await import('/js/tabs/student-view.js');m.leaveStudentView();});
-   await page.evaluate(async()=>(await import('/js/app.js')).navigate('대시보드'));await page.waitForTimeout(80);
+   await page.evaluate(async()=>(await import('/js/app.js')).navigate('오늘'));await page.waitForTimeout(80);
    const glass=await page.evaluate(id=>{const card=document.querySelector(`.student[data-student-id="${id}"]`);if(!card)return null;const s=getComputedStyle(card);return {unfinished:card.classList.contains('unfinished'),bg:s.backgroundColor,border:s.borderColor,img:s.backgroundImage};},sid);
    assert(glass,`${width}px: roster card missing after leaving student view`);
    if(glass.unfinished){assert.equal(glass.bg,'rgba(0, 0, 0, 0)');assert.equal(glass.border,'rgba(255, 255, 255, 0.9)');assert.match(glass.img,/^linear-gradient\(150deg/);}

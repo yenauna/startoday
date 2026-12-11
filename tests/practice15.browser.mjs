@@ -92,7 +92,7 @@ try {
       }
     });
     await store.commit(ops);
-    state.tab = '대시보드';
+    state.tab = '오늘';
     render();
   });
   assert.equal(await page.locator('#quick-kingdom').count(), 0);

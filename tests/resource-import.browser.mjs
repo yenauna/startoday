@@ -28,7 +28,7 @@ try{
  await page.evaluate(async()=>{
   const C=await import('/js/core.js'),{store}=await import('/js/shared/state.js'),d=C.initialDB();
   d.students=['가온','나래','다온'].map((name,index)=>({id:'s'+(index+1),no:index+1,name}));d.records=[];d.attendance=[];
-  store.db=d;localStorage.setItem('startoday-demo-v1',JSON.stringify(d));await (await import('/js/app.js')).navigate('광장/자료실');
+  store.db=d;localStorage.setItem('startoday-demo-v1',JSON.stringify(d));await (await import('/js/app.js')).navigate('우리 반/자료실');
  });
  const go=route=>page.evaluate(async route=>(await import('/js/app.js')).navigate(route),route);
  const send=async title=>{await page.locator('#resource-batch-title').fill(title);await page.getByRole('button',{name:'확인한 학생에게 모두 배부',exact:true}).click();};
@@ -65,14 +65,14 @@ try{
  // 파일을 읽는 사이 다른 내용을 입력한 경우 완료된 파일이 입력을 덮어쓰지 않는다.
  await page.evaluate(()=>{const original=File.prototype.arrayBuffer;File.prototype.arrayBuffer=async function(){await new Promise(resolve=>setTimeout(resolve,180));return original.call(this);};});
  await page.locator('#resource-file').setInputFiles({name:'늦은파일.hwpx',mimeType:'application/zip',buffer:Buffer.from(bytes)});await page.locator('#resource-paste').fill('1\t직접 고친 내용');await page.getByRole('button',{name:'명단 맞춰 보기',exact:true}).click();await page.waitForFunction(()=>document.querySelector('.resource-preview')?.textContent.includes('직접 고친 내용'));await page.waitForTimeout(220);assert.equal(await rows().count(),1);assert.match(await rows().innerText(),/직접 고친 내용/);
- await page.evaluate(async()=>(await import('/js/tabs/student-view.js')).previewStudent('s1'));await page.getByRole('button',{name:'광장',exact:true}).click();await page.locator('[data-square-tab=resources]').click();await page.getByRole('button',{name:/나만의 자료/}).click();
+ await page.evaluate(async()=>(await import('/js/tabs/student-view.js')).previewStudent('s1'));await page.getByRole('button',{name:'우리 반',exact:true}).click();await page.locator('[data-square-tab=resources]').click();await page.getByRole('button',{name:/나만의 자료/}).click();
  assert.equal(await page.locator('.resource-card').count(),3);const text=await page.locator('.resources-page').innerText();assert(!text.includes('004567'));assert(!text.includes('886644'));
  await page.getByRole('button',{name:'HWPX 투표번호 회장 복사',exact:true}).focus();await page.keyboard.press('Enter');assert.equal(await page.evaluate(()=>navigator.clipboard.readText()),'0889085');
  await page.getByRole('button',{name:'HWPX 투표번호 부회장(남) 복사',exact:true}).click();assert.equal(await page.evaluate(()=>navigator.clipboard.readText()),'383218');
  await page.getByRole('button',{name:'HWPX 투표번호 내용 복사',exact:true}).click();assert.equal(await page.evaluate(()=>navigator.clipboard.readText()),'회장: 0889085\n부회장(남): 383218\n부회장(여): 933410');
  await page.getByRole('button',{name:'HWPX 투표번호 확인했어요',exact:true}).click();
  for(const width of [320,360,375,412,414,768,1024,1280,1440,1920]){await page.setViewportSize({width,height:900});assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false,`줄별 복사 overflow ${width}`);assert.deepEqual(await page.evaluate(auditControls),[]);if([375,1280].includes(width))await page.screenshot({path:`/tmp/resource-import-student-${width}.png`,fullPage:false});}
- await page.getByRole('button',{name:'교사 화면으로 돌아가기',exact:true}).click();await go('광장/자료실');
+ await page.getByRole('button',{name:'교사 화면으로 돌아가기',exact:true}).click();await go('우리 반/자료실');
  assert.equal(await page.evaluate(async()=>(await import('/js/shared/state.js')).store.db.records.length),0);assert.deepEqual(errors,[]);assert.deepEqual(untrustedRequests,[]);
  console.log('PASS resource table imports: actual HTML clipboard paste, merged headers, no external DOM requests, broken multiline reconstruction, column controls, optional name/labels, HWPX tables/selection/DTD/stale file guards, atomic private distribution and per-line keyboard copy at 10 widths');
 }finally{await browser?.close();await new Promise(resolve=>server.close(resolve));}

@@ -28,7 +28,7 @@ try{
   for(let i=0;i<9;i++){const b=book(i),sid=i===8?'s2':'s1';d=C.applyOps(d,C.bookSubmitOps(d,sid,b));d=C.applyOps(d,C.bookReviewOps(d,'approve',{id:b.id,version:1}));}
   for(const [i,sid] of [[9,'s1'],[10,'s2']])d=C.applyOps(d,C.bookSubmitOps(d,sid,book(i)));
   const common={studentId:'s2',targetId:'s1',date:C.today(),createdAt:C.now()};d.praise_requests=[{...common,id:C.uid(),text:'친구를 도와줌',areas:['관계'],status:'pending'}];d.student_reports=[{...common,id:C.uid(),text:'확인할 내용',status:'received'}];d.song_requests=[{...common,id:C.uid(),trackId:'song',title:'우리 교실',artist:'우리 반',status:'pending'}];
-  store.db=d;localStorage.setItem('startoday-demo-v1',JSON.stringify(d));state.selected=[];state.date=C.today();(await import('/js/app.js')).navigate('대시보드');
+  store.db=d;localStorage.setItem('startoday-demo-v1',JSON.stringify(d));state.selected=[];state.date=C.today();(await import('/js/app.js')).navigate('오늘');
  });
  const nav=async route=>{await page.evaluate(async route=>(await import('/js/app.js')).navigate(route),route);await page.locator('.deferred-screen').waitFor({state:'detached'});};
  const closed=()=>page.waitForFunction(()=>!document.querySelector('#modal').open);
@@ -37,7 +37,7 @@ try{
  const shot=async name=>{if(shots)await page.screenshot({path:path.join(shots,name+'.png'),animations:'disabled'});};
  assert((await page.locator('.dashboard-pending').innerText()).includes('처리 대기 5건'));await page.getByRole('button',{name:'책방 관리 2',exact:true}).click();await page.locator('.teacher-square[data-square-section=books]').waitFor();
  for(const width of [320,360,375,390,412,414,768,1024,1280,1440,1920]){
-  await page.setViewportSize({width,height:1000});await nav('광장/책방 관리');
+  await page.setViewportSize({width,height:1000});await nav('우리 반/책방 관리');
   for(const [key,count] of [['praise','2'],['songs','1'],['books','2']])assert.equal(await badge(`[data-square-tab="${key}"]`).innerText(),count);
   const inside=await page.locator('[data-square-tab=books]').evaluate(e=>{const r=e.getBoundingClientRect(),n=e.parentElement.getBoundingClientRect();return r.left>=n.left-1&&r.right<=n.right+1&&e.scrollWidth<=e.clientWidth+1;});assert(inside,'active badge tab visible '+width);
   await checkPage('square '+width);if([390,1280].includes(width))await shot('pending-'+width);
@@ -45,13 +45,13 @@ try{
  await nav('기록/통계');assert.equal(await page.getByRole('navigation',{name:'기록 구역',exact:true}).getByRole('button',{name:'전체 기록',exact:true}).locator('.teacher-pending-count').innerText(),'2');
  await page.getByRole('navigation',{name:'기록 구역',exact:true}).getByRole('button',{name:'전체 기록',exact:true}).click();await page.locator('.praise-review-open').click();
  assert.equal(await badge('#modal .praise-review-tabs button[aria-label="칭찬요청"]').innerText(),'1');assert.equal(await badge('#modal .praise-review-tabs button[aria-label="신고"]').innerText(),'1');
- await page.locator('#modal .praise-request').getByRole('button',{name:'승인',exact:true}).click();await page.waitForFunction(()=>document.querySelector('#header-menu [data-header-tab="기록"] .teacher-pending-count')?.textContent==='1');assert.equal(await badge('#modal .praise-review-tabs button[aria-label="칭찬요청"]').count(),0);
- await page.locator('#modal .praise-review-tabs').getByRole('button',{name:'신고',exact:true}).click();await page.locator('#modal .report-review').getByRole('button',{name:'확인 완료',exact:true}).click();await page.waitForFunction(()=>!document.querySelector('#header-menu [data-header-tab="기록"] .teacher-pending-count'));await page.keyboard.press('Escape');await closed();assert.equal(await badge('.praise-review-open').count(),0);
- await nav('광장/책방 관리');assert.equal(await badge('[data-square-tab=praise]').count(),0);
+ await page.locator('#modal .praise-request').getByRole('button',{name:'승인',exact:true}).click();await page.waitForFunction(()=>document.querySelector('#header-menu [data-header-tab="기록·살피기"] .teacher-pending-count')?.textContent==='1');assert.equal(await badge('#modal .praise-review-tabs button[aria-label="칭찬요청"]').count(),0);
+ await page.locator('#modal .praise-review-tabs').getByRole('button',{name:'신고',exact:true}).click();await page.locator('#modal .report-review').getByRole('button',{name:'확인 완료',exact:true}).click();await page.waitForFunction(()=>!document.querySelector('#header-menu [data-header-tab="기록·살피기"] .teacher-pending-count'));await page.keyboard.press('Escape');await closed();assert.equal(await badge('.praise-review-open').count(),0);
+ await nav('우리 반/책방 관리');assert.equal(await badge('[data-square-tab=praise]').count(),0);
  await page.locator('[data-review-inbox=books] .review-inbox-row').filter({hasText:'이야기 9'}).click();
  await page.locator('.book-review-card').filter({hasText:'이야기 9'}).getByRole('button',{name:'승인',exact:true}).click();await page.waitForFunction(()=>document.querySelector('[data-square-tab=books] .teacher-pending-count')?.textContent==='1');
  await page.locator('.book-review-card').filter({hasText:'이야기 10'}).getByRole('button',{name:'거절',exact:true}).click();await page.getByRole('button',{name:'만화책은 책장에 등록할 수 없어요.',exact:true}).click();await page.locator('#modal [type=submit]').click();await closed();assert.equal(await badge('[data-square-tab=books]').count(),0);
- await page.evaluate(async()=>{const{store}=await import('/js/shared/state.js');await store.songAction('played',{id:store.db.song_requests[0].id});(await import('/js/app.js')).render();});await nav('대시보드');assert.equal(await page.locator('.dashboard-pending').count(),0);
+ await page.evaluate(async()=>{const{store}=await import('/js/shared/state.js');await store.songAction('played',{id:store.db.song_requests[0].id});(await import('/js/app.js')).render();});await nav('오늘');assert.equal(await page.locator('.dashboard-pending').count(),0);
  await page.evaluate(async()=>(await import('/js/tabs/student-view.js')).previewStudent('s1'));await page.locator('[data-book-open]').click();await page.locator('.student-books-card').scrollIntoViewIfNeeded();
  const before=await page.evaluate(async()=>JSON.stringify((await import('/js/shared/state.js')).store.db));
  assert.equal(await page.locator('.book-spine').count(),9);const sizes=await page.locator('.book-spine').evaluateAll(els=>els.map(e=>{const r=e.getBoundingClientRect();return {w:r.width,h:r.height};}));for(const r of sizes){assert(r.w>=34&&r.w<=48);assert(r.h>=128&&r.h<=148);}assert(new Set(sizes.map(r=>r.h)).size>=4);assert.equal(await page.locator('.book-spine img,.book-spine-thumbnail').count(),0);

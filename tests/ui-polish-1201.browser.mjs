@@ -35,7 +35,7 @@ try {
       d.settings[0].areas = ['학습', '관계', '생활'];
       store.db = d; state.date = C.today();
       localStorage.setItem('startoday-demo-v1', JSON.stringify(d));
-      (await import('/js/app.js')).navigate('대시보드');
+      (await import('/js/app.js')).navigate('오늘');
     });
     await page.waitForTimeout(200);
     return {page, errors};
@@ -145,7 +145,7 @@ try {
     await page.close();
   }
 
-  // 4) 학생 화면: 히어로 높이 축소, 은행 이름, 광장 카드 안쪽 여백.
+  // 4) 학생 화면: 히어로 높이 축소, 은행 이름, 우리 반 카드 안쪽 여백.
   for (const width of [390, 1280]) {
     const {page, errors} = await boot(width);
     await page.evaluate(async () => (await import('/js/tabs/student-view.js')).previewStudent('s0'));
@@ -163,8 +163,8 @@ try {
     assert.equal(hero.character, 3, `학생 화면 프로필 카드에 마스코트 무대가 보인다(${width}px)`);
     // 마스코트 무대(최소 212px, 모바일 260px)가 돌아와서 예전 상한에 그만큼 더한다.
     assert(hero.card <= (width >= 768 ? 846 : 816), `히어로가 아직 크다(${width}px: ${hero.card}px)`);
-    // 광장: 카드 안쪽 여백
-    await page.getByRole('button', {name: '광장', exact: true}).click();
+    // 우리 반: 카드 안쪽 여백
+    await page.getByRole('button', {name: '우리 반', exact: true}).click();
     for (const [key, label] of [['praise', '칭찬·신고'], ['survey', '설문'], ['songs', '노래 신청']]) {
       await page.locator(`[data-square-tab="${key}"]`).click();
       await page.waitForTimeout(120);
@@ -176,11 +176,11 @@ try {
         const first = [...e.querySelectorAll('h2, h3, p, div, label')].filter(x => x.getBoundingClientRect().width > 0 && !x.parentElement.closest('button'))[0];
         return first ? Math.round(first.getBoundingClientRect().left - r.left) : null;
       });
-      assert(pad[0] >= 14 && pad[1] >= 14, `광장 ${label} 카드 안쪽 여백(${width}px: ${pad})`);
-      if (inner !== null) assert(inner >= 14, `광장 ${label} 내용이 테두리에 붙는다(${width}px: ${inner}px)`);
+      assert(pad[0] >= 14 && pad[1] >= 14, `우리 반 ${label} 카드 안쪽 여백(${width}px: ${pad})`);
+      if (inner !== null) assert(inner >= 14, `우리 반 ${label} 내용이 테두리에 붙는다(${width}px: ${inner}px)`);
     }
     // 시장: 은행 버튼 이름
-    await page.getByRole('button', {name: '시장', exact: true}).click();
+    await page.getByRole('button', {name: '모으기', exact: true}).click();
     await page.waitForTimeout(400);
     const tabs = await page.locator('.village-economy-tabs button').allTextContents();
     assert.deepEqual(tabs.map(t => t.trim()), ['내 자산', '상점', '은행', '주식', '알바']);

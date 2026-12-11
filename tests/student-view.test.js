@@ -111,11 +111,11 @@ function fixture() {
     }
   };
 }
-test('학생 홈은 승인 권수와 두 바로가기만 남기고 전체 책방은 광장에 그린다',()=>{
+test('학생 홈은 승인 권수와 두 바로가기만 남기고 전체 책방은 우리 반에 그린다',()=>{
  const f=fixture();f.source.book_logs=[{id:'approved',studentId:'one',title:'함께 읽는 책',authors:'김작가',status:'approved',summary:'가'.repeat(85),reflection:'나'.repeat(130),createdAt:C.now(),reviewedAt:C.now()}];
  f.context.previewStudent('one');const home=f.context.renderStudentShell();
  assert(home.includes('student-books-shortcut'));assert(home.includes('승인 <strong>1</strong>권'));assert(!home.includes('student-books-card'));
- assert(home.indexOf('student-tasks-card')<home.indexOf('student-books-shortcut'));assert(home.indexOf('student-books-shortcut')<home.indexOf('student-calendar-card'));
+ assert(!home.includes('student-tasks-card'));assert(home.indexOf('student-profile-card')<home.indexOf('student-books-shortcut'));assert(home.indexOf('student-books-shortcut')<home.indexOf('student-calendar-card'));
  f.buttons.find(b=>b.label==='책 등록').callback();assert.equal(f.dialog.title,'책 등록');assert.equal(typeof f.dialog.act,'function');assert.equal(typeof f.dialog.search,'function');
  f.buttons.find(b=>b.label==='책장 보기').callback();const square=f.context.renderStudentShell();assert(square.includes('data-square-section="books"'));assert(square.includes('student-books-card'));assert(!square.includes('student-books-shortcut'));
 });
@@ -399,7 +399,10 @@ test('학생 달력은 본인 과제 상태와 공개 일정만 표시하고 당
 
 test('학생 일정은 종일 행사와 D-day를 포함하고 확인자 전용 카드는 지정 학생만 노출',()=>{
  const f=fixture(),date=C.today();f.source.assignments=[{id:'check',title:'검사할 과제',date,repeat:{type:'none'},target:'all',checkerStudentId:'one'}];f.source.events=[{id:'today',date,title:'오늘 행사',period:null},{id:'dday',date:C.addDays(date,7),title:'소풍',isDday:true}];
- f.context.previewStudent('one');let html=f.context.renderStudentShell();assert(html.includes('오늘의 일정'));assert(html.includes('오늘 행사'));assert(html.includes('소풍 D-7'));assert(html.includes('내가 확인할 친구 과제: 검사할 과제'));f.context.previewStudent('two');html=f.context.renderStudentShell();assert(!html.includes('내가 확인할 친구 과제'));
+ f.context.previewStudent('one');let html=f.context.renderStudentShell();assert(html.includes('오늘의 일정'));assert(html.includes('오늘 행사'));assert(html.includes('소풍 D-7'));assert(!html.includes('내가 확인할 친구 과제'));f.buttons.find(b=>b.label.includes('<span>할 일</span>')).callback();html=f.context.renderStudentShell();assert(html.includes('내가 확인할 친구 과제: 검사할 과제'));f.context.previewStudent('two');html=f.context.renderStudentShell();assert(!html.includes('내가 확인할 친구 과제'));
+});
+test('학생 할 일 탭은 오늘의 과제·매일 챙기기·도전을 한곳에 모은다',()=>{
+ const f=fixture(),date=C.today();f.source.assignments=[{id:'q',title:'도전 과제',date,repeat:{type:'none'},target:'all',isQuest:true,questGoal:3}];f.source.routines=[{id:'r',title:'책상 정리',target:'all'}];f.context.previewStudent('one');let html=f.context.renderStudentShell();assert(!html.includes('student-tasks-card'));f.buttons.find(b=>b.label.includes('<span>할 일</span>')).callback();html=f.context.renderStudentShell();assert(html.includes('student-tasks-card'));assert(html.includes('오늘의 과제'));assert(html.includes('매일 챙기기'));assert(html.includes('책상 정리'));assert(html.includes('<span>도전</span>'));assert(html.includes('도전 과제'));
 });
 test('학생 달력 상세는 처음엔 접히고 날짜를 직접 선택했을 때만 표시',()=>{
  const f=fixture(),date=C.today();f.source.assignments=[{id:'a',title:'오늘 과제',date,repeat:{type:'none'},target:'all'}];f.context.previewStudent('one');let html=f.context.renderStudentShell();assert(html.includes('날짜를 선택하면 해당 일자의 과제와 일정을 볼 수 있어요'));assert(!html.includes('<div class="student-calendar-detail"><h3>'));/* 학생 달력은 월~금만 그리므로 오늘이 주말이면 오늘 칸이 없다. 첫 평일 칸을 눌러 상세가 열리는지 본다. */f.buttons.find(b=>/^<strong>\d+\.\d+<\/strong>/.test(b.label)).callback();html=f.context.renderStudentShell();assert(html.includes('<div class="student-calendar-detail"><h3>'));
@@ -474,7 +477,9 @@ test('학생 화면 프로필 카드에는 기본 별 마스코트가 보이고 
   f.state.studentSnapshot = snapshot;
   f.state.viewMode = 'student';
   const html = f.context.renderStudentShell();
-  assert(html.includes('오늘의 과제'));
+  assert(html.includes('오늘의 일정'));
+  assert(html.includes('새 소식'));
+  assert(html.includes('소식'));
   for (const present of ['student-character-scene', 'student-avatar-stage', 'assets/avatar/mascot_star_anim.webp', 'student-wardrobe-open', '내 옷장']) assert(html.includes(present), present);
   // 학생 화면에는 '아바타' 탭을 따로 두지 않는다.
   assert(!html.includes('아바타'));
@@ -492,7 +497,7 @@ test('학생 화면에는 아바타 탭이 따로 없고 옷장에서만 옷 가
   f.state.studentSnapshot = snapshot;
   f.state.viewMode = 'student';
   f.context.renderStudentShell();
-  assert.deepEqual(f.context.STUDENT_MAIN_TABS.map(tab => tab.label), ['별빛 교실', '시장', '광장']);
+  assert.deepEqual(f.context.STUDENT_MAIN_TABS.map(tab => tab.label), ['오늘', '할 일', '모으기', '우리 반']);
   f.buttons.find(b => b.label === '내 옷장').callback();
   let html = f.context.renderStudentShell();
   assert(html.includes('<h1>내 옷장</h1>'));

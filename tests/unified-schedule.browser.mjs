@@ -34,13 +34,13 @@ try{
   d.routines=[{id:'r1',title:'우유 마시기',target:'all',sortOrder:0},{id:'r2',title:'점심 양치',target:'all',sortOrder:1,exceptions:{[tomorrow]:{exempt:true,memo:'체험학습'}}}];
   d.assignmentStates=[];d.routineStates=[];
   store.db=d;localStorage.setItem('startoday-demo-v1',JSON.stringify(d));state.date=date;state.calendarDate=date;
-  (await import('/js/app.js')).navigate('일정');
+  (await import('/js/app.js')).navigate('준비하기');
   return {date,tomorrow};
  });
- // 주 메뉴: 6개(대시보드·기록·일정·경제·광장·설정), 과제·루틴·디자인은 없다. 넓은 PC는 상단 인라인 메뉴.
+ // 주 메뉴: 6개(오늘·기록·살피기·준비하기·살림·우리 반·설정), 과제·루틴·디자인은 없다. 넓은 PC는 상단 인라인 메뉴.
  assert.equal(await page.locator('#navigation-toggle').isVisible(),false);
  const menu=await page.locator('#header-menu .header-menu-tab>span:first-of-type').allInnerTexts();
- assert.deepEqual(menu,['대시보드','기록','일정','경제','광장','설정'],menu.join(','));
+ assert.deepEqual(menu,['오늘', '기록·살피기', '준비하기', '살림', '우리 반', '설정'],menu.join(','));
  assert.equal(await page.locator('#header-menu .header-menu-tab.active').innerText(),'일정');
  // 2컬럼: 왼쪽 통합 달력, 오른쪽 일정·과제·루틴 카드 3개
  assert.equal(await page.locator('.schedule-unified .schedule-calendar-panel').count(),1);
@@ -95,7 +95,7 @@ try{
  // 모바일: 위 달력 → 아래 카드 순서, 가로 넘침 없음
  for(const width of [320,375,412,768,1024,1280,1440,1920]){
   await page.setViewportSize({width,height:900});
-  await page.evaluate(async()=>(await import('/js/app.js')).navigate('일정'));
+  await page.evaluate(async()=>(await import('/js/app.js')).navigate('준비하기'));
   await page.waitForTimeout(250);
   const order=await page.evaluate(()=>{const cal=document.querySelector('.schedule-calendar-panel').getBoundingClientRect();const cards=[...document.querySelectorAll('.schedule-side > .schedule-card')].map(c=>c.getBoundingClientRect().top);return{cal:cal.top,first:cards[0],last:cards[cards.length-1],doc:document.documentElement.scrollWidth,vw:innerWidth};});
   assert(order.cal<=order.first&&order.first<=order.last,width+': 달력이 카드보다 먼저');

@@ -50,9 +50,9 @@ try{
  await page.evaluate(async()=>{const C=await import('/js/core.js'),{store}=await import('/js/shared/state.js');store.db.attendance=store.db.students.map(s=>({studentId:s.id,date:C.today(),excluded:true}));(await import('/js/app.js')).render();});
  assert.equal(await page.locator('.hero-progress-dot').count(),0);assert.equal(await page.locator('.hero-progress').getAttribute('aria-label'),'완료 0 / 0명');await reset();
  // 경계 폭에서도 같은 카드 DOM이 목록·상세와 세로 목록 사이에서 전환된다.
- const routes=[['books','광장/책방'],['songs','광장/노래 신청'],['praise','광장/칭찬·신고']];
+ const routes=[['books','우리 반/책방'],['songs','우리 반/노래 신청'],['praise','우리 반/칭찬·신고']];
  for(const width of (process.env.REVIEW_FAST?[1280]:[320,360,375,390,412,414,768,959,960,1024,1280,1440,1920])){
-  await page.setViewportSize({width,height:960});await nav('대시보드');
+  await page.setViewportSize({width,height:960});await nav('오늘');
   assert.equal(await page.locator('.hero-progress-dot').count(),3);assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false,'dashboard '+width);
   if([390,1280].includes(width))await page.screenshot({path:path.join(artifacts,`dashboard-${width}.png`),fullPage:true,animations:'disabled'});
   for(const [key,route]of routes){
@@ -67,7 +67,7 @@ try{
    if([390,1024,1280].includes(width))await page.screenshot({path:path.join(artifacts,`${key}-${width}.png`),fullPage:true,animations:'disabled'});
   }
  }
- await page.setViewportSize({width:1280,height:960});await nav('광장/책방');
+ await page.setViewportSize({width:1280,height:960});await nav('우리 반/책방');
  // 요청 선택은 모달을 열지 않으며 키보드로도 상세를 전환할 수 있다.
  const second=page.locator('[data-review-inbox=books] .review-inbox-row').nth(1);await second.focus();await page.keyboard.press('Enter');
  assert.equal(await selected('books').getAttribute('data-review-detail'),'book2');assert.equal(await second.getAttribute('aria-pressed'),'true');assert.equal(await page.locator('#modal[open]').count(),0);
@@ -84,7 +84,7 @@ try{
  await page.locator('#review-search-books').fill('다온');assert.equal(await page.locator('[data-review-inbox=books] .review-inbox-row').count(),1);assert.equal(await selected('books').getAttribute('data-review-detail'),'book3');assert.equal(await page.locator('#review-search-books').evaluate(el=>el===document.activeElement),true);
  await page.locator('#review-search-books').fill('없는 내용');assert.equal(await page.locator('[data-review-inbox=books] .review-inbox-detail').count(),0);await page.locator('#review-search-books').fill('');await page.locator('[data-book-status=pending]').click();
  // 칭찬 편집은 목록 전환과 검색 뒤에도 유지하며 처리 후 다음 대기로 이동한다.
- await nav('광장/칭찬·신고');const ids=await page.locator('[data-review-inbox=praise] .review-inbox-row').evaluateAll(rows=>rows.map(row=>row.dataset.reviewSelect));
+ await nav('우리 반/칭찬·신고');const ids=await page.locator('[data-review-inbox=praise] .review-inbox-row').evaluateAll(rows=>rows.map(row=>row.dataset.reviewSelect));
  await selected('praise').locator('textarea').fill('수정한 첫 칭찬 문장');await page.locator(`[data-review-select="${ids[1]}"]`).click();await selected('praise').locator('textarea').fill('수정한 다음 칭찬 문장');await page.locator(`[data-review-select="${ids[0]}"]`).click();assert.equal(await selected('praise').locator('textarea').inputValue(),'수정한 첫 칭찬 문장');
  await page.locator('#review-search-praise').fill('친구');assert.equal(await selected('praise').locator('textarea').inputValue(),'수정한 첫 칭찬 문장');await page.locator('#review-search-praise').fill('');
  await selected('praise').getByRole('button',{name:'승인',exact:true}).click();await waitNext('praise',ids[1]);assert.equal(await selected('praise').locator('textarea').inputValue(),'수정한 다음 칭찬 문장');
@@ -93,22 +93,22 @@ try{
  await page.locator('.praise-review-tabs').getByRole('button',{name:'신고',exact:true}).click();const reports=await page.locator('[data-review-inbox=praise] .review-inbox-row').evaluateAll(rows=>rows.map(row=>row.dataset.reviewSelect));assert.equal(reports.length,3);await selected('praise').getByRole('button',{name:'확인 완료',exact:true}).click();await waitNext('praise',reports[1]);
  await selected('praise').getByRole('button',{name:'기록으로 남기기',exact:true}).click();await page.locator('#modal [type=submit]').click();await page.waitForFunction(()=>!document.querySelector('#modal').open);await waitNext('praise',reports[2]);
  // 노래 상태, 검색, 지난 신청, 다음 대기 선택을 같은 처리함에서 확인한다.
- await nav('광장/노래 신청');const songs=await page.locator('[data-review-inbox=songs] .review-inbox-row').evaluateAll(rows=>rows.map(row=>row.dataset.reviewSelect));
+ await nav('우리 반/노래 신청');const songs=await page.locator('[data-review-inbox=songs] .review-inbox-row').evaluateAll(rows=>rows.map(row=>row.dataset.reviewSelect));
  await selected('songs').getByRole('button',{name:'재생 완료',exact:true}).click();await waitNext('songs',songs[1]);assert.match(await selected('songs').locator('.song-teacher-story').innerText(),/친구와 함께/);await selected('songs').getByRole('button',{name:'거절',exact:true}).click();await waitNext('songs',songs[2]);
  await page.locator('[data-review-filter=played]').click();assert.equal(await selected('songs').getAttribute('data-review-detail'),songs[0]);await selected('songs').getByRole('button',{name:'대기로',exact:true}).click();await page.waitForFunction(()=>!document.querySelector('[data-review-inbox=songs] [data-review-detail]'));
  await page.locator('[data-review-filter=pending]').click();await page.locator('#review-search-songs').fill('가온');assert.equal(await page.locator('[data-review-inbox=songs] .review-inbox-row').count(),1);await page.locator('#review-search-songs').fill('');
  await page.getByRole('button',{name:'지난 신청까지 보기',exact:true}).click();assert.equal(await page.getByRole('button',{name:'오늘만 보기',exact:true}).isVisible(),true);
  // 인라인 카드와 모달에 같은 요청이 있어도 모달에서 다듬은 문장·분야만 승인한다.
- await reset();await nav('광장/칭찬·신고');await page.locator('.praise-review-tabs').getByRole('button',{name:'칭찬요청',exact:true}).click();
+ await reset();await nav('우리 반/칭찬·신고');await page.locator('.praise-review-tabs').getByRole('button',{name:'칭찬요청',exact:true}).click();
  await page.getByRole('button',{name:'처리 창으로 열기',exact:true}).click();await page.locator('#modal [data-praise-text-input]').first().fill('처리 창에서 다듬은 문장');
  await page.locator('#modal .praise-request').first().getByRole('button',{name:'승인',exact:true}).click();await page.waitForFunction(()=>JSON.parse(localStorage.getItem('startoday-demo-v1')).records.some(row=>row.text==='처리 창에서 다듬은 문장'));await page.keyboard.press('Escape');
  // 한글 조합 중에는 검색창을 교체하지 않고 조합이 끝나면 바로 검색한다.
- await nav('광장/책방');await page.locator('[data-book-status=pending]').click();
+ await nav('우리 반/책방');await page.locator('[data-book-status=pending]').click();
  await page.locator('#review-search-books').evaluate(input=>{input.focus();input.value='나래';input.dispatchEvent(new InputEvent('input',{bubbles:true,isComposing:true}));});
  assert.equal(await page.locator('[data-review-inbox=books] .review-inbox-row').count(),3);
  await page.locator('#review-search-books').dispatchEvent('compositionend');assert.equal(await page.locator('[data-review-inbox=books] .review-inbox-row').count(),1);await page.locator('#review-search-books').fill('');
- // 승인하지 않는 광장 구역과 학생 화면에는 처리함을 만들지 않는다.
- for(const route of ['광장/투표','광장/회의록','광장/설문','광장/학급 헌법']){await nav(route);assert.equal(await page.locator('.review-inbox').count(),0);}
+ // 승인하지 않는 우리 반 구역과 학생 화면에는 처리함을 만들지 않는다.
+ for(const route of ['우리 반/학급회의','우리 반/설문','우리 반/학급 헌법']){await nav(route);assert.equal(await page.locator('.review-inbox').count(),0);}
  await page.evaluate(async()=>(await import('/js/tabs/student-view.js')).previewStudent('s1'));assert.equal(await page.locator('.review-inbox').count(),0);assert.equal(await page.locator('.hero-progress').count(),0);
  assert.deepEqual(errors,[]);console.log('PASS teacher review inbox: absent-safe dots, 13 widths/boundaries, keyboard selection, full details, search/status filters, edit preservation, approve/reject/check/record/play, automatic next, unchanged other areas');
 }finally{await browser?.close();await new Promise(resolve=>server.close(resolve));}
