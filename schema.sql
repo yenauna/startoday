@@ -1628,7 +1628,7 @@ begin
  execute 'drop policy if exists startoday_resource_files_read on storage.objects';
  execute $p$create policy startoday_resource_files_read on storage.objects for select to authenticated using(bucket_id='startoday-resources' and exists(select 1 from public.startoday_classes c where c.id::text=split_part(name,'/',1) and c.owner_id=auth.uid()))$p$;
  execute 'drop policy if exists startoday_resource_files_insert on storage.objects';
- execute $p$create policy startoday_resource_files_insert on storage.objects for insert to authenticated with check(bucket_id='startoday-resources' and owner_id=auth.uid() and exists(select 1 from public.startoday_classes c where c.id::text=split_part(name,'/',1) and c.owner_id=auth.uid()))$p$;
+ execute $p$create policy startoday_resource_files_insert on storage.objects for insert to authenticated with check(bucket_id='startoday-resources' and owner_id=auth.uid()::text and exists(select 1 from public.startoday_classes c where c.id::text=split_part(name,'/',1) and c.owner_id=auth.uid()))$p$;
  execute 'drop policy if exists startoday_resource_files_update on storage.objects';
  execute $p$create policy startoday_resource_files_update on storage.objects for update to authenticated using(bucket_id='startoday-resources' and exists(select 1 from public.startoday_classes c where c.id::text=split_part(name,'/',1) and c.owner_id=auth.uid())) with check(bucket_id='startoday-resources' and exists(select 1 from public.startoday_classes c where c.id::text=split_part(name,'/',1) and c.owner_id=auth.uid()))$p$;
  execute 'drop policy if exists startoday_resource_files_delete on storage.objects';
