@@ -1406,6 +1406,7 @@ begin
   perform (new.data->>'createdAt')::timestamptz;perform (new.data->>'updatedAt')::timestamptz;
   if tg_table_name='startoday_resource_posts' then
    if jsonb_typeof(new.data->'pinned') is distinct from 'boolean' or not(new.data ? 'authorId') or new.data->'authorId'<>'null'::jsonb and (jsonb_typeof(new.data->'authorId') is distinct from 'string' or not exists(select 1 from public.startoday_students where class_id=new.class_id and id=new.data->>'authorId')) then raise exception 'RESOURCE_INVALID_AUTHOR';end if;
+   if new.data ? 'boardId' and new.data->'boardId'<>'null'::jsonb and (jsonb_typeof(new.data->'boardId') is distinct from 'string' or new.data->>'boardId' !~ '^[A-Za-z0-9_:-]{1,100}$') then raise exception 'RESOURCE_INVALID_BOARD';end if;
   else
    if jsonb_typeof(new.data->'studentId') is distinct from 'string' or not exists(select 1 from public.startoday_students where class_id=new.class_id and id=new.data->>'studentId') or not(new.data ? 'readAt') or new.data->'readAt'<>'null'::jsonb and jsonb_typeof(new.data->'readAt') is distinct from 'string' then raise exception 'RESOURCE_INVALID_RECIPIENT';end if;
    if new.data->>'readAt' is not null then perform (new.data->>'readAt')::timestamptz;end if;
@@ -1423,20 +1424,37 @@ do $$ declare t text;begin
 end $$;
 create index if not exists startoday_resource_recipient on public.startoday_resource_deliveries(class_id,(data->>'studentId'));
 create index if not exists startoday_resource_batch on public.startoday_resource_deliveries(class_id,(data->>'batchId'));
+-- 담벼락 보드(페이지) 목록을 정규화한다. 비어 있으면 기본 보드 한 장을 돌려준다.
+create or replace function public.startoday_resource_boards(value jsonb) returns jsonb language plpgsql immutable set search_path=public,pg_temp as $$
+declare boards jsonb:='[]'::jsonb;entry jsonb;board_name text;
+begin
+ if jsonb_typeof(value) is distinct from 'array' or jsonb_array_length(value)>20 then raise exception 'RESOURCE_INVALID_BOARD';end if;
+ for entry in select * from jsonb_array_elements(value) loop
+  if jsonb_typeof(entry) is distinct from 'object' or jsonb_typeof(entry->'id') is distinct from 'string' or entry->>'id' !~ '^[A-Za-z0-9_:-]{1,100}$' or jsonb_typeof(entry->'name') is distinct from 'string' then raise exception 'RESOURCE_INVALID_BOARD';end if;
+  board_name:=btrim(regexp_replace(entry->>'name','[[:space:]]+',' ','g'));
+  if length(board_name) not between 1 and 40 then raise exception 'RESOURCE_INVALID_BOARD';end if;
+  boards:=boards||jsonb_build_array(jsonb_build_object('id',entry->>'id','name',board_name));
+ end loop;
+ if jsonb_array_length(boards)=0 then return jsonb_build_array(jsonb_build_object('id','main','name','모두의 자료'));end if;
+ if (select count(distinct e->>'id') from jsonb_array_elements(boards) e)<>(select count(distinct e->>'name') from jsonb_array_elements(boards) e) then raise exception 'RESOURCE_INVALID_BOARD';end if;
+ return boards;
+end $$;
+revoke all on function public.startoday_resource_boards(jsonb) from public,anon,authenticated;
 create or replace function public.startoday_resources_payload(cid uuid,sid text,teacher boolean default false) returns jsonb language plpgsql stable security definer set search_path=public,pg_temp as $$
-declare posts jsonb;deliveries jsonb;allowed boolean;
+declare posts jsonb;deliveries jsonb;allowed boolean;boards jsonb;
 begin
  if teacher then
   if auth.uid() is null or not exists(select 1 from public.startoday_classes where id=cid and owner_id=auth.uid()) then raise exception 'RESOURCE_FORBIDDEN';end if;
  elsif not exists(select 1 from public.startoday_students where class_id=cid and id=sid and data->>'deletedAt' is null) then raise exception 'RESOURCE_AUTH_REQUIRED';end if;
- select coalesce(data->'allowStudentPosts'='true'::jsonb,false) into allowed from public.startoday_resource_options where class_id=cid and id='main';
- select coalesce(jsonb_agg(jsonb_build_object('id',r.id,'title',r.data->'title','body',r.data->'body','links',r.data->'links','pinned',r.data->'pinned','authorId',r.data->'authorId','authorName',coalesce((s.data->>'no')||'. '||(s.data->>'name'),'선생님'),'canEdit',teacher or coalesce(r.data->>'authorId'=sid,false),'createdAt',r.data->'createdAt','updatedAt',r.data->'updatedAt','version',r.data->'version') order by (r.data->>'pinned')::boolean desc,(r.data->>'createdAt')::timestamptz desc,r.id),'[]') into posts from public.startoday_resource_posts r left join public.startoday_students s on s.class_id=cid and s.id=r.data->>'authorId' where r.class_id=cid and r.data->>'deletedAt' is null;
+ select coalesce(data->'allowStudentPosts'='true'::jsonb,false),public.startoday_resource_boards(coalesce(data->'boards','[]'::jsonb)) into allowed,boards from public.startoday_resource_options where class_id=cid and id='main';
+ if boards is null then boards:=public.startoday_resource_boards('[]'::jsonb);end if;
+ select coalesce(jsonb_agg(jsonb_build_object('id',r.id,'title',r.data->'title','body',r.data->'body','links',r.data->'links','boardId',case when exists(select 1 from jsonb_array_elements(boards) b where b->>'id'=r.data->>'boardId') then r.data->>'boardId' else boards->0->>'id' end,'pinned',r.data->'pinned','authorId',r.data->'authorId','authorName',coalesce((s.data->>'no')||'. '||(s.data->>'name'),'선생님'),'canEdit',teacher or coalesce(r.data->>'authorId'=sid,false),'createdAt',r.data->'createdAt','updatedAt',r.data->'updatedAt','version',r.data->'version') order by (r.data->>'pinned')::boolean desc,(r.data->>'createdAt')::timestamptz desc,r.id),'[]') into posts from public.startoday_resource_posts r left join public.startoday_students s on s.class_id=cid and s.id=r.data->>'authorId' where r.class_id=cid and r.data->>'deletedAt' is null;
  select coalesce(jsonb_agg(jsonb_build_object('id',r.id,'title',r.data->'title','body',r.data->'body','links',r.data->'links','studentId',r.data->'studentId','readAt',r.data->'readAt','batchId',r.data->'batchId','createdAt',r.data->'createdAt','updatedAt',r.data->'updatedAt','version',r.data->'version')||case when teacher then jsonb_build_object('studentName',(s.data->>'no')||'. '||(s.data->>'name')) else '{}'::jsonb end order by (r.data->>'createdAt')::timestamptz desc,r.id),'[]') into deliveries from public.startoday_resource_deliveries r left join public.startoday_students s on s.class_id=cid and s.id=r.data->>'studentId' where r.class_id=cid and (teacher or r.data->>'studentId'=sid) and r.data->>'deletedAt' is null;
- return jsonb_build_object('isTeacher',teacher,'studentId',sid,'allowStudentPosts',coalesce(allowed,false),'posts',posts,'deliveries',deliveries);
+ return jsonb_build_object('isTeacher',teacher,'studentId',sid,'allowStudentPosts',coalesce(allowed,false),'boards',boards,'posts',posts,'deliveries',deliveries);
 end $$;
 revoke all on function public.startoday_resources_payload(uuid,text,boolean) from public,anon,authenticated;
 create or replace function public.startoday_resources_mutate(cid uuid,sid text,teacher boolean,action text,payload jsonb) returns void language plpgsql security definer set search_path=public,pg_temp as $$
-declare c public.startoday_classes;old jsonb;value jsonb;content jsonb;entry jsonb;bid text;rid text;target text;stamp text:=to_char(clock_timestamp() at time zone 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"');changed boolean:=false;n integer:=0;existing integer;
+declare c public.startoday_classes;old jsonb;value jsonb;content jsonb;entry jsonb;bid text;rid text;target text;boards jsonb;board_id text;stamp text:=to_char(clock_timestamp() at time zone 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"');changed boolean:=false;n integer:=0;existing integer;
 begin
  select * into c from public.startoday_classes where id=cid for update;
  if c.id is null or teacher and (auth.uid() is null or c.owner_id<>auth.uid()) then raise exception 'RESOURCE_FORBIDDEN';end if;
@@ -1446,8 +1464,18 @@ begin
  if action='options' then
   if not teacher then raise exception 'RESOURCE_FORBIDDEN';end if;
   if jsonb_typeof(payload->'allowStudentPosts') is distinct from 'boolean' then raise exception 'RESOURCE_INVALID_OPTIONS';end if;
-  value:=jsonb_build_object('id','main','allowStudentPosts',payload->'allowStudentPosts','updatedAt',stamp);
+  boards:=public.startoday_resource_boards(coalesce((select data->'boards' from public.startoday_resource_options where class_id=cid and id='main'),'[]'::jsonb));
+  value:=jsonb_build_object('id','main','allowStudentPosts',payload->'allowStudentPosts','boards',boards,'updatedAt',stamp);
   insert into public.startoday_resource_options(class_id,owner_id,id,data) values(cid,c.owner_id,'main',value) on conflict(class_id,id) do update set data=excluded.data,updated_at=now();changed:=true;
+ elsif action='boards_save' then
+  if not teacher then raise exception 'RESOURCE_FORBIDDEN';end if;
+  if jsonb_typeof(payload->'boards') is distinct from 'array' or jsonb_array_length(payload->'boards') not between 1 and 20 then raise exception 'RESOURCE_INVALID_BOARD';end if;
+  boards:=public.startoday_resource_boards(payload->'boards');
+  value:=jsonb_build_object('id','main','allowStudentPosts',coalesce((select data->'allowStudentPosts' from public.startoday_resource_options where class_id=cid and id='main'),'false'::jsonb),'boards',boards,'updatedAt',stamp);
+  insert into public.startoday_resource_options(class_id,owner_id,id,data) values(cid,c.owner_id,'main',value) on conflict(class_id,id) do update set data=excluded.data,updated_at=now();
+  -- 없어진 보드의 글은 첫 보드로 옮긴다.
+  update public.startoday_resource_posts set data=data||jsonb_build_object('boardId',boards->0->>'id','version',coalesce((data->>'version')::integer,0)+1,'updatedAt',stamp),updated_at=now() where class_id=cid and data->>'deletedAt' is null and not exists(select 1 from jsonb_array_elements(boards) b where b->>'id'=data->>'boardId');
+  changed:=true;
  elsif action in ('post_save','post_delete') then
   rid:=payload->>'id';if rid is null or rid !~ '^[A-Za-z0-9_:-]{1,100}$' then raise exception 'RESOURCE_INVALID_ID';end if;
   select data into old from public.startoday_resource_posts where class_id=cid and id=rid;
@@ -1459,7 +1487,10 @@ begin
   else
    content:=public.startoday_resource_content(payload);
    if payload ? 'pinned' and jsonb_typeof(payload->'pinned') is distinct from 'boolean' then raise exception 'RESOURCE_INVALID_PIN';end if;
-   value:=content||jsonb_build_object('id',rid,'authorId',case when old is not null then old->'authorId' when teacher then 'null'::jsonb else to_jsonb(sid) end,'pinned',case when teacher then coalesce(payload->'pinned','false'::jsonb) else coalesce(old->'pinned','false'::jsonb) end,'createdAt',coalesce(old->>'createdAt',stamp),'updatedAt',stamp,'version',coalesce((old->>'version')::integer,0)+1);
+   boards:=public.startoday_resource_boards(coalesce((select data->'boards' from public.startoday_resource_options where class_id=cid and id='main'),'[]'::jsonb));
+   board_id:=coalesce(nullif(payload->>'boardId',''),old->>'boardId',boards->0->>'id');
+   if not exists(select 1 from jsonb_array_elements(boards) b where b->>'id'=board_id) then raise exception 'RESOURCE_INVALID_BOARD';end if;
+   value:=content||jsonb_build_object('id',rid,'boardId',board_id,'authorId',case when old is not null then old->'authorId' when teacher then 'null'::jsonb else to_jsonb(sid) end,'pinned',case when teacher then coalesce(payload->'pinned','false'::jsonb) else coalesce(old->'pinned','false'::jsonb) end,'createdAt',coalesce(old->>'createdAt',stamp),'updatedAt',stamp,'version',coalesce((old->>'version')::integer,0)+1);
    insert into public.startoday_resource_posts(class_id,owner_id,id,data) values(cid,c.owner_id,rid,value) on conflict(class_id,id) do update set data=excluded.data,updated_at=now();
   end if;changed:=true;
  elsif action='read' then

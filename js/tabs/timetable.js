@@ -110,7 +110,7 @@ export function calendarView() {
   })}${btn(state.calendarMode === 'month' ? '주간 보기' : '월간 보기', () => {
     state.calendarMode = state.calendarMode === 'month' ? 'week' : 'month';
     render();
-  })}${actionPopover('시간표 도구',[{label:'주말 일정 정리',action:weekendEventsDialog},{label:'기본안 일괄 배포',action:bulkTimetable},{label:'시수 계산',action:hoursDialog}])}</div></div>
+  })}${actionPopover('시간표 도구',[{label:'기본안 일괄 배포',action:bulkTimetable},{label:'시수 계산',action:hoursDialog}])}</div></div>
   <div class="row schedule-filters" role="group" aria-label="달력에 표시할 항목">${SCHEDULE_FILTERS.map(([key, label]) => btn(label, () => {
     state.calendarFilters[key] = !state.calendarFilters[key];
     render();
@@ -121,10 +121,6 @@ export function calendarView() {
     <div class="schedule-side">${scheduleEventsCard()}${scheduleAssignmentsCard()}${scheduleRoutinesCard()}</div>
     ${scheduleManagePanel()}
   </div>`;
-}
-function weekendEventsDialog(){
- const ops=C.weekendEventDeleteOps(db());
- modal('주말 일정 정리',`<p>현재 저장된 토요일·일요일 일정은 <strong>${ops.length}개</strong>입니다.</p><p>확인하면 이 일정들을 한 번에 삭제합니다. 수업·과제·설정의 학사일정은 변경하지 않습니다.</p>`,ops.length?async()=>{await commit(C.weekendEventDeleteOps(db()).filter(op=>ops.some(confirmed=>confirmed.id===op.id)));closeModal();}:null,'주말 일정 삭제');
 }
 // 일정 등록 창에서 탭을 바꾸면 작성 중인 내용이 사라지므로, 고친 칸이 있으면 한 번 확인한다.
 function hasEventDraft() {

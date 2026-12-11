@@ -32,15 +32,23 @@ let studentEconomyTab = 'assets',
   studentEconomySaving = false,
   studentSquareTab = 'meetings';
 let avatarTab = 'closet', avatarCategory = '캐릭터', avatarSaving = false;
-// 옷 가게 미리보기: 상점에서 누른 물건을 무대에 임시로만 올려 본다.
+// 옷 가게 미리보기: 상점에서 누른 물건을 무대에 임시로만 올려 본다. 카테고리별로 하나씩
+// 동시에 미리볼 수 있어 배경을 눌러도 캐릭터·머리·옷 미리보기가 풀리지 않는다.
 // 구매·장착·잔액에 전혀 손대지 않는 화면 상태라 store/db에는 저장하지 않는다.
-let avatarPreview = null;
-function avatarPreviewItem() {
-  return avatarPreview ? C.AVATAR_CATALOG.find(item => item.id === avatarPreview) || null : null;
+let avatarPreview = {};
+function avatarPreviewItem(category) {
+  const id = category ? avatarPreview[category] : null;
+  return id ? C.AVATAR_CATALOG.find(item => item.id === id) || null : null;
+}
+function avatarPreviewItems() {
+  return Object.entries(avatarPreview).map(([category, id]) => C.AVATAR_CATALOG.find(item => item.id === id && item.category === category)).filter(Boolean);
+}
+function clearAvatarPreview() {
+  avatarPreview = {};
 }
 
 export function studentViewScrollKey() {
-  return [state.impersonatingStudentId || state.studentUser?.id || 'login', studentSection, studentSquareTab, praiseStudentMode(), studentEconomyTab, studentEconomyCategory, avatarTab, avatarCategory, avatarPreview || ''].join(':');
+  return [state.impersonatingStudentId || state.studentUser?.id || 'login', studentSection, studentSquareTab, praiseStudentMode(), studentEconomyTab, studentEconomyCategory, avatarTab, avatarCategory, JSON.stringify(avatarPreview)].join(':');
 }
 function openStudentBooks(){
   resetStudentBooks();
@@ -59,42 +67,78 @@ function avatarViewState(data) {
   return C.avatarSnapshot({avatarOwned:data.avatar?.owned,avatarEquipped:data.avatar?.equipped});
 }
 function avatarLayer(data, category) {
-  const preview = avatarPreviewItem();
-  if (preview && preview.category === category) return `<img src="${esc(preview.image)}" class="avatar-layer avatar-layer-${category}" alt="" draggable="false" data-avatar-item="${esc(preview.id)}" data-avatar-preview="true">`;
+  const preview = avatarPreviewItem(category);
+  if (preview) return `<img src="${esc(preview.image)}" class="avatar-layer avatar-layer-${category}" alt="" draggable="false" data-avatar-item="${esc(preview.id)}" data-avatar-preview="true">`;
   const avatar = avatarViewState(data);
   const item = C.AVATAR_CATALOG.find(item => item.category === category && avatar.owned.includes(item.id) && avatar.equipped[category] === item.id);
   return item ? `<img src="${esc(item.image)}" class="avatar-layer avatar-layer-${category}" alt="" draggable="false" data-avatar-item="${esc(item.id)}">` : '';
 }
 function studentAvatarScene(data, options = {}) {
   const avatar = avatarViewState(data), mascot = C.avatarMascotItem(avatar),
-    preview = avatarPreviewItem(),
+    preview = avatarPreviewItems(),
+    characterPreview = avatarPreviewItem('캐릭터'),
     // 미리보기 중인 머리·옷은 마스코트를 장착했어도 무대에 올려 본다.
-    layers = preview && (preview.category === '머리' || preview.category === '옷') ? ['옷', '머리', '효과'] : mascot ? ['효과'] : ['옷', '머리', '효과'],
+    layers = preview.some(item => item.category === '머리' || item.category === '옷') ? ['옷', '머리', '효과'] : mascot ? ['효과'] : ['옷', '머리', '효과'],
     // 미리보기 중에는 움직이는 버전을 멈추고 미리보는 물건을 정적으로 크게 보여 준다.
     // 학생화면 대시보드(home)에서는 기본 별을 투명 배경의 움직이는 WebP로 보여 준다.
     // 마스코트를 장착했으면 움직이는 버전은 없고 그 마스코트의 정적 이미지가 나온다.
     // 옷장 화면은 정적 WebP만 쓴다. 교사 대시보드에는 캐릭터가 없고,
     // 교실화면 학생 카드는 정적 WebP만 쓴다.
-    moving = !preview && options.moving ? C.avatarMascotMoving(avatar) : null,
-    portrait = preview && preview.category === '캐릭터'
-      ? `<img src="${esc(preview.image)}" alt="" class="student-profile-image" draggable="false" data-avatar-preview="true">`
+    moving = !preview.length && options.moving ? C.avatarMascotMoving(avatar) : null,
+    portrait = characterPreview
+      ? `<img src="${esc(characterPreview.image)}" alt="" class="student-profile-image" draggable="false" data-avatar-preview="true">`
       : moving
       // 애니메이션 WebP 자체가 투명 배경이라 흰 네모가 보이지 않는다. 소리는 없다.
       ? `<img src="${esc(moving)}" alt="" class="student-profile-image student-profile-moving" draggable="false">`
       : `<img src="${esc(C.avatarMascotImage(avatar))}" alt="" class="student-profile-image" draggable="false">`;
   return `<div class="student-character-scene"><div class="student-avatar-background" data-character-slot="background">${avatarLayer(data,'배경')}</div><div class="student-avatar-objects" data-character-slot="objects"></div><span class="student-character-shadow" aria-hidden="true"></span>${btn(`${portrait}<span class="student-character-equipment" data-character-slot="equipment" aria-hidden="true">${layers.map(category=>avatarLayer(data,category)).join('')}</span><span class="student-character-greeting" aria-hidden="true"></span>`, bounceStudentCharacter, 'student-character-layers', 'aria-label="캐릭터 인사" title="눌러서 캐릭터와 인사해요"')}</div>`;
 }
+let avatarViewData = null;
 function studentAvatarView(data) {
+  avatarViewData = data;
   const avatar=avatarViewState(data);
   const balance=Number.isFinite(data.economy?.balance)?data.economy.balance:0;
-  const preview=avatarPreviewItem();
+  const previews=avatarPreviewItems();
   const list=C.AVATAR_CATALOG.filter(item=>avatarTab==='closet' ? avatar.owned.includes(item.id) : item.category===avatarCategory && !item.shopHidden);
   // 학생 화면에는 '아바타' 탭을 따로 두지 않고 '내 옷장'만 둔다. 옷 가게는
   // 옷장 안의 버튼으로만 들어갔다가 '내 옷장으로 돌아가기'로 돌아온다.
-  return `<main class="student-avatar-manager student-home-village"><h1>내 옷장</h1><p>보유 ${points(balance)}</p><div class="student-avatar-stage"${preview?` data-preview-item="${esc(preview.id)}"`:''}>${studentAvatarScene(data)}</div>${preview?`<p class="student-avatar-preview-note">미리보기 중: ${esc(preview.name)} · 아직 구매하지 않았어요 ${btn('미리보기 끄기',()=>{avatarPreview=null;render();},'student-preview-close','aria-label="미리보기 끄기"')}</p>`:''}${avatarTab==='closet'?btn('옷 가게 가기',()=>{avatarTab='shop';avatarPreview=null;render();},'student-shop-open','aria-label="옷 가게 가기"'):`<div class="student-avatar-shop-actions">${btn('← 내 옷장으로 돌아가기',()=>{avatarTab='closet';avatarPreview=null;render();},'student-closet-back','aria-label="내 옷장으로 돌아가기"')}</div><nav class="economy-subtabs">${['캐릭터','머리','옷','효과','배경'].map(category=>btn(category,()=>{avatarCategory=category;render();},avatarCategory===category?'active':'')).join('')}</nav>`}<div class="avatar-catalog">${list.map(item=>{
-    const owned=avatar.owned.includes(item.id),equipped=avatar.equipped[item.category]===item.id,action=avatarTab==='closet'?'equip':'buy';
-    return `<article class="avatar-item" data-avatar-id="${esc(item.id)}" data-avatar-category="${esc(item.category)}"><div class="avatar-item-thumb"><img src="${esc(item.image)}" alt="${esc(item.name)}" draggable="false"></div><h3>${esc(item.name)}</h3><small>${esc(item.category)} · ${points(item.price)}</small><p>${esc(item.description || '')}</p>${btn(avatarTab==='closet'?(equipped?'장착 해제':'장착'):(owned?'보유 중':'구매'),()=>studentAvatarAct(action,item.id),'',avatarSaving || avatarTab==='shop'&&(owned || balance<item.price)?'disabled':'')}${avatarTab==='shop'?btn(avatarPreview?.id===item.id?'미리보기 끄기':'미리보기',()=>{avatarPreview=avatarPreview===item.id?null:item.id;render();},'student-preview-toggle',`aria-label="${avatarPreview?.id===item.id?'미리보기 끄기':'미리보기'}: ${esc(item.name)}"`):''}</article>`;
+  return `<main class="student-avatar-manager student-home-village" data-avatar-tab="${avatarTab}"><h1>내 옷장</h1><p>보유 ${points(balance)}</p><div class="student-avatar-stage"${previews.length?` data-preview-item="${esc(previews.map(item=>item.id).join(','))}"`:''}>${studentAvatarScene(data)}</div><p id="student-avatar-preview-note" class="student-avatar-preview-note" ${previews.length?'':'hidden'}>${previews.length?`미리보기 중: ${esc(previews.map(item=>item.category+' '+item.name).join(' · '))} <span class="muted">아직 구매하지 않았어요</span>${btn('미리보기 모두 끄기',()=>{clearAvatarPreview();refreshAvatarPreview();},'student-preview-close','data-avatar-preview-clear aria-label="미리보기 모두 끄기"')}`:''}</p>${avatarTab==='closet'?btn('옷 가게 가기',()=>{avatarTab='shop';clearAvatarPreview();render();},'student-shop-open','aria-label="옷 가게 가기"'):`<div class="student-avatar-shop-actions">${btn('← 내 옷장으로 돌아가기',()=>{avatarTab='closet';clearAvatarPreview();render();},'student-closet-back','aria-label="내 옷장으로 돌아가기"')}</div><nav class="economy-subtabs">${['캐릭터','머리','옷','효과','배경'].map(category=>btn(category,()=>{avatarCategory=category;render();},avatarCategory===category?'active':'',`aria-pressed="${avatarCategory===category}"`)).join('')}</nav>`}<div class="avatar-catalog">${list.map(item=>{
+    const owned=avatar.owned.includes(item.id),equipped=avatar.equipped[item.category]===item.id,action=avatarTab==='closet'?'equip':'buy',previewing=avatarPreview[item.category]===item.id;
+    return `<article class="avatar-item${previewing?' is-previewing':''}" data-avatar-id="${esc(item.id)}" data-avatar-category="${esc(item.category)}"><div class="avatar-item-thumb"><img src="${esc(item.image)}" alt="${esc(item.name)}" draggable="false"></div><h3>${esc(item.name)}</h3><small>${esc(item.category)} · ${points(item.price)}</small><p>${esc(item.description || '')}</p>${btn(avatarTab==='closet'?(equipped?'장착 해제':'장착'):(owned?'보유 중':'구매'),()=>studentAvatarAct(action,item.id),'',avatarSaving || avatarTab==='shop'&&(owned || balance<item.price)?'disabled':'')}${avatarTab==='shop'?btn(previewing?'미리보기 끄기':'미리보기',()=>toggleAvatarPreview(data,item),'student-preview-toggle',`aria-pressed="${previewing}" aria-label="${previewing?'미리보기 끄기':'미리보기'}: ${esc(item.name)}"`):''}</article>`;
   }).join('') || `<p class="muted">${avatarTab==='closet'?'옷 가게에서 나만의 물건을 골라 보세요.':'이 카테고리는 아직 준비 중이에요.'}</p>`}</div></main>`;
+}
+// 미리보기 버튼은 전체 화면을 다시 그리지 않고 무대와 버튼만 바꾼다(스크롤이 튀지 않게).
+function toggleAvatarPreview(data, item) {
+  if (avatarPreview[item.category] === item.id) delete avatarPreview[item.category];
+  else avatarPreview[item.category] = item.id;
+  refreshAvatarPreview();
+}
+function refreshAvatarPreview() {
+  const data = avatarViewData;
+  if (!data || typeof document.querySelector !== 'function') return;
+  const stage = document.querySelector('.student-avatar-manager .student-avatar-stage');
+  if (stage) {
+    stage.innerHTML = studentAvatarScene(data);
+    const ids = avatarPreviewItems().map(item => item.id);
+    if (ids.length) stage.dataset.previewItem = ids.join(','); else delete stage.dataset.previewItem;
+  }
+  const items = avatarPreviewItems(), note = typeof document.getElementById === 'function' ? document.getElementById('student-avatar-preview-note') : null;
+  if (note) {
+    note.hidden = !items.length;
+    note.innerHTML = items.length ? `미리보기 중: ${esc(items.map(item => item.category + ' ' + item.name).join(' · '))} <span class="muted">아직 구매하지 않았어요</span>${btn('미리보기 모두 끄기',()=>{clearAvatarPreview();refreshAvatarPreview();},'student-preview-close','data-avatar-preview-clear aria-label="미리보기 모두 끄기"')}` : '';
+  }
+  if (typeof document.querySelectorAll !== 'function') return;
+  for (const article of document.querySelectorAll('.avatar-item[data-avatar-id]')) {
+    const item = C.AVATAR_CATALOG.find(row => row.id === article.dataset.avatarId),
+      on = !!item && avatarPreview[item.category] === item.id;
+    article.classList.toggle('is-previewing', on);
+    const button = article.querySelector('.student-preview-toggle');
+    if (button) {
+      button.textContent = on ? '미리보기 끄기' : '미리보기';
+      button.setAttribute('aria-pressed', String(on));
+      button.setAttribute('aria-label', `${on ? '미리보기 끄기' : '미리보기'}: ${item?.name || ''}`);
+    }
+  }
 }
 async function studentAvatarAct(action,itemId) {
   if (avatarSaving) return;
@@ -113,13 +157,13 @@ async function studentAvatarAct(action,itemId) {
     } else {
       if (!credentials || !store.client) throw Error('다시 로그인해 주세요.');
       const {data,error}=await store.client.rpc('startoday_avatar_'+action,{...studentRpcIdentity(credentials.identity),p_password:credentials.password,p_item_id:itemId});
-      if(error)throw Error(['PGRST202','42883'].includes(error.code)?'아바타 기능을 사용하려면 Supabase에서 최신 schema.sql을 실행해 주세요.':economyMessage(error));
+      if(error)throw Error(['PGRST202','42883'].includes(error.code)?'캐릭터 기능을 사용하려면 Supabase에서 최신 schema.sql을 실행해 주세요.':economyMessage(error));
       if(credentials!==checkerCredentials||id!==state.studentUser?.id)return;
-      if(!data?.snapshot?.student)throw Error('아바타 정보를 확인하지 못했습니다.');
+      if(!data?.snapshot?.student)throw Error('캐릭터 정보를 확인하지 못했습니다.');
       state.studentSnapshot=data.snapshot;store.signalChange('cloud',data.classId,data.revision);
     }
     if(id!==(state.impersonatingStudentId || state.studentUser?.id))return;
-    if(action==='buy'){avatarTab='closet';avatarPreview=null;}
+    if(action==='buy'){avatarTab='closet';clearAvatarPreview();}
     avatarSaving=false;
     render();rendered=true;toast(action==='buy'?'옷장에 담았어요.':'장착 상태를 저장했어요.');
   } finally {
@@ -526,10 +570,28 @@ export async function submitMission(task) {
     }
   });
 }
-function studentTasksView(data) {
+function studentSplitTasks(data) {
   const missions = data.tasks.filter(task => !task.isQuest && ['text', 'photo'].includes(task.submissionMode)),
     checkTasks = data.tasks.filter(task => !task.isQuest && !['text', 'photo'].includes(task.submissionMode));
-  return `<main class="student-tasks-page"><section class="student-card student-tasks-card"><h2 class="student-card-title">${icon('assignments')}<span>할 일</span></h2><h3 class="student-section-heading">오늘 할 일</h3>${taskList(checkTasks)}<h3 class="student-section-heading">미션</h3>${missionTaskList(missions)}<h3 class="student-section-heading">매일 챙기기</h3>${taskList(data.routines, true)}${studentUpcomingAssignments(data)}${(data.checkingAssignments || []).map(a => btn('🔍 내가 확인할 친구 과제: ' + esc(a.title), () => openCheckerChecklist(a.id), 'peer-checker-card')).join('')}</section><section class="student-card student-long-assignments"><h2 class="student-card-title">${icon('book')}<span>도전</span></h2>${studentLongAssignments(data.tasks.filter(task => task.isQuest))}</section></main>`;
+  return {missions, checkTasks};
+}
+// '오늘' 홈: 오늘 바로 체크할 일과 매일 챙기기를 먼저 보여 준다.
+function studentTodayTasksCard(data) {
+  const {missions, checkTasks} = studentSplitTasks(data),
+    all = [...checkTasks, ...data.routines],
+    done = all.filter(task => ['완료', '늦게완료', '면제'].includes(task.status)).length;
+  return `<section class="student-card student-today-tasks-card" aria-labelledby="student-today-tasks-title"><h2 class="student-card-title" id="student-today-tasks-title">${icon('assignments')}<span>오늘 할 일</span><small>${done}/${all.length}</small></h2><h3 class="student-section-heading">과제</h3>${taskList(checkTasks)}<h3 class="student-section-heading">매일 챙기기</h3>${taskList(data.routines, true)}${(data.checkingAssignments || []).map(a => btn('🔍 내가 확인할 친구 과제: ' + esc(a.title), () => openCheckerChecklist(a.id), 'peer-checker-card')).join('')}${missions.length ? `<p class="student-today-missions">보낼 미션 ${missions.length}개 ${btn('할 일에서 보내기', () => { studentSection = 'tasks'; render(); }, 'student-today-missions-open')}</p>` : ''}</section>`;
+}
+function studentTimetableCard(data) {
+  return `<section class="student-card student-timetable-card"><h2 class="student-card-title">${icon('calendar')}<span>오늘의 일정</span></h2><div class="student-today-events">${studentTodayEvents(data)}</div>${studentDaySchedule(data)}</section>`;
+}
+function studentCalendarCard(data, student) {
+  return `<section class="student-card student-calendar-card"><h2 class="student-card-title">${icon('calendar')}<span>과제·일정 달력</span></h2>${studentCalendarView(data, student.id)}</section>`;
+}
+// '할 일' 탭: 과제·미션·매일 챙기기에 오늘 일정과 날짜별 달력을 함께 둔다.
+function studentTasksView(data, student) {
+  const {missions, checkTasks} = studentSplitTasks(data);
+  return `<main class="student-tasks-page"><section class="student-card student-tasks-card"><h2 class="student-card-title">${icon('assignments')}<span>과제</span></h2><h3 class="student-section-heading">오늘 할 일</h3>${taskList(checkTasks)}<h3 class="student-section-heading">미션</h3>${missionTaskList(missions)}<h3 class="student-section-heading">매일 챙기기</h3>${taskList(data.routines, true)}${studentUpcomingAssignments(data)}</section>${studentTimetableCard(data)}${studentCalendarCard(data, student)}<section class="student-card student-long-assignments"><h2 class="student-card-title">${icon('book')}<span>도전</span></h2>${studentLongAssignments(data.tasks.filter(task => task.isQuest))}</section></main>`;
 }
 function studentNewsCard(data) {
   const news=unreadNotifications(data,studentNotificationScope(data));
@@ -551,7 +613,7 @@ export function renderStudentShell() {
     studentEconomyCategory = '전체';
     avatarTab = 'closet';
     avatarCategory = '캐릭터';
-    avatarPreview = null;
+    clearAvatarPreview();
   }
   const economyNavigation = `<nav class="economy-subtabs" aria-label="학생 화면">${STUDENT_MAIN_TABS.map(({key,label,icon:tabIcon})=>btn(icon(tabIcon)+`<span>${label}</span>`,()=>{studentSection=key;render();if(key==='economy')studentFinanceAct('refresh').catch(error=>toast(economyMessage(error)));},studentSection===key?'active':'',`aria-pressed="${studentSection===key}"`)).join('')}</nav>`;
   const economyContent = () => studentEconomyView(data.economy, studentEconomyTab, studentEconomyCategory, tab => {
@@ -562,7 +624,7 @@ export function renderStudentShell() {
   }, category => {
     studentEconomyCategory = category;
     render();
-  }, studentEconomyAct, studentFinanceAct, studentJobsAct, ()=>{studentSection='avatar';avatarTab='closet';avatarPreview=null;render();});
+  }, studentEconomyAct, studentFinanceAct, studentJobsAct, ()=>{studentSection='avatar';avatarTab='closet';clearAvatarPreview();render();});
   const titleButton = () => btn(C.kingdomBadge(data.student, data.titleCounts, data.titleConfig)||'칭호도감', openKingdomCodex, 'kingdom-title-button', 'aria-label="칭호도감 열기"');
   const profileAreas = Object.fromEntries(C.areaScoreEntries(data.score.areas || {}));
   const progress=C.studentTodayProgress(data);
@@ -572,11 +634,11 @@ export function renderStudentShell() {
   // 프로필 카드: 왼쪽은 히어로(별자리·이름·별 개수) + 칭호·옷장 버튼 + 영역별
   // 점수를 합친 정사각형 정보 패널, 오른쪽은 캐릭터 무대 정사각형 프레임.
   // 태블릿 가로에서는 나란히, 세로·좁은 화면에서는 캐릭터가 위로 쌓인다.
-  const profileCard = `<section class="student-card student-growth student-profile-card" aria-label="내 프로필"><div class="student-profile-main"><div class="student-profile-info-panel">${constellationHero('오늘 내 별자리',progress.done,progress.total,'개',{content:profileHeading,className:'student-profile-header'})}<div class="student-profile-controls">${titleButton()}${btn('내 옷장',()=>{studentSection='avatar';avatarTab='closet';avatarPreview=null;render();},'student-wardrobe-open','aria-label="내 옷장 열기"')}</div><div class="student-profile-areas" aria-label="영역별 별 개수">${C.KINGDOM_DOMAINS.map(domain => {
+  const profileCard = `<section class="student-card student-growth student-profile-card" aria-label="내 프로필"><div class="student-profile-main"><div class="student-profile-info-panel">${constellationHero('오늘 내 별자리',progress.done,progress.total,'개',{content:profileHeading,className:'student-profile-header'})}<div class="student-profile-controls">${titleButton()}${btn('내 옷장',()=>{studentSection='avatar';avatarTab='closet';clearAvatarPreview();render();},'student-wardrobe-open','aria-label="내 옷장 열기"')}</div><div class="student-profile-areas" aria-label="영역별 별 개수">${C.KINGDOM_DOMAINS.map(domain => {
     const label = data.titleConfig?.labels?.[domain.id] || domain.label;
     return `<div><span>${esc(label)}</span><strong>${esc(profileAreas[label] || 0)}</strong></div>`;
   }).join('')}</div><div class="student-profile-today-lines" role="status">${data.routines.length?`<span>오늘 챙기기 ${routineDone}/${data.routines.length}개</span>`:''}<span>새 소식 ${newsCount}건</span></div></div><div class="student-avatar-stage">${studentAvatarScene(data, {moving:true})}</div></div></section>`;
-  return `<div class="student-shell">${state.impersonatingStudentId ? `<aside class="student-preview-banner">👁️ 선생님 대리 접속 모드${btn('교사 화면으로 돌아가기', leaveStudentView)}</aside>` : ''}<div class="student-home-topbar"><header class="student-header"><strong class="student-site-name"><img class="student-brand-logo" src="assets/logo-icon.webp" alt="" width="30" height="30">오늘의 별</strong><small class="student-header-class">${esc(data.schoolName || recentStudentSchool().name || '')} ${esc(data.className)}</small><div class="student-header-actions">${studentNotificationBell(data)}${state.impersonatingStudentId ? '' : btn('로그아웃', leaveStudentView, 'student-logout')}</div></header>${economyNavigation}</div>${studentSection === 'square' ? studentSquareView(data,student) : studentSection === 'economy' ? `<main class="student-economy">${economyContent()}</main>` : studentSection === 'tasks' ? studentTasksView(data) : studentSection === 'avatar' ? studentAvatarView(data) : `<main class="student-dashboard student-home-village">${profileCard}<section class="student-card student-timetable-card"><h2 class="student-card-title">${icon('calendar')}<span>오늘의 일정</span></h2><div class="student-today-events">${studentTodayEvents(data)}</div>${studentDaySchedule(data)}</section>${studentNewsCard(data)}${studentBooksShortcut(data)}<section class="student-card student-calendar-card"><h2 class="student-card-title">${icon('calendar')}<span>과제·일정 달력</span></h2>${studentCalendarView(data, student.id)}</section><section class="student-card student-praise-card"><h2 class="student-card-title">${icon('medal')}<span>선생님의 칭찬 편지함</span></h2>${(data.praise || []).filter(r => r.kind === '칭찬').map(r => `<article class="student-praise"><small>${esc(C.formatDate(r.date))}${r.period ? ' ' + esc(r.period) : ''}</small><div class="record-content-line">${C.recordAreas(r).map(area => `<span class="badge">${esc(area)}</span>`).join('')}<span class="body">${esc(r.text)}</span></div></article>`).join('') || '<p class="student-empty">선생님의 따뜻한 칭찬이 여기에 차곡차곡 쌓여요! 오늘도 힘내요 ⭐</p>'}</section></main>`}</div>`;
+  return `<div class="student-shell">${state.impersonatingStudentId ? `<aside class="student-preview-banner">👁️ 선생님 대리 접속 모드${btn('교사 화면으로 돌아가기', leaveStudentView)}</aside>` : ''}<div class="student-home-topbar"><header class="student-header"><strong class="student-site-name"><img class="student-brand-logo" src="assets/logo-icon.webp" alt="" width="30" height="30">오늘의 별</strong><small class="student-header-class">${esc(data.schoolName || recentStudentSchool().name || '')} ${esc(data.className)}</small><div class="student-header-actions">${studentNotificationBell(data)}${state.impersonatingStudentId ? '' : btn('로그아웃', leaveStudentView, 'student-logout')}</div></header>${economyNavigation}</div>${studentSection === 'square' ? studentSquareView(data,student) : studentSection === 'economy' ? `<main class="student-economy">${economyContent()}</main>` : studentSection === 'tasks' ? studentTasksView(data, student) : studentSection === 'avatar' ? studentAvatarView(data) : `<main class="student-dashboard student-home-village">${profileCard}${studentTodayTasksCard(data)}${studentNewsCard(data)}${studentBooksShortcut(data)}<section class="student-card student-praise-card"><h2 class="student-card-title">${icon('medal')}<span>선생님의 칭찬 편지함</span></h2>${(data.praise || []).filter(r => r.kind === '칭찬').map(r => `<article class="student-praise"><small>${esc(C.formatDate(r.date))}${r.period ? ' ' + esc(r.period) : ''}</small><div class="record-content-line">${C.recordAreas(r).map(area => `<span class="badge">${esc(area)}</span>`).join('')}<span class="body">${esc(r.text)}</span></div></article>`).join('') || '<p class="student-empty">선생님의 따뜻한 칭찬이 여기에 차곡차곡 쌓여요! 오늘도 힘내요 ⭐</p>'}</section></main>`}</div>`;
 }
 function studentSquareView(data, student) {
   setTimeout(()=>revealSelectedSquareTab(document.querySelector('.student-square>.square-subtabs')),0);

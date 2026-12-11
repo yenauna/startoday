@@ -378,7 +378,8 @@ try {
   assert.equal(await page.locator('.student-task.is-overdue').filter({
     hasText: '밀린 과제'
   }).count(), 1);
-  // Since patch 27, lesson memos are public on the lesson day.
+  // Since patch 27, lesson memos are public on the lesson day. 오늘 일정·달력은 '할 일' 탭에 있다.
+  await page.getByRole('button',{name:'할 일',exact:true}).click();
   assert((await page.locator('.student-timetable-card').textContent()).includes('PRIVATE_TEACHER'));
   assert(!(await page.locator('.student-calendar-card').textContent()).includes('PRIVATE_TEACHER'));
   const letter = page.locator('.student-praise').filter({

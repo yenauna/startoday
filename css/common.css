@@ -206,6 +206,13 @@ a{color:var(--st-ink-strong)}
   --st-selected-text: #22201D;
   --st-selected-border: #8F887F;
   --st-selected-ring: rgba(34,30,26,.14);
+  /* 선택·눌림: 흰 버튼 위에서도 한눈에 눌린 상태로 보이도록 따뜻한 회갈색을 채우고 안쪽으로 음각한다. */
+  --st-pressed-bg: #E7E0D6;
+  --st-pressed-bg-strong: #DCD3C7;
+  --st-pressed-text: #1D1A17;
+  --st-pressed-edge: #6E665C;
+  --st-pressed-inset: inset 0 2px 5px rgba(34,30,26,.20), inset 0 -1px 0 rgba(255,255,255,.55);
+  --st-pressed-inset-strong: inset 0 2px 7px rgba(0,0,0,.42), inset 0 0 0 1px rgba(0,0,0,.18);
   --st-switch-off-bg: #E7E3DE;
   --st-switch-off-border: #B9B4AD;
   --st-switch-off-thumb: #7A746D;
@@ -3372,3 +3379,71 @@ input[type="checkbox"]:not(:where([role="switch"],.toggle,.switch,[data-custom-s
 }
 
 .settings-content [name="pointUnit"] { max-width:240px; }
+
+/* ── 2026-12-11 UI 개선 묶음 ───────────────────────────────────────────── */
+
+/* 1) 학생 홈 히어로: 칭호·옷장 줄 위의 빈 공간을 히어로가 차지하도록 세로로 늘린다. */
+#app .student-profile-info-panel .student-profile-header.constellation-hero { flex: 1 1 auto; align-content: center; min-height: 168px; max-height: 280px; }
+@media (max-width: 640px) {
+  #app .student-profile-info-panel .student-profile-header.constellation-hero { min-height: 150px; max-height: none; }
+}
+
+/* 2) 옷 가게: 캐릭터 무대를 위에 붙여 두고 상품 목록만 스크롤한다. */
+#app .student-avatar-manager[data-avatar-tab="shop"] .student-avatar-stage { position: sticky; top: 0; z-index: 6; width: 100%; max-width: 100%; aspect-ratio: auto; height: clamp(160px, 34vw, 220px); margin: 0 auto 6px; padding: 6px; border: 1px solid var(--nebula-edge); border-radius: var(--radius-card); background: var(--nebula-glass); box-shadow: var(--nebula-shadow); -webkit-backdrop-filter: blur(22px) saturate(150%); backdrop-filter: blur(22px) saturate(150%); }
+#app .student-avatar-manager[data-avatar-tab="shop"] .student-avatar-stage .student-character-scene { height: 100%; min-height: 0; }
+#app .student-avatar-manager[data-avatar-tab="shop"] .student-avatar-stage .student-profile-image { height: 100%; max-height: 100%; }
+#app .student-avatar-manager .avatar-item.is-previewing { border-color: var(--st-pressed-edge); box-shadow: var(--st-pressed-inset), var(--st-shadow-1); }
+#app .student-avatar-preview-note[hidden] { display: none; }
+
+/* 3) 기간 2단계 선택: 단위 줄과 그 단위의 빠른 기간 줄을 위아래로 둔다. */
+#app .student-period-step { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1); min-width: 0; }
+#app .student-period-units, #app .student-period-presets { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }
+#app .student-period-presets { padding-left: var(--space-1); border-left: 1px solid var(--st-control-edge); }
+@media (max-width: 640px) { #app .student-period-presets { padding-left: 0; border-left: 0; } }
+
+/* 4) 임원 지정: 직책 버튼 → 학생 명단 선택창. */
+.meeting-role-buttons { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-1); margin-block: var(--space-2); }
+.meeting-role-button { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 8px; width: 100%; min-height: 52px; padding: 8px 12px; text-align: left; white-space: normal; }
+.meeting-role-button .meeting-role-name { font-weight: 750; }
+.meeting-role-button .meeting-role-names { min-width: 0; font-size: 13px; color: var(--st-text-muted); overflow-wrap: anywhere; }
+.meeting-role-button .meeting-role-count { font-size: var(--type-label); color: var(--st-text-muted); }
+.meeting-role-button[aria-expanded="true"] { background: var(--st-pressed-bg); border-color: var(--st-pressed-edge); box-shadow: var(--st-pressed-inset); }
+.meeting-officer-picker { margin-block: var(--space-1) var(--space-2); padding: var(--space-2); border: 1px solid var(--nebula-edge); border-radius: var(--radius-card); background: var(--nebula-reading-glass); }
+.meeting-officer-picker[hidden], .meeting-officer-picker-grid[hidden] { display: none; }
+.meeting-officer-picker-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-1); margin-bottom: var(--space-1); }
+.meeting-officer-picker-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 6px; max-height: 320px; overflow: auto; }
+.meeting-officer-option { display: flex; align-items: center; gap: 6px; min-height: 36px; margin: 0; padding: 4px 8px; border: 1px solid var(--st-control-edge); border-radius: var(--control-radius); background: rgba(255,255,255,.7); }
+.meeting-officer-option:has(input:checked) { background: var(--st-pressed-bg); border-color: var(--st-pressed-edge); box-shadow: var(--st-pressed-inset); font-weight: 700; }
+@media (max-width: 640px) { .meeting-role-buttons { grid-template-columns: minmax(0, 1fr); } }
+
+/* 5) 여러 명에게 한꺼번에 지급. */
+.bulk-grant { display: grid; gap: var(--space-2); min-width: 0; }
+.bulk-grant-tools { align-items: center; gap: var(--space-1); }
+.bulk-grant-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 6px; max-height: 300px; overflow: auto; padding: 2px; }
+.bulk-grant-student { display: flex; align-items: center; gap: 6px; min-height: 36px; margin: 0; padding: 4px 8px; border: 1px solid var(--st-control-edge); border-radius: var(--control-radius); background: rgba(255,255,255,.72); }
+.bulk-grant-student:has(input:checked) { background: var(--st-pressed-bg); border-color: var(--st-pressed-edge); box-shadow: var(--st-pressed-inset); font-weight: 700; }
+.bulk-grant label { margin: 0; }
+
+/* 6) 오늘 할 일 카드. */
+#app .student-today-tasks-card .student-section-heading { margin-top: var(--space-2); }
+#app .student-today-tasks-card .student-section-heading:first-of-type { margin-top: var(--space-1); }
+#app .student-today-tasks-card .student-card-title small { margin-left: auto; font-size: var(--type-label); font-weight: 650; color: var(--st-text-muted); }
+#app .student-today-missions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1); margin-top: var(--space-2); font-size: 13px; }
+
+/* 7) 우리 반 담벼락: 여러 보드(페이지) 목록과 보드 안 화면. */
+#app .resource-board-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: var(--space-2); margin-block: var(--space-2); }
+#app .resource-board-card { display: flex; align-items: stretch; gap: 4px; min-width: 0; padding: 6px; border: 1px solid var(--nebula-edge); border-radius: var(--radius-card); background: var(--nebula-glass); box-shadow: var(--st-shadow-1); }
+#app .resource-board-open { display: flex; flex: 1 1 auto; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 0; min-height: 96px; padding: 10px; border: 0; background: transparent; box-shadow: none; text-align: left; white-space: normal; }
+#app .resource-board-open strong { font-size: var(--type-title); font-weight: 750; overflow-wrap: anywhere; }
+#app .resource-board-open small { color: var(--st-text-muted); font-size: var(--type-label); }
+#app .resource-board-icon { display: inline-flex; color: var(--st-text-muted); }
+#app .resource-board-tools { flex: 0 0 auto; flex-direction: column; align-items: flex-end; gap: 4px; }
+#app .resource-board-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1); margin-block: var(--space-1) var(--space-2); }
+#app .resource-board-title { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+#app .resource-board-title h3 { margin: 0; }
+#app .resource-board-title small { color: var(--st-text-muted); font-size: var(--type-label); }
+#app .resource-board-back { flex: 0 0 auto; }
+#app .resource-board-add { justify-self: start; }
+.resource-board-form { display: grid; gap: var(--space-2); min-width: 0; }
+#app .observation-completion dt { word-break: keep-all; }
+#app .resource-board-head .resource-board-tools { flex-direction: row; align-items: center; margin-left: auto; }

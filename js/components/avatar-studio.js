@@ -7,7 +7,7 @@ import { closeModal, modal } from './modal.js';
 import { slideAction } from '../shared/slide-action.js';
 
 /* 캐릭터는 기본 별(크림별)부터 시작한다. 학생 카드에도 마스코트가 보이고,
-   학생 화면의 아바타 탭에서 직접 사고 장착할 수 있다. 교사는 이 설정 화면에서
+   학생 화면의 내 옷장에서 직접 사고 장착할 수 있다. 교사는 이 설정 화면에서
    학생을 골라 캐릭터와 옷장을 확인·꾸밀 수 있다.
    학생이 이미 산 옷(students.avatarOwned·avatarEquipped)과 거래 기록은 그대로 읽어 보여 준다. */
 
@@ -40,11 +40,11 @@ function currentStudent() {
 export function avatarStudioView() {
   const list = studioStudents(),
     student = currentStudent();
-  if (!student) return `<section class="panel avatar-studio" data-settings-category="아바타" hidden><h3>아바타</h3><p class="muted">학생을 등록하면 이곳에서 캐릭터와 옷장을 확인할 수 있습니다.</p></section>`;
+  if (!student) return `<section class="panel avatar-studio" data-settings-category="캐릭터" hidden><h3>캐릭터</h3><p class="muted">학생을 등록하면 이곳에서 캐릭터와 옷장을 확인할 수 있습니다.</p></section>`;
   const avatar = C.avatarSnapshot(student),
     balance = C.studentBalance(db(), student.id),
     items = C.AVATAR_CATALOG.filter(item => studioTab === 'closet' ? avatar.owned.includes(item.id) : item.category === studioCategory && !item.shopHidden);
-  return `<section class="panel avatar-studio" data-settings-category="아바타" hidden><h3>아바타</h3><p class="muted">기본 캐릭터는 크림별입니다. 학생 카드에도 마스코트가 보이고, 학생은 아바타 탭에서 직접 사고 장착할 수 있습니다. 여기서도 학생을 골라 캐릭터와 옷장을 확인·꾸밀 수 있습니다. 학생이 이미 산 물건과 장착 상태는 그대로 남아 있습니다.</p><div class="avatar-studio-picker" role="group" aria-label="아바타를 볼 학생">${list.map(row => btn(esc(row.no) + '번 ' + esc(row.name), () => {
+  return `<section class="panel avatar-studio" data-settings-category="캐릭터" hidden><h3>캐릭터</h3><p class="muted">기본 캐릭터는 크림별입니다. 학생 카드에도 마스코트가 보이고, 학생은 내 옷장에서 직접 사고 장착할 수 있습니다. 여기서도 학생을 골라 캐릭터와 옷장을 확인·꾸밀 수 있습니다. 학생이 이미 산 물건과 장착 상태는 그대로 남아 있습니다.</p><div class="avatar-studio-picker" role="group" aria-label="캐릭터를 볼 학생">${list.map(row => btn(esc(row.no) + '번 ' + esc(row.name), () => {
     studioStudentId = row.id;
     render();
   }, row.id === student.id ? 'active' : '', `aria-pressed="${row.id === student.id}"`)).join('')}</div><div class="student-avatar-manager student-home-village avatar-studio-stage"><div class="student-avatar-stage">${avatarScene(avatar)}</div></div><div class="avatar-studio-summary"><strong class="avatar-studio-balance">${points(balance)}</strong><span class="muted">보유 ${avatar.owned.length}개 · 장착 ${Object.keys(avatar.equipped).length}개</span></div><nav class="economy-subtabs">${[['closet', '내 옷장'], ['shop', '옷 가게']].map(([tab, label]) => btn(label, () => {
@@ -81,7 +81,7 @@ export async function avatarStudioAct(action, itemId) {
     if (action === 'buy') studioTab = 'closet';
     toast(action === 'buy' ? '옷장에 담았어요.' : '장착 상태를 저장했어요.');
   } catch (error) {
-    toast(error?.message || '아바타 정보를 저장하지 못했습니다.');
+    toast(error?.message || '캐릭터 정보를 저장하지 못했습니다.');
   } finally {
     studioSaving = false;
     render();

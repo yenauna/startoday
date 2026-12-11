@@ -29,7 +29,7 @@ export function economyMessage(error) {
     AUTH_REQUIRED:'다시 로그인해 주세요.', MARKET_CLOSED:'거래 가능 시간 밖입니다. 평일 거래 시간을 확인하세요.',QUOTE_STALE:'시세가 30분 이상 지났습니다. 선생님께 갱신을 요청하세요.',INSUFFICIENT_SHARES:'매도 가능한 주식 수량이 부족합니다.',INVALID_FINANCE_CONFIG:'은행·주식 설정을 확인하세요.',SYMBOL_DISABLED:'현재 매수할 수 없는 종목입니다.',REQUEST_CONFLICT:'가격이나 주문 정보가 바뀌었습니다. 창을 닫고 다시 확인하세요.',INVALID_SHARES:'주식 수량은 양수이며 소수 넷째 자리까지 입력하세요.',
     AVATAR_ALREADY_OWNED: '이미 보유한 물건입니다.',
     AVATAR_NOT_OWNED: '보유한 물건만 장착할 수 있습니다.',
-    INVALID_AVATAR_ITEM: '아바타 물건을 확인하세요.',
+    INVALID_AVATAR_ITEM: '캐릭터 물건을 확인하세요.',
     RANDOM_COUPON_UNAVAILABLE: '지금은 랜덤 쿠폰을 구매할 수 없습니다.',
     INVALID_RANDOM_COUPON_CONFIG: '랜덤 쿠폰 설정을 확인하세요.',
     INVALID_TEACHER_ONLY: '교사 지급 전용 설정을 확인하세요.',
@@ -83,7 +83,7 @@ function economyAssetsView(data, list) {
   if (mode !== 'cards' && mode !== 'list') mode = globalThis.matchMedia?.('(max-width:640px)').matches ? 'cards' : 'list';
   const change = value => { try { localStorage.setItem('startoday_economy_view_mode', value); } catch {} render(); };
   const actions = student => `<div class="economy-asset-actions">${btn('돈', () => economyAdjustDialog(student))}${btn('물건', () => economyGiftDialog(student))}</div>`;
-  return `<section class="panel economy-assets"><div class="economy-assets-heading"><h3>자산 관리</h3><div class="economy-salary-action">${btn('월급 주기', () => economySalaryDialog(), 'primary economy-salary-open')}</div></div><div class="economy-assets-view-row"><small class="muted">학생 ${list.length}명</small><div class="row economy-view-switch" role="group" aria-label="자산 보기 방식">${btn('⊞ 카드형', () => change('cards'), mode === 'cards' ? 'active' : '', `aria-pressed="${mode === 'cards'}"`)}${btn('☰ 엑셀 목록형', () => change('list'), mode === 'list' ? 'active' : '', `aria-pressed="${mode === 'list'}"`)}</div></div>${mode === 'cards' ? `<div class="economy-asset-grid">${list.map(student => `<article class="economy-student-card" data-economy-student="${esc(student.id)}"><h3>${btn(esc(student.no) + '번 ' + esc(student.name), () => economyGiftDialog(student), 'economy-student-manage')}</h3><strong class="economy-asset-balance">${points(C.studentBalance(data, student.id))}</strong><p>보유 물건 ${C.studentHoldings(data, student.id).length}개</p><div class="row">${actions(student)}</div></article>`).join('')}</div>` : `<div class="table-wrap"><table class="economy-assets-table"><thead><tr><th>번호</th><th>이름</th><th>${pointUnit()} 잔액</th><th>보유 물건 수</th><th>지급/차감 액션</th></tr></thead><tbody>${list.map(student => `<tr data-economy-student="${esc(student.id)}"><td>${esc(student.no)}</td><td>${btn(esc(student.name), () => economyGiftDialog(student), 'economy-student-manage')}</td><td>${points(C.studentBalance(data, student.id))}</td><td>${C.studentHoldings(data, student.id).length}개</td><td>${actions(student)}</td></tr>`).join('')}</tbody></table></div>`}</section>`;
+  return `<section class="panel economy-assets"><div class="economy-assets-heading"><h3>자산 관리</h3><div class="row economy-assets-tools">${btn('여러 명에게 돈', () => economyBulkGrantDialog('money'))}${btn('여러 명에게 물건', () => economyBulkGrantDialog('item'))}${btn('월급 주기', () => economySalaryDialog(), 'primary economy-salary-open')}</div></div><div class="economy-assets-view-row"><small class="muted">학생 ${list.length}명</small><div class="row economy-view-switch" role="group" aria-label="자산 보기 방식">${btn('⊞ 카드형', () => change('cards'), mode === 'cards' ? 'active' : '', `aria-pressed="${mode === 'cards'}"`)}${btn('☰ 엑셀 목록형', () => change('list'), mode === 'list' ? 'active' : '', `aria-pressed="${mode === 'list'}"`)}</div></div>${mode === 'cards' ? `<div class="economy-asset-grid">${list.map(student => `<article class="economy-student-card" data-economy-student="${esc(student.id)}"><h3>${btn(esc(student.no) + '번 ' + esc(student.name), () => economyGiftDialog(student), 'economy-student-manage')}</h3><strong class="economy-asset-balance">${points(C.studentBalance(data, student.id))}</strong><p>보유 물건 ${C.studentHoldings(data, student.id).length}개</p><div class="row">${actions(student)}</div></article>`).join('')}</div>` : `<div class="table-wrap"><table class="economy-assets-table"><thead><tr><th>번호</th><th>이름</th><th>${pointUnit()} 잔액</th><th>보유 물건 수</th><th>지급/차감 액션</th></tr></thead><tbody>${list.map(student => `<tr data-economy-student="${esc(student.id)}"><td>${esc(student.no)}</td><td>${btn(esc(student.name), () => economyGiftDialog(student), 'economy-student-manage')}</td><td>${points(C.studentBalance(data, student.id))}</td><td>${C.studentHoldings(data, student.id).length}개</td><td>${actions(student)}</td></tr>`).join('')}</tbody></table></div>`}</section>`;
 }
 function economyGroupedItems(items, actions) {
   const groups = new Map();
@@ -147,6 +147,51 @@ function economyAdjustDialog(s) {
     render();
   });
 }
+
+// 여러 학생을 한 번에 골라 같은 금액이나 같은 물건을 지급한다.
+// 학생별 지급은 기존 한 명 지급과 같은 원장 기록을 하나씩 남기고, 실패한 학생은 따로 알린다.
+function economyBulkGrantDialog(kind, preset = new Set()) {
+  const list = students().sort((a, b) => a.no - b.no),
+    items = (db().shop_items || []).filter(item => !item.deletedAt && !item.isGroupBuy && item.stock !== 0);
+  if (!list.length) return toast('학생 명단이 없습니다.');
+  if (kind === 'item' && !items.length) return toast('지급할 물건이 없습니다. 상점 관리에서 먼저 등록하세요.');
+  const money = kind === 'money';
+  modal(money ? '여러 명에게 돈 주기' : '여러 명에게 물건 주기', `<div id="bulk-grant-form" class="bulk-grant"><p class="muted">${money ? '체크한 학생에게 같은 금액을 한 번에 지급합니다. 차감하려면 음수를 입력하세요.' : '체크한 학생에게 같은 물건을 한 장씩 지급합니다. 잔액은 바뀌지 않고, 수량이 있는 물건은 재고가 줄어듭니다.'}</p><div class="row bulk-grant-tools"><span class="muted" data-bulk-grant-count role="status">0명 선택</span>${btn('전체 선택', () => { document.querySelectorAll('#modal .bulk-grant [name=students]').forEach(input => input.checked = true); syncBulkGrantCount(); })}${btn('선택 해제', () => { document.querySelectorAll('#modal .bulk-grant [name=students]').forEach(input => input.checked = false); syncBulkGrantCount(); })}</div><div class="bulk-grant-grid">${list.map(student => `<label class="bulk-grant-student"><input type="checkbox" name="students" value="${esc(student.id)}" ${preset.has(student.id) ? 'checked' : ''}><span>${esc(student.no)}. ${esc(student.name)}</span></label>`).join('')}</div>${money ? input('금액 (지급은 양수, 차감은 음수)', 'amount', '', 'number', 'required step="1" min="-1000000000" max="1000000000"') + textarea('사유', 'memo', '') : `<label>지급할 물건<select name="itemId" required>${items.map(item => `<option value="${esc(item.id)}">${esc(item.name)}${item.stock === null ? ' · 무제한' : ' · ' + esc(item.stock) + '개 남음'}</option>`).join('')}</select></label>`}</div>`, async f => {
+    const ids = f.getAll('students'),
+      targets = list.filter(student => ids.includes(student.id));
+    if (!targets.length) throw Error('학생을 1명 이상 선택하세요.');
+    const amount = money ? Number(f.get('amount')) : 0, memo = money ? String(f.get('memo') || '') : '';
+    if (money && (!Number.isSafeInteger(amount) || amount === 0 || Math.abs(amount) > 1000000000)) throw Error('0이 아닌 정수 금액을 입력하세요.');
+    const item = money ? null : items.find(row => row.id === f.get('itemId'));
+    if (!item) throw Error('지급할 물건을 고르세요.');
+    if (item.stock !== null && item.stock < targets.length && !confirm(`${item.name} 재고가 ${item.stock}개뿐입니다. 남은 수량까지만 지급할까요?`)) return;
+    if (money && !confirm(`${targets.length}명에게 ${points(amount)}씩 ${amount > 0 ? '지급' : '차감'}할까요?`)) return;
+    if (!money && !confirm(`${targets.length}명에게 ${item.name}을(를) 한 장씩 지급할까요?`)) return;
+    const done = [];
+    try {
+      for (const student of targets) {
+        if (!money && item.stock !== null && (db().shop_items.find(row => row.id === item.id)?.stock ?? 0) <= 0) break;
+        if (money) await store.economyAction('adjust', student.id, null, amount, memo);
+        else await store.economyAction('gift', student.id, item.id);
+        done.push(student.no + '. ' + student.name);
+      }
+    } finally {
+      closeModal();
+      render();
+      const failed = targets.length - done.length;
+      toast(done.length ? `${done.length}명에게 ${money ? points(amount) : item.name}을(를) 지급했습니다.${failed ? ' ' + failed + '명은 지급하지 못했습니다.' : ''}` : '지급하지 못했습니다.');
+    }
+  }, '지급');
+  setTimeout(syncBulkGrantCount, 0);
+}
+function syncBulkGrantCount() {
+  const form = document.querySelector('#modal .bulk-grant'), output = form?.querySelector('[data-bulk-grant-count]');
+  if (!form || !output) return;
+  output.textContent = form.querySelectorAll('[name=students]:checked').length + '명 선택';
+}
+document.addEventListener('change', event => {
+  if (event.target.closest?.('.bulk-grant')) syncBulkGrantCount();
+});
 
 // ---- 월급 주기 ----
 // 설정과 미리보기를 한 창에서 바꾸고, 확인한 학생에게만 한 번에 지급한다(저장 한 번 = 원자적 커밋).
