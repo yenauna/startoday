@@ -811,7 +811,7 @@ export function validateBackup(x) {
   for (const s of d.students) if (!Number.isInteger(s.no) || s.no < 1 || typeof s.name !== 'string' || !s.name.trim()) throw Error('학생 번호·이름 형식 오류');
   for (const r of d.records) if (!r.studentIds.length || r.studentIds.some(id => !studentIds.has(id)) || r.areas.some(a => !areaNames(d, true).includes(a))) throw Error('기록의 학생·영역 참조 오류');
   for (const row of d.assignmentStates) if (!studentIds.has(row.studentId) || !assignmentIds.has(row.assignmentId) || !STATUSES.includes(row.status) || row.id !== stateId(row.assignmentId, row.date, row.studentId)) throw Error('과제 상태의 학생·날짜 참조 오류');
-  for (const row of d.routineStates) if (!studentIds.has(row.studentId) || !routineIds.has(row.routineId) || !['진행중', '완료', '면제'].includes(row.status) || row.id !== stateId(row.routineId, row.date, row.studentId)) throw Error('루틴 상태 참조 오류');
+  for (const row of d.routineStates) if (!studentIds.has(row.studentId) || !routineIds.has(row.routineId) || !['진행중', '완료', '면제'].includes(row.status) || row.id !== stateId(row.routineId, row.date, row.studentId)) throw Error('매일 챙기기 상태 참조 오류');
   if (!d.settings[0].timetableDisplay || !Number.isInteger(d.settings[0].seatRows) || !Number.isInteger(d.settings[0].seatCols)) throw Error('화면 설정 형식 오류');
   return d;
 }
@@ -1354,7 +1354,7 @@ export function checkerStateOps(database, checkerId, assignmentId, targetId, com
 }
 export function studentRoutineOps(database, studentId, routineId, completed, date = today()) {
   const routine = database.routines.find(r => r.id === routineId && !r.deletedAt && targeted(r, studentId));
-  if (typeof completed !== 'boolean' || !activeStudents(database).some(s => s.id === studentId) || !routine || excluded(database, studentId, date) || routineStatus(database, routineId, date, studentId) === '면제') throw Error('오늘 체크할 수 있는 루틴이 아닙니다.');
+  if (typeof completed !== 'boolean' || !activeStudents(database).some(s => s.id === studentId) || !routine || excluded(database, studentId, date) || routineStatus(database, routineId, date, studentId) === '면제') throw Error('오늘 체크할 수 있는 매일 챙기기가 아닙니다.');
   const id = stateId(routineId, date, studentId),
     old = database.routineStates.find(s => s.id === id);
   return [{
@@ -2973,7 +2973,7 @@ export function avatarSnapshot(student) {
 export function avatarOps(database, studentId, itemId, action) {
   economyStudent(database, studentId);
   const student=database.students.find(s=>s.id===studentId), item=AVATAR_CATALOG.find(item=>item.id===itemId), avatar=avatarSnapshot(student);
-  if (!item || !['buy','equip'].includes(action)) throw Error('아바타 물건을 확인하세요.');
+  if (!item || !['buy','equip'].includes(action)) throw Error('캐릭터 물건을 확인하세요.');
   if (action === 'buy') {
     if (avatar.owned.includes(itemId)) throw Error('이미 보유한 물건입니다.');
     if (studentBalance(database,studentId)<item.price) throw Error('잔액이 부족합니다.');
@@ -3154,7 +3154,7 @@ export function behaviorDraft(summary) {
     const evidence=summary.records.filter(r=>r.kind==='칭찬'&&r.areas?.includes(strength.area)&&r.text?.trim()).slice(-2);
     sentences.push(`${evidence.length?evidence.map(r=>`“${r.text.trim()}”`).join(', ')+' 등 ':''}${strength.area} 분야에서 ${strength.praise}건의 칭찬 기록이 확인됨.`);
   }
-  for(const [key,label] of [['assignments','과제'],['routines','루틴']]){
+  for(const [key,label] of [['assignments','과제'],['routines','매일 챙기기']]){
     const m=summary[key];
     if(!m.total)continue;
     const detail=m.late?`(제때 ${m.onTime}회·늦게 ${m.late}회)`:'';
