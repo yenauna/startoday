@@ -38,7 +38,7 @@ function meetingSettingsBody(data,act,afterSave=null){
 function meetingSettings(data,act){
  return `<section class="panel">${meetingSettingsBody(data,act)}</section>`;
 }
-// 광장 안에서는 안쪽 탭이 없으므로 임원 지정을 창으로 연다.
+// 우리 반 안에서는 안쪽 탭이 없으므로 임원 지정을 창으로 연다.
 export function meetingOfficersDialog(data,act){
  modal('임원 지정',meetingSettingsBody(data,act,()=>{closeModal();toast('임원을 저장했습니다.');}));
 }
