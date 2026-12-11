@@ -35,10 +35,10 @@ try {
     db.students = Array.from({length: 20}, (_, i) => ({id: 's' + i, no: i + 1, name: '학생' + (i + 1)}));
     store.db = db; state.date = C.today(); state.selected = [];
     localStorage.setItem('startoday-demo-v1', JSON.stringify(db));
-    (await import('/js/app.js')).navigate('대시보드');
+    (await import('/js/app.js')).navigate('오늘');
     return C.today();
   });
-  await page.evaluate(async () => (await import('/js/app.js')).navigate('기록'));
+  await page.evaluate(async () => (await import('/js/app.js')).navigate('기록·살피기'));
   await page.locator('#quick-form').waitFor();
   const chipStyle = locator => locator.evaluate(e => {
     const s = getComputedStyle(e);

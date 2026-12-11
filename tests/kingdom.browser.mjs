@@ -107,7 +107,7 @@ try {
       }
     });
     await store.commit(ops);
-    state.tab = '대시보드';
+    state.tab = '오늘';
     render();
   });
   await page.locator('.header-record-toggle').click();

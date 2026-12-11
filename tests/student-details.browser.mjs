@@ -141,7 +141,7 @@ try {
       }
     });
     await store.commit(ops);
-    state.tab = '대시보드';
+    state.tab = '오늘';
     state.date = day;
     (await import('/js/app.js')).render();
     return {
@@ -211,7 +211,7 @@ try {
     fullPage: false
   });
   await page.getByRole('button', {
-    name: '시장',
+    name: '모으기',
     exact: true
   }).click();
   await page.getByRole('button', {

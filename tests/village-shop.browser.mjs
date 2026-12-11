@@ -87,13 +87,13 @@ try {
     (await import('/js/app.js')).render();
   });
   await page.getByRole('button', {
-    name: '시장',
+    name: '모으기',
     exact: true
   }).click();
   assert.ok((await page.locator('.village-empty').innerText()).includes('보관함이 비어 있어요'));
   assert.equal(await page.locator('.village-ledger-empty').count(), 1);
   await page.getByRole('button', {
-    name: '별빛 교실',
+    name: '오늘',
     exact: true
   }).click();
   await page.evaluate(async () => {
@@ -126,7 +126,7 @@ try {
   });
   const home = (await page.locator('.student-profile-card').innerHTML()).replace(/data-action="[0-9]+"/g, '');
   await page.getByRole('button', {
-    name: '시장',
+    name: '모으기',
     exact: true
   }).click();
   const assets = await page.locator('.student-economy').innerText();
@@ -270,7 +270,7 @@ try {
   }).click();
   assert.ok((await page.locator('.student-economy').innerText()).includes('작은 자리 선택권'));
   await page.getByRole('button', {
-    name: '별빛 교실',
+    name: '오늘',
     exact: true
   }).click();
   assert.equal((await page.locator('.student-profile-card').innerHTML()).replace(/data-action="[0-9]+"/g, ''), home);
@@ -278,7 +278,7 @@ try {
     name: '교사 화면으로 돌아가기',
     exact: true
   }).click();
-  await page.locator('#header-menu [data-header-tab="경제"]').click();
+  await page.locator('#header-menu [data-header-tab="살림"]').click();
   await page.getByRole('button', {
     name: '상점 관리',
     exact: true

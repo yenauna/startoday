@@ -27,7 +27,7 @@ try{
   const bounds=await page.locator('#modal').boundingBox(),vp=page.viewportSize();assert(bounds&&bounds.x>=0&&bounds.x+bounds.width<=vp.width+1&&bounds.y>=0&&bounds.y+bounds.height<=vp.height+1);assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false);
  };
  // Exercise real money and item editors, not only an artificial style fixture.
- await page.evaluate(async()=>(await import('/js/app.js')).navigate('경제'));await page.locator('.economy-asset-actions').first().getByRole('button',{name:'돈',exact:true}).click();await assertGlass();await close();
+ await page.evaluate(async()=>(await import('/js/app.js')).navigate('살림'));await page.locator('.economy-asset-actions').first().getByRole('button',{name:'돈',exact:true}).click();await assertGlass();await close();
  await page.getByRole('button',{name:'상점 관리',exact:true}).click();await page.getByRole('button',{name:'물품 등록',exact:true}).click();await assertGlass();assert.equal(await page.locator('#modal [name=name]').evaluate(e=>getComputedStyle(e).backgroundColor),'rgba(255, 255, 255, 0.92)');await close();
  // Long forms, cards, checkbox states, focus and footer reachability at all AGENTS widths.
  for(const width of [320,375,414,768,1024,1280,1440,1920]){

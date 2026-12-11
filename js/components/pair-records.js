@@ -3,7 +3,7 @@ import { db } from '../shared/data.js';
 import { btn, esc } from '../shared/ui.js';
 import { modal } from './modal.js';
 
-// 두 학생이 함께 나온 기록 블록. 마음 지도(광장 탭)와 기록 탭이 같은 규칙을 쓰도록
+// 두 학생이 함께 나온 기록 블록. 마음 지도(우리 반 탭)와 기록·살피기 탭이 같은 규칙을 쓰도록
 // 계산은 core의 pairedRecords/isClassBulkRecord에 두고, 여기서는 그리기만 한다.
 // - pairRecordsBlock: '함께 나온 기록 N건' + 최근 limit건. 기록이 0건이면 empty(기본 '')만
 //   돌려주므로, 부르는 화면의 레이아웃이 기록 유무로 들쭉날쭉하지 않다.

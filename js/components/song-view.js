@@ -5,7 +5,7 @@ import {btn, esc, run, toast} from '../shared/ui.js';
 import {reviewInbox,refreshReviewInbox} from './review-inbox.js';
 import {matchesReviewSearch,nextReviewId,selectedReviewId} from '../shared/review-queue.js';
 
-// ── 학생: 광장 > 노래 신청 ──────────────────────────────────────────────
+// ── 학생: 우리 반 > 노래 신청 ──────────────────────────────────────────────
 // 검색 결과는 이 모듈에만 두어 다시 그려도 사라지지 않게 하고, 입력 중인 검색어도 함께 남긴다.
 let songScope = '',
   songQuery = '',
@@ -104,7 +104,7 @@ if (typeof document !== 'undefined') document.addEventListener('error', event =>
   image.replaceWith(empty);
 }, true);
 
-// ── 교사: 광장 > 노래 신청 ─────────────────────────────────────────────
+// ── 교사: 우리 반 > 노래 신청 ─────────────────────────────────────────────
 let teacherSongAll = false, teacherSongBusy = false,
   teacherSongStatus = 'pending', teacherSongQuery = '', teacherSongSelected = null, teacherSongScope = '';
 export function teacherSongReset() {

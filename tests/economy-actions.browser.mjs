@@ -26,7 +26,7 @@ try{
    let d=C.initialDB();d.students=[{id:'action-one',no:1,name:'가온'},{id:'action-two',no:2,name:'나래'}];d.attendance=[];
    const item={id:C.uid(),category:'특별혜택',name:'보드게임',price:1,stock:3};d.shop_items=[item,{id:C.uid(),category:'기타',name:'품절쿠폰',price:1,stock:0}];
    d=C.applyOps(d,C.teacherGiftOps(d,'action-one',item.id));d.records=[newRecord({id:'action-record',studentIds:['action-one'],text:'단일 알림 검증',date:C.today(),kind:'관찰'})];
-   window.actionItem=item.id;store.db=d;localStorage.setItem('startoday-demo-v1',JSON.stringify(d));state.recordFilters.from=state.recordFilters.to=C.today();(await import('/js/app.js')).navigate('대시보드');
+   window.actionItem=item.id;store.db=d;localStorage.setItem('startoday-demo-v1',JSON.stringify(d));state.recordFilters.from=state.recordFilters.to=C.today();(await import('/js/app.js')).navigate('오늘');
   });
   const noOverflow=async()=>assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false);
   const state=()=>page.evaluate(async()=>{const {store}=await import('/js/shared/state.js');return{stock:store.db.shop_items.find(i=>i.id===window.actionItem).stock,holdings:store.db.economy_tx.filter(t=>t.studentId==='action-one'&&t.status==='보유').length};});
@@ -34,14 +34,14 @@ try{
   assert.equal(await page.locator('.selection-dismiss,.selection-composer-head').count(),0);assert.equal(await page.getByRole('button',{name:'입력 취소',exact:true}).count(),1);
   await page.waitForTimeout(800);await noOverflow();await page.screenshot({path:`/tmp/actions-header-${width}.png`});
   await page.locator('#quick-cancel').click();await page.locator('#quick-modal').waitFor({state:'hidden'});assert.equal(await page.evaluate(async()=>(await import('/js/shared/state.js')).state.selected.length),0);
-  await page.evaluate(async()=>{(await import('/js/app.js')).navigate('기록');(await import('/js/shared/ui.js')).toast('이전에 표시된 알림');});
+  await page.evaluate(async()=>{(await import('/js/app.js')).navigate('기록·살피기');(await import('/js/shared/ui.js')).toast('이전에 표시된 알림');});
   const hold=page.locator('[data-record-id="action-record"] .hold-delete');await page.waitForFunction(e=>e._holdDelete&&!e.disabled,await hold.elementHandle());await hold.focus();
   assert.notEqual(await hold.evaluate(e=>getComputedStyle(e).backgroundColor),'rgba(0, 0, 0, 0)');assert.equal(await hold.locator('.fill').evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(244, 63, 94)');
   assert.equal(await hold.evaluate(e=>getComputedStyle(e).color),'rgb(135, 84, 108)');assert.equal(await hold.locator('.hold-glyph.invert').evaluate(e=>getComputedStyle(e).color),'rgb(255, 255, 255)');
   await page.keyboard.down('Enter');await page.locator('article.record[data-record-id="action-record"]').waitFor({state:'detached'});await page.keyboard.up('Enter');
   await page.locator('.record-delete-toast').waitFor();assert.equal(await page.locator('.record-delete-toast').count(),1);assert.equal(await page.locator('#toast').isVisible(),false);
   await page.locator('.record-delete-toast button').click();await page.locator('article.record[data-record-id="action-record"]').waitFor();
-  await page.evaluate(async()=>(await import('/js/app.js')).navigate('경제'));await page.locator('.economy-asset-actions').first().getByRole('button',{name:'물건',exact:true}).click();
+  await page.evaluate(async()=>(await import('/js/app.js')).navigate('살림'));await page.locator('.economy-asset-actions').first().getByRole('button',{name:'물건',exact:true}).click();
   const manager=page.locator('.economy-student-manager');
   const gift=manager.getByRole('button',{name:'보드게임 선물',exact:true}),reclaim=manager.getByRole('button',{name:'보드게임 회수',exact:true});
   for(const button of [gift,reclaim]){

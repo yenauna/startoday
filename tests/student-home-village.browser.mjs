@@ -199,10 +199,10 @@ try {
   assert.equal(await page.locator('.student-profile-score strong').innerText(), String(expected.total));
   assert.ok((await page.locator('.student-profile-name').innerText()).includes('이름이아주긴우리반가온'));
   assert.ok((await page.locator('.student-profile-card .kingdom-badge').innerText()).includes('든든한 수호자'));
-  assert.equal(await rootHome.locator(':scope > .student-card').count(), 7);
+  assert.equal(await rootHome.locator(':scope > .student-card').count(), 6);
   assert.equal(await page.locator('.student-timetable-card .subject-title').count(), 2);
-  assert.ok((await page.locator('.student-tasks-card').innerText()).includes(expected.long));
-  assert.ok((await page.locator('.student-tasks-card').innerText()).includes('면제'));
+  await page.getByRole('button',{name:'할 일',exact:true}).click();assert.ok((await page.locator('.student-tasks-card').innerText()).includes(expected.long));
+  assert.ok((await page.locator('.student-tasks-card').innerText()).includes('면제'));await page.getByRole('button',{name:'오늘',exact:true}).click();
   assert.equal((await page.locator('.student-praise-card').getByText('두 번째 줄도 끝까지 보여야 해요.', {
     exact: false
   }).count()) >= 4, true);
@@ -248,12 +248,12 @@ try {
     assert.equal(await page.locator(`[data-calendar-date="${nextDay}"]`).getAttribute('aria-pressed'), 'true');
   }
   if (await today.count()) assert.equal(await today.evaluate(el => el.classList.contains('is-today')), true);
-  const routine = page.locator('.student-routine-toggle').first();
+  await page.getByRole('button',{name:'할 일',exact:true}).click();const routine = page.locator('.student-routine-toggle').first();
   await routine.click();
   await page.waitForFunction(() => document.querySelector('.student-routine-toggle')?.getAttribute('aria-pressed') === 'true');
   await routine.click();
   await page.waitForFunction(() => document.querySelector('.student-routine-toggle')?.getAttribute('aria-pressed') === 'false');
-  await page.getByRole('button', {
+  await page.getByRole('button',{name:'오늘',exact:true}).click();await page.getByRole('button', {
     name: '별명 설정',
     exact: true
   }).click();
@@ -274,23 +274,24 @@ try {
       width,
       height: 1000
     });
+    // 오늘 탭에는 일정 카드가, 할 일 탭에는 할 일 카드가 따로 있다. 두 탭 모두 가로 넘침 없이 보여야 한다.
     const layout = await rootHome.evaluate(el => {
-      const schedule = el.querySelector('.student-timetable-card').getBoundingClientRect(),
-        tasks = el.querySelector('.student-tasks-card').getBoundingClientRect();
+      const schedule = el.querySelector('.student-timetable-card').getBoundingClientRect();
       return {
-        sx: schedule.x,
-        sy: schedule.y,
-        sb: schedule.bottom,
-        tx: tasks.x,
-        ty: tasks.y,
+        sw: schedule.width,
         overflow: document.documentElement.scrollWidth > innerWidth + 1
       };
     });
     assert.equal(layout.overflow, false);
-    if (width > 640) {
-      assert.ok(layout.tx > layout.sx);
-      assert.ok(Math.abs(layout.sy - layout.ty) < 2);
-    } else assert.ok(layout.ty >= layout.sb);
+    assert.ok(layout.sw > 0);
+    await page.getByRole('button',{name:'할 일',exact:true}).click();
+    const tasksLayout = await page.locator('.student-tasks-card').evaluate(el => {
+      const r = el.getBoundingClientRect();
+      return {w: r.width, overflow: document.documentElement.scrollWidth > innerWidth + 1};
+    });
+    assert.ok(tasksLayout.w > 0);
+    assert.equal(tasksLayout.overflow, false);
+    await page.getByRole('button',{name:'오늘',exact:true}).click();
     for (const letter of await page.locator('.student-praise').all()) {
       assert.equal(await letter.evaluate(el => el.scrollHeight <= el.clientHeight + 2), true);
     }
@@ -326,7 +327,7 @@ try {
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1), false);
   assert.ok((await page.locator('.student-profile-score').innerText()).includes('123456789'));
   await page.getByRole('button', {
-    name: '시장',
+    name: '모으기',
     exact: true
   }).click();
   assert.equal(await page.locator('.student-home-village').count(), 0);

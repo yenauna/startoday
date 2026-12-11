@@ -457,7 +457,7 @@ try {
           lunchAfterPeriod: position
         }
       }]);
-      navigate('대시보드');
+      navigate('오늘');
     }, position);
     const verify = async locator => {
       const text = await locator.textContent();

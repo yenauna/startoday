@@ -103,6 +103,11 @@
 .classroom-student-top { flex:0 0 auto; min-width:0; }
 /* 교실화면 학생 카드에는 마스코트를 보여 주지 않는다. 마스코트는 랜덤뽑기
    결과에서 크게 보여 준다. */
+/* 매일 챙기기는 카드마다 적지 않고 학생 목록 위 한 줄로만 요약한다. */
+.classroom-routine-summary { margin:6px 2px 0; font-size:13px; font-weight:600; color:var(--st-text); }
+/* 칭호는 별도 줄을 차지하지 않고 이름 옆에 작게 붙는다. */
+.lockscreen .classroom-kingdom { flex:0 0 auto; min-width:0; }
+.lockscreen .classroom-kingdom .kingdom-badge { font-size:11px; padding:1px 6px; }
 .lockscreen .classroom-student-top { display:flex; align-items:center; gap:6px; }
 .lockscreen .classroom-student-top .student-head { flex:1 1 auto; min-width:0; margin:0; }
 .lockscreen .classroom-student-top .classroom-score { flex:0 0 auto; margin:0; }

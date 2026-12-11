@@ -1,4 +1,4 @@
-// 소리신호등(소음·발표 버전)과 설정의 '광장 노래 신청 사용' 토글을 실제 화면에서 확인한다.
+// 소리신호등(소음·발표 버전)과 설정의 '우리 반 노래 신청 사용' 토글을 실제 화면에서 확인한다.
 import assert from 'node:assert/strict';
 import http from 'node:http';
 import {readFileSync, writeFileSync, mkdtempSync} from 'node:fs';
@@ -56,13 +56,13 @@ try {
   await page.getByRole('button', {name: '가상 명단으로 먼저 살펴보기', exact: true}).click();
   await page.locator('#header-menu [data-header-tab=대시보드]').waitFor();
 
-  // ── 설정: '광장 노래 신청 사용' 체크박스 ──────────────────────────────
+  // ── 설정: '우리 반 노래 신청 사용' 체크박스 ──────────────────────────────
   await page.locator('#header-menu [data-header-tab=설정]').click();
   await page.locator('[data-settings-tab="화면·경제 단위"]').click();
   const box = page.locator('#settings-form [name=songRequestsEnabled]');
   await box.waitFor();
   assert.equal(await box.isChecked(), true, '기본값은 켜짐');
-  const label = await page.locator('#settings-form label', {hasText: '광장 노래 신청 사용'}).first().evaluate(e => e.closest('[data-settings-category]')?.querySelector('h3')?.textContent);
+  const label = await page.locator('#settings-form label', {hasText: '우리 반 노래 신청 사용'}).first().evaluate(e => e.closest('[data-settings-category]')?.querySelector('h3')?.textContent);
   assert.equal(label, '학생 화면', '학생 화면 섹션 안에 있어야 한다');
   assert.equal(await page.locator('#settings-form [name=studentPraisePeriod]').count(), 1, '칭찬 편지함 노출 기간 아래에 둔다');
   // 끄면 바로 저장된다.
@@ -77,21 +77,21 @@ try {
   await page.locator('#header-menu [data-header-tab=대시보드]').click();
   await page.locator('.student').first().waitFor();
   assert.equal(await page.locator('.dashboard-pending').count(), 0, '끈 학급은 처리 대기 알림에서 노래 신청을 뺀다');
-  // 교사 광장 서브메뉴에서도 사라지고, 그 주소로 들어와도 첫 구역으로 간다.
-  await page.evaluate(async () => (await import('/js/app.js')).navigate('광장/노래 신청'));
+  // 교사 우리 반 서브메뉴에서도 사라지고, 그 주소로 들어와도 첫 구역으로 간다.
+  await page.evaluate(async () => (await import('/js/app.js')).navigate('우리 반/노래 신청'));
   await page.locator('.teacher-square').waitFor();
-  assert.equal(await page.locator('.teacher-square [data-square-tab=songs]').count(), 0, '교사 광장 서브메뉴에서 숨김');
+  assert.equal(await page.locator('.teacher-square [data-square-tab=songs]').count(), 0, '교사 우리 반 서브메뉴에서 숨김');
   assert.equal(await page.locator('.teacher-square').getAttribute('data-square-section'), 'votes', '끈 구역 주소는 첫 구역으로');
   assert.equal(await page.evaluate(() => location.hash), '#%EA%B4%91%EC%9E%A5', '주소도 첫 구역으로 정리');
-  // 학생 화면 광장에서도 사라진다.
+  // 학생 화면 우리 반에서도 사라진다.
   await page.evaluate(async () => {
     const {store, state} = await import('/js/shared/state.js');
     state.impersonatingStudentId = store.db.students[0].id;
     state.viewMode = 'student';
-    (await import('/js/app.js')).navigate('대시보드');
+    (await import('/js/app.js')).navigate('오늘');
     (await import('/js/app.js')).render();
   });
-  await page.getByRole('button', {name: '광장', exact: true}).click();
+  await page.getByRole('button', {name: '우리 반', exact: true}).click();
   await page.locator('.student-square').waitFor();
   assert.equal(await page.locator('.student-square [data-square-tab=songs]').count(), 0, '학생 광장 구역에서 숨김');
   assert.deepEqual(await page.locator('.student-square [data-square-tab]').evaluateAll(es => es.map(e => e.textContent.trim())), ['투표', '책방', '회의록', '학급 헌법', '칭찬·신고', '설문']);
@@ -107,9 +107,9 @@ try {
   });
   assert.equal(await page.locator('#settings-form [name=songRequestsEnabled]').isChecked(), true);
   assert.equal(await page.evaluate(async () => (await import('/js/shared/state.js')).store.db.song_requests.length), 1, '신청 기록은 지우지 않는다');
-  await page.evaluate(async () => (await import('/js/app.js')).navigate('대시보드'));
+  await page.evaluate(async () => (await import('/js/app.js')).navigate('오늘'));
   await page.locator('.dashboard-pending').getByRole('button', {name: /노래 신청/}).waitFor();
-  await page.evaluate(async () => (await import('/js/app.js')).navigate('광장'));
+  await page.evaluate(async () => (await import('/js/app.js')).navigate('우리 반'));
   await page.locator('.teacher-square [data-square-tab=songs]').waitFor();
   await page.locator('.teacher-square [data-square-tab=songs]').click();
   assert.ok((await page.locator('.teacher-square').textContent()).includes('밤편지'), '다시 켜면 신청곡이 그대로 보인다');
@@ -160,7 +160,7 @@ try {
   await widget.waitFor();
   await widget.getByRole('button', {name: '마이크 시작', exact: true}).click();
   await page.waitForFunction(() => document.querySelector('[data-tool-type=soundLight] .tool-sound-toggle')?.textContent === '마이크 정지');
-  await page.evaluate(async () => (await import('/js/app.js')).navigate('대시보드'));
+  await page.evaluate(async () => (await import('/js/app.js')).navigate('오늘'));
   await page.waitForFunction(() => !document.querySelector('[data-tool-type=soundLight]'));
   assert.deepEqual(await page.evaluate(() => (window.__soundStream?.getTracks() || []).map(track => track.readyState)), ['ended'], '탭 이동 시 마이크 스트림이 끝난다');
   // 돌아오면 마이크는 꺼진 채로 다시 열린다.

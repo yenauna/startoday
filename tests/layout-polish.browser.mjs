@@ -27,8 +27,8 @@ try {
   await page.getByRole('button',{name:'가상 명단으로 먼저 살펴보기',exact:true}).click();
   const navigate=async tab=>page.evaluate(async tab=>(await import('/js/app.js')).navigate(tab),tab);
   const noOverflow=async()=>assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false);
-  for(const tab of ['대시보드','기록','시간표·일정','과제','루틴','경제','통계','수업도구','자리','설정']){await navigate(tab);await noOverflow();}
-  await navigate('대시보드');
+  for(const tab of ['오늘','기록·살피기','시간표·일정','과제','루틴','살림','통계','수업도구','자리','설정']){await navigate(tab);await noOverflow();}
+  await navigate('오늘');
   const fields=page.locator('.quick-entry-fields');
   const search=page.locator('#quick-student-query'),text=page.locator('#quick-text');
   assert.equal(await search.evaluate(e=>getComputedStyle(e).fontSize),'16px');
@@ -50,17 +50,17 @@ try {
   await page.evaluate(()=>window.scrollTo(0,0));
   await page.screenshot({path:`${shots}/p2-student-${viewport.width}.png`,fullPage:true});
   if(viewport.width===412){
-   const title=await page.locator('.student-tasks-card .student-section-heading').first().boundingBox();
+   await page.getByRole('button',{name:'할 일',exact:true}).click();const title=await page.locator('.student-tasks-card .student-section-heading').first().boundingBox();
    assert(title.y+title.height<viewport.height,JSON.stringify(title));
    const first=await page.locator('.student-tasks-card .student-task').first().boundingBox();
    assert(first.y<viewport.height,'First task outside viewport: '+first.y);
-   assert.equal(await page.locator('.student-profile-card .student-character-scene,.student-profile-card .student-avatar-stage').count(),2,'학생 카드에 캐릭터 무대가 보인다');
+   await page.getByRole('button',{name:'오늘',exact:true}).click();assert.equal(await page.locator('.student-profile-card .student-character-scene,.student-profile-card .student-avatar-stage').count(),2,'학생 카드에 캐릭터 무대가 보인다');
   }
   await noOverflow();
   // Mobile/desktop month cells must retain actual content, not count summaries.
   assert.equal(await page.locator('.student-calendar-count').count(),0);
   assert(await page.locator('.student-calendar-pill:visible').count()>0);
-  await page.getByRole('button',{name:'광장',exact:true}).click();await page.locator('.square-subtabs button').filter({hasText:'설문'}).click();
+  await page.getByRole('button',{name:'우리 반',exact:true}).click();await page.locator('.square-subtabs button').filter({hasText:'설문'}).click();
   const padding=await page.locator('.student-survey').evaluate(e=>{const s=getComputedStyle(e);return[s.paddingTop,s.paddingRight,s.paddingBottom,s.paddingLeft]});
   assert.deepEqual(padding,['16px','16px','16px','16px']);
   await page.locator('.survey-peer-list button').first().click();
@@ -69,7 +69,7 @@ try {
   await page.locator('.survey-board-chip').waitFor();
   assert.equal(await page.locator('.survey-board-chip').count(),1);
   await noOverflow();await page.screenshot({path:`${shots}/p2-survey-${viewport.width}.png`,fullPage:true});
-  await page.getByRole('button',{name:'별빛 교실',exact:true}).click();
+  await page.getByRole('button',{name:'오늘',exact:true}).click();
   await page.evaluate(async()=>{const {store}=await import('/js/shared/state.js');store.db.students[0].nickname='반짝이는우리교실';store.db.assignments[0].title='수학 풀이 과정과 생각을 자세히 설명하고 친구와 서로 확인하는 긴 과제 제목';(await import('/js/app.js')).render()});
   await noOverflow();
   await page.getByRole('button',{name:'교사 화면으로 돌아가기',exact:true}).click();

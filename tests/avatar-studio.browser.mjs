@@ -27,7 +27,7 @@ try{
  assert.ok((await page.locator('.student-profile-card').innerText()).includes(`${seed.no}번 ${seed.name}`));
  assert.equal(await page.locator('.student-profile-card img').count(),1);
  // 상점에도 아바타 옷이 섞이지 않는다(shop_items만 판다).
- await page.getByRole('button',{name:'시장',exact:true}).click();await page.getByRole('button',{name:'상점',exact:true}).click();
+ await page.getByRole('button',{name:'모으기',exact:true}).click();await page.getByRole('button',{name:'상점',exact:true}).click();
  assert.equal(await page.locator('.avatar-item,[data-avatar-id]').count(),0);
  await page.getByRole('button',{name:'교사 화면으로 돌아가기',exact:true}).click();
  // 교사 설정 > 아바타: 캐릭터·옷장·옷 가게를 여기서도 확인·꾸민다.

@@ -21,7 +21,7 @@ try{
  page.on('pageerror',e=>errors.push(e.message));page.setDefaultTimeout(10000);
  await page.goto(`http://127.0.0.1:${server.address().port}`);
  await page.getByRole('button',{name:'가상 명단으로 먼저 살펴보기',exact:true}).click();
- await page.evaluate(async()=>{const C=await import('/js/core.js'),{store,state}=await import('/js/shared/state.js'),d=C.initialDB();d.students=Array.from({length:5},(_,i)=>({id:'s'+i,no:i+1,name:['가온','나래','다온','라온','마루'][i],gender:'여'}));d.settings[0].areas=['학습','관계','생활'];store.db=d;state.date=C.today();localStorage.setItem('startoday-demo-v1',JSON.stringify(d));(await import('/js/app.js')).navigate('대시보드');});
+ await page.evaluate(async()=>{const C=await import('/js/core.js'),{store,state}=await import('/js/shared/state.js'),d=C.initialDB();d.students=Array.from({length:5},(_,i)=>({id:'s'+i,no:i+1,name:['가온','나래','다온','라온','마루'][i],gender:'여'}));d.settings[0].areas=['학습','관계','생활'];store.db=d;state.date=C.today();localStorage.setItem('startoday-demo-v1',JSON.stringify(d));(await import('/js/app.js')).navigate('오늘');});
  const nav=async tab=>page.evaluate(async tab=>(await import('/js/app.js')).navigate(tab),tab);
  const heroBox=()=>page.locator('.constellation-hero').first().evaluate(e=>{const r=e.getBoundingClientRect();return{y:r.y,h:r.height};});
  const closeDialog=async()=>{await page.locator('#quick-modal .dialog-head button').click();assert.equal(await page.locator('#quick-modal[open]').count(),0);};
@@ -78,7 +78,7 @@ try{
  assert.equal(await page.evaluate(async()=>(await import('/js/shared/state.js')).state.selected.length),0);
 
  // 5. 기록 탭 '전체 기록'은 기존처럼 본문 입력창을 쓰고, 사건 구역에서는 팝업으로 뜬다.
- await nav('기록');
+ await nav('기록·살피기');
  assert.equal(await page.locator('#main #quick-form').count(),1);
  assert.equal(await page.locator('#quick-modal[open]').count(),0);
  await nav('기록/사건');
@@ -89,7 +89,7 @@ try{
  await page.waitForFunction(()=>!document.querySelector('#quick-modal[open]'));
 
  // 6. 여덟 폭에서 팝업이 화면을 넘지 않고 페이지에도 가로 스크롤이 생기지 않는다.
- await nav('대시보드');
+ await nav('오늘');
  for(const width of [320,375,414,768,1024,1280,1440,1920]){
   await page.setViewportSize({width,height:width===768?1024:900});
   await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));

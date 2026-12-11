@@ -8,7 +8,7 @@ import {teacherPending,pendingBadge} from '../shared/teacher-pending.js';
 import {reviewInbox,refreshReviewInbox} from './review-inbox.js';
 import {matchesReviewSearch,nextReviewId,selectedReviewId} from '../shared/review-queue.js';
 
-// ── 학생: 광장 > 칭찬·신고 ─────────────────────────────────────────────
+// ── 학생: 우리 반 > 칭찬·신고 ─────────────────────────────────────────────
 let praiseScope = '',
   praiseMode = 'praise',
   praiseDraft = {
@@ -99,7 +99,7 @@ export function bindPraiseDraft() {
   });
 }
 
-// ── 교사: 기록 탭 > 칭찬요청 · 신고, 광장 > 칭찬·신고 ─────────────────
+// ── 교사: 기록 탭 > 칭찬요청 · 신고, 우리 반 > 칭찬·신고 ─────────────────
 // 두 자리에서 같은 카드와 같은 처리를 쓰고, 다시 그리는 방법만 다르다.
 let reviewTab = 'praise',
   reviewOpenRecord = null,
@@ -212,7 +212,7 @@ export function praiseReviewModal(tab = reviewTab) {
   reviewTab = tab;
   modal('칭찬요청 · 신고', praiseReviewTabs(() => praiseReviewModal(reviewTab)) + praiseReviewBody().html);
 }
-// 광장 안에서는 창을 띄우지 않고 같은 카드·같은 동작을 그 자리에 그린다.
+// 우리 반 안에서는 창을 띄우지 않고 같은 카드·같은 동작을 그 자리에 그린다.
 export function teacherPraisePane(recordOpener = null) {
   if (recordOpener) reviewOpenRecord = recordOpener;
   reviewInline = true;

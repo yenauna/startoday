@@ -36,7 +36,7 @@ try {
    {id:'response-two',surveyId:'survey-one',studentId:d.students[1].id,placements:[{targetId:d.students[0].id,x:90,y:90,reason:'별고래가 도와줌',tags:[]}]}];
   d.assignments=[];d.routines=[];store.db=d;localStorage.setItem('startoday-demo-v1',JSON.stringify(d));localStorage.removeItem('startoday-behavior-drafts-v1');state.date=day;
   window.originalAnalysisRecords=JSON.stringify(d.records);Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async value=>window.analysisClipboard=value}});window.print=()=>window.analysisPrintCalled=true;
-  await (await import('/js/app.js')).navigate('대시보드');
+  await (await import('/js/app.js')).navigate('오늘');
  });
  const go=route=>page.evaluate(async route=>(await import('/js/app.js')).navigate(route),route);
  const assertPage=async()=>{assert.equal(await page.locator('#modal[open]').count(),0);await page.locator('#student-analysis-workbench').waitFor();};

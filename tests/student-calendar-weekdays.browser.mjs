@@ -50,15 +50,15 @@ try{
   await page.getByRole('button',{name:'월간',exact:true}).click();
   await page.waitForTimeout(150);
   // 다가오는 과제: 오늘·완료·장기과제를 빼고 7일 안의 미완료 과제만 날짜 순으로 보여 준다.
-  const upcoming=page.locator('.student-upcoming-item');
+  // 다가오는 과제는 할 일 탭의 할 일 카드 안에 있다.
+  await page.getByRole('button',{name:'할 일',exact:true}).click();const upcoming=page.locator('.student-upcoming-item');
   assert.equal(await upcoming.count(),2);
   const texts=await upcoming.allInnerTexts();
   assert.ok(texts[0].includes('내일 · D-1')&&texts[0].includes('내일까지 받아쓰기 연습'),texts[0]);
   assert.ok(texts[1].includes('D-3')&&texts[1].includes('과학 관찰 기록 정리'),texts[1]);
   assert.equal((await page.locator('.student-upcoming-heading').innerText()).includes('7일 이내'),true);
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false);
-  await page.locator('.student-tasks-card').screenshot({path:`/tmp/student-upcoming-${width}.png`});
-  await page.locator('.student-calendar-card').screenshot({path:`/tmp/student-calendar-weekdays-${width}.png`});
+  await page.locator('.student-tasks-card').screenshot({path:`/tmp/student-upcoming-${width}.png`});await page.getByRole('button',{name:'오늘',exact:true}).click();await page.locator('.student-calendar-card').screenshot({path:`/tmp/student-calendar-weekdays-${width}.png`});
   assert.deepEqual(errors,[]);
   await page.close();
  }

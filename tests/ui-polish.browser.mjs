@@ -51,15 +51,15 @@ try {
       const shell=el.closest('.student-shell').getBoundingClientRect(), header=el.getBoundingClientRect(), brand=el.querySelector('.student-site-name');
       return {shellX:shell.x,shellWidth:shell.width,x:header.x,y:header.y,width:header.width,font:getComputedStyle(brand).font,fontSize:getComputedStyle(brand).fontSize,text:el.innerText};
     });
-    await page.getByRole('button',{name:'별빛 교실',exact:true}).click();
+    await page.getByRole('button',{name:'오늘',exact:true}).click();
     const home=await geometry();
-    await page.getByRole('button',{name:'시장',exact:true}).click();
+    await page.getByRole('button',{name:'모으기',exact:true}).click();
     assert.deepEqual(await geometry(),home);
     await page.getByRole('button',{name:'상점',exact:true}).click();
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false);
     const bounds=await page.locator('.student-economy').boundingBox();
     assert.ok(bounds.x>=home.shellX && bounds.width<=home.shellWidth);
-    await page.getByRole('button',{name:'별빛 교실',exact:true}).click();
+    await page.getByRole('button',{name:'오늘',exact:true}).click();
   }
   await page.setViewportSize({width:390,height:844});
   const date=page.locator('.student-calendar-day.is-today');

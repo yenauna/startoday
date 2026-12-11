@@ -25,7 +25,7 @@ try{
   const {store,state}=await import('/js/shared/state.js'),C=await import('/js/core.js');const s=store.db.students[0],days=[-1,0,1].map(n=>C.addDays(C.today(),n));
   await store.commit(store.db.timetables.filter(t=>t.period===1&&days.includes(t.date)).map(t=>({table:'timetables',id:t.id,remove:true})));
   await store.commit([{table:'students',id:s.id,data:{...s,rewardTitles:[{id:'quest:32',name:'별빛 탐험가'}],equippedTitle:'quest:32'}},...days.map((date,i)=>({table:'timetables',id:`memo32-${i}`,data:{id:`memo32-${i}`,date,period:1,subjectCode:'국어',publicMemo:`PUBLIC32-${i}`,privateMemo:`TODAY32-${i}`,teacherMemo:`SECRET32-${i}`}}))]);
-  (await import('/js/app.js')).navigate('대시보드');window.patch32={s:s.id,days};return window.patch32;
+  (await import('/js/app.js')).navigate('오늘');window.patch32={s:s.id,days};return window.patch32;
  });
  assert.equal(await page.locator('.kingdom-earned-open').count(),0);assert.equal(await page.locator('article.student .student-kingdom').count(),0);
  await page.evaluate(async date=>(await import('/js/tabs/timetable.js')).timetableEditor(date,1),seed.days[1]);
@@ -36,7 +36,7 @@ try{
  await page.evaluate(async()=>{const {state}=await import('/js/shared/state.js');state.calendarDate=window.patch32.days[1];(await import('/js/app.js')).navigate('시간표·일정');});
  const teacherDay=page.locator(`.schedule-period[data-slot-card="${seed.days[1]}:1"]`);assert((await teacherDay.first().innerText()).includes('SECRET32-edited'));assert((await teacherDay.first().innerText()).includes('TODAY32-1'));
  await page.evaluate(async()=>(await import('/js/tabs/classroom.js')).classroom());
- assert((await page.locator('.classroom-student').first().locator('.student-kingdom').innerText()).includes('별빛 탐험가'));
+ assert((await page.locator('.classroom-student').first().locator('.classroom-kingdom').innerText()).includes('별빛 탐험가'));
  assert((await page.locator('.classroom-schedule').innerText()).includes('PUBLIC32-1'));assert((await page.locator('.classroom-schedule').innerText()).includes('TODAY32-1'));assert(!(await page.locator('.lockscreen').innerText()).includes('SECRET32'));
  await page.locator('#lock-exit').dblclick();
  await page.evaluate(async()=>{const {state}=await import('/js/shared/state.js');state.impersonatingStudentId=window.patch32.s;state.viewMode='student';(await import('/js/app.js')).render();});

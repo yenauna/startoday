@@ -30,6 +30,8 @@ export function classroom() {
   const d = C.today();
   const active = students().filter(s=>!C.excluded(db(),s.id,d));
   const hasWork = db().routines.some(r=>!r.deletedAt) || db().assignments.some(a=>!a.deletedAt&&!a.isQuest&&C.occurs(a,d));
+  const routineTotal = active.length,
+    routineDone = hasWork && db().routines.some(r=>!r.deletedAt) ? active.filter(s=>!C.pendingRoutines(db(),s.id,d).length).length : null;
   const pendingNow = new Map(active.map(s=>[s.id,!!(C.dashboardPending(db(),s.id,d).length||C.pendingRoutines(db(),s.id,d).length)]));
   const completionScope = state.viewMode+':'+d+':'+settings().academicYear+':'+(db().students[0]?.id||'');
   const completionMoment = previousCompletion.scope===completionScope && [...pendingNow].some(([id,pending])=>previousCompletion.pending.get(id)===true&&!pending);
@@ -38,7 +40,7 @@ export function classroom() {
   const classScore=C.classScoreForDate(settings(),d);
   const schedule=`<section class="panel classroom-schedule"><div class="row">${C.calendarEvents(db()).filter(e => e.date === d && C.eventTimePeriod(e) == null || e.isDday && e.date !== d).map(e => `<div class="classroom-event">${badge(e.title + (e.isDday ? ' ' + C.dday(e.date, d) : ''))}${e.description ? `<small class="event-description">${esc(e.description)}</small>` : ''}</div>`).join('')}</div><div class="schedule registered-schedule">${timeSlots(d, false, true, 'classroom')}</div></section>`;
   const teachingArea=classScore.enabled?`<div class="classroom-score-layout">${schedule}${classScoreClassroomCard(classScore)}</div>${announcementView()}`:`${announcementView()}${schedule}`;
-  $('#app').innerHTML = `<div class="lockscreen ${allDone ? 'is-all-complete' : ''}">${allDone || completionMoment ? meteorShower() : ''}<div class="classroom-top"><div class="classroom-heading"><div class="classroom-brand"><h1>오늘의 별</h1><small>${esc(settings().className)}</small></div><div class="classroom-datetime"><time>${esc(C.formatDate(d))}</time><div id="class-clock" class="clock"></div></div><div class="classroom-controls"><button type="button" id="class-tools" class="class-tools" aria-label="수업도구"><span>수업 도구</span></button><button type="button" id="class-notices" class="class-notices" aria-label="알림장 크게 보기"><span>알림장</span></button><button type="button" class="lock-exit" id="lock-exit" aria-label="교사 화면 잠금 해제" title="더블클릭 또는 두 번 탭하여 해제"><span aria-hidden="true">🔓</span><span class="lock-hint">더블 클릭</span></button></div></div>${teachingArea}</div><div class="students classroom-students">${C.orderedClassStudents(db(),students(),dashboardOrder(),d).map(student => classroomStudent(student, d)).join('')}</div></div>`;
+  $('#app').innerHTML = `<div class="lockscreen ${allDone ? 'is-all-complete' : ''}">${allDone || completionMoment ? meteorShower() : ''}<div class="classroom-top"><div class="classroom-heading"><div class="classroom-brand"><h1>오늘의 별</h1><small>${esc(settings().className)}</small></div><div class="classroom-datetime"><time>${esc(C.formatDate(d))}</time><div id="class-clock" class="clock"></div></div><div class="classroom-controls"><button type="button" id="class-tools" class="class-tools" aria-label="수업도구"><span>수업 도구</span></button><button type="button" id="class-notices" class="class-notices" aria-label="알림장 크게 보기"><span>알림장</span></button><button type="button" class="lock-exit" id="lock-exit" aria-label="교사 화면 잠금 해제" title="더블클릭 또는 두 번 탭하여 해제"><span aria-hidden="true">🔓</span><span class="lock-hint">더블 클릭</span></button></div></div>${teachingArea}</div>${routineDone===null?'':`<p class="classroom-routine-summary" role="status">오늘 챙기기 ${routineDone}/${routineTotal}명</p>`}<div class="students classroom-students">${C.orderedClassStudents(db(),active,dashboardOrder(),d).map(student => classroomStudent(student, d)).join('')}</div></div>`;
   $('#class-tools').onclick = openToolsOverlay;
   $('#class-notices').onclick = ()=>openNoticeBoard(db());
   fitClassroom();
@@ -131,14 +133,16 @@ function updateClassroomCountdown() {
   overlay.innerHTML = `<time class="countdown-clock">${esc(clock)}</time><strong class="countdown-remaining">${remaining}</strong><div class="countdown-lesson">[${next.period}교시] ${esc(next.subject)}${next.location ? ' (' + esc(next.location) + ')' : ''}</div>${next.memo ? `<p class="countdown-memo">${esc(next.memo)}</p>` : ''}<small>화면을 누르면 알림이 닫힙니다.</small>`;
 }
 function classroomStudent(student, date) {
-  const excluded = C.excluded(db(), student.id, date),
-    tasks = excluded ? [] : C.dashboardPending(db(), student.id, date),
-    routines = excluded ? [] : C.pendingRoutines(db(), student.id, date);
-  const pending = tasks.length + routines.length > 0;
-  return `<article data-student-id="${esc(student.id)}" class="student classroom-student ${pending ? 'unfinished has-pending' : ''} ${excluded ? 'excluded' : ''}" aria-label="${esc(displayName(student))}" aria-description="${excluded?'제외':pending?'미완료 과제 또는 루틴이 있습니다.':'오늘 할 일을 모두 마쳤습니다.'}"><div class="classroom-student-top"><div class="student-head"><strong class="classroom-student-name">${settings().nameDisplayMode === 'real' ? `<span class="classroom-label-number">${esc(student.no)}.</span> <span class="classroom-label-name">${esc(student.name)}</span>` : esc(displayName(student))}</strong></div>${settings().classroomShowScores ? `<div class="score classroom-score"><span class="score-star" aria-hidden="true">${C.scoreStar()}</span><strong class="score-total">${C.cumulativeScores(db(), student.id, date).total}</strong></div>` : ''}</div><div class="student-kingdom">${C.kingdomBadge(student,C.kingdomCounts(db(),student.id,date),C.kingdomConfig(db()))}</div><div class="pending-tasks">${tasks.map(({
+  // 교실화면 카드는 2줄만 쓴다. 윗줄은 이름(+칭호이 있으면 이름 옆 작은 배지)+별,
+  // 아랫줄은 남은 과제 알약이다. 매일 챙기기는 카드마다 적지 않고 위 요약 한 줄로만 본다.
+  // 결석(출결 제외) 학생 카드는 아예 그리지 않는다.
+  const tasks = C.dashboardPending(db(), student.id, date),
+    pending = tasks.length > 0,
+    badge = C.kingdomBadge(student,C.kingdomCounts(db(),student.id,date),C.kingdomConfig(db()));
+  return `<article data-student-id="${esc(student.id)}" class="student classroom-student ${pending ? 'unfinished has-pending' : ''}" aria-label="${esc(displayName(student))}" aria-description="${pending?'미완료 과제가 있습니다.':'오늘 할 일을 모두 마쳤습니다.'}"><div class="classroom-student-top"><div class="student-head"><strong class="classroom-student-name">${settings().nameDisplayMode === 'real' ? `<span class="classroom-label-number">${esc(student.no)}.</span> <span class="classroom-label-name">${esc(student.name)}</span>` : esc(displayName(student))}</strong>${badge?`<span class="classroom-kingdom">${badge}</span>`:''}</div>${settings().classroomShowScores ? `<div class="score classroom-score"><span class="score-star" aria-hidden="true">${C.scoreStar()}</span><strong class="score-total">${C.cumulativeScores(db(), student.id, date).total}</strong></div>` : ''}</div><div class="pending-tasks">${tasks.map(({
     assignment: a,
     date: d
-  }) => `<span class="task ${d < date ? 'overdue' : ''}" title="${esc(a.title)}">${esc(a.title)}</span>`).join('')}</div>${routines.length ? `<div class="routine-indicator"><div class="routine-names">${routines.map(r => `<span class="routine-task" title="${esc(r.title)}">${esc(r.title)}</span>`).join('')}</div></div>` : ''}${excluded ? '<small class="classroom-complete">제외</small>' : ''}</article>`;
+  }) => `<span class="task ${d < date ? 'overdue' : ''}" title="${esc(a.title)}">${esc(a.title)}</span>`).join('')}</div></article>`;
 }
 let classroomResizeObserver = null;
 function fitClassroom() {

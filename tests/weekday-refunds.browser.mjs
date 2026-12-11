@@ -28,7 +28,7 @@ try{
   d.assignments=[{id:'normal',date:'2026-11-24',title:'일반 과제',target:'all',repeat:{type:'none'}},{id:'quest',date:'2026-11-23',endDate:'2026-11-24',title:'숨길 장기과제',isQuest:true,questGoal:3,target:'all',repeat:{type:'none'}}];
   d.shop_items=[{id:C.uid(),name:'같은 물건',category:'기타',price:7,stock:0}];const item=d.shop_items[0];
   d.economy_tx=[{id:C.uid(),studentId:'s',type:'구매',amount:-7,status:'보유',itemId:item.id,itemName:item.name,itemCategory:'기타',createdAt:C.now()},{id:C.uid(),studentId:'s',type:'선물',amount:0,status:'보유',itemId:item.id,itemName:item.name,itemCategory:'기타',createdAt:C.now()}];
-  store.db=d;localStorage.setItem('startoday-demo-v1',JSON.stringify(d));state.date=state.calendarDate='2026-11-23';state.calendarMode='month';state.calendarFilters={time:true,events:true,tasks:true,routines:true,detail:false};(await import('/js/app.js')).navigate('일정');
+  store.db=d;localStorage.setItem('startoday-demo-v1',JSON.stringify(d));state.date=state.calendarDate='2026-11-23';state.calendarMode='month';state.calendarFilters={time:true,events:true,tasks:true,routines:true,detail:false};(await import('/js/app.js')).navigate('준비하기');
  });
  const cell=d=>page.locator(`[data-schedule-date="${d}"]`),close=()=>page.locator('#modal .dialog-head').getByRole('button',{name:'닫기',exact:true}).click();
  const selected=()=>page.evaluate(async()=>(await import('/js/shared/state.js')).state.date);
@@ -53,19 +53,19 @@ try{
  await page.getByRole('button',{name:'시간표 도구',exact:true}).click();await page.getByRole('button',{name:'주말 일정 정리',exact:true}).click();await page.locator('#modal [type=submit]').click();await page.waitForFunction(()=>!document.querySelector('#modal').open);
  assert.deepEqual(await page.evaluate(async()=>(await import('/js/shared/state.js')).store.db.events.map(e=>e.id)),['event']);assert.equal((await slots()).length,2);
  // Dashboard shows all six periods. Subject selection does not save until the nearby button is used.
- await page.evaluate(async()=>{(await import('/js/app.js')).navigate('대시보드');});
+ await page.evaluate(async()=>{(await import('/js/app.js')).navigate('오늘');});
  assert.equal(await page.locator('.registered-schedule .slot').count(),2);await page.locator('.registered-schedule').getByRole('button',{name:'+ 교시 추가',exact:true}).click();assert.equal(await page.locator('.registered-schedule .slot').count(),6);
  await page.locator('.registered-schedule').getByRole('button',{name:'1교시 수업 등록',exact:true}).click();
  await page.locator('#modal .subject-choice[data-subject-code="과학"]').click();assert.equal((await slots()).some(t=>t.period===1),false);
  const floating=page.getByRole('button',{name:'저장 및 닫기',exact:true});assert(await floating.isVisible());await floating.click();await page.waitForFunction(()=>!document.querySelector('#modal').open);assert((await slots()).some(t=>t.period===1&&t.subjectCode==='과학'));
  await page.locator('.registered-schedule').getByRole('button',{name:'3교시 수업 등록',exact:true}).click();await page.locator('#modal .subject-choice[data-subject-code="체육"]').click();await page.locator('#modal [name=publicMemo]').fill('체육복');await page.locator('#modal [type=submit]').click();await page.waitForFunction(()=>!document.querySelector('#modal').open);assert((await slots()).some(t=>t.period===3&&t.subjectCode==='체육'&&t.publicMemo==='체육복'));
  // Same item: purchase and gift stay separate, only purchase has teacher refund despite allowRefund=false.
- await page.evaluate(async()=>(await import('/js/app.js')).navigate('경제'));await page.locator('.economy-asset-actions').first().getByRole('button',{name:'물건',exact:true}).click();
+ await page.evaluate(async()=>(await import('/js/app.js')).navigate('살림'));await page.locator('.economy-asset-actions').first().getByRole('button',{name:'물건',exact:true}).click();
  assert.equal(await page.locator('[data-holding-type="구매"] .economy-managed-item').count(),1);assert.equal(await page.locator('[data-holding-type="선물"] .economy-managed-item').count(),1);assert.equal(await page.locator('[data-holding-type="선물"]').getByRole('button',{name:/환불/}).count(),0);
  await page.locator('[data-holding-type="구매"]').getByRole('button',{name:'같은 물건 환불',exact:true}).click();await page.getByRole('heading',{name:'구매 물건 환불 확인',exact:true}).waitFor();await page.locator('#modal [type=submit]').click();await page.locator('.economy-student-manager').waitFor();
  const result=await page.evaluate(async()=>{const d=(await import('/js/shared/state.js')).store.db;return{stock:d.shop_items[0].stock,refunds:d.economy_tx.filter(t=>t.type==='환불').map(t=>t.amount),holding:d.economy_tx.filter(t=>t.status==='보유').map(t=>t.type)};});assert.deepEqual(result,{stock:1,refunds:[7],holding:['선물']});await close();
  for(const width of [320,375,414,768,1024,1280,1440,1920]){
-  await page.setViewportSize({width,height:1000});await page.evaluate(async()=>(await import('/js/app.js')).navigate('일정'));
+  await page.setViewportSize({width,height:1000});await page.evaluate(async()=>(await import('/js/app.js')).navigate('준비하기'));
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false,`${width} page overflow`);assert.equal(await page.locator('.schedule-calendar-panel .calendar').evaluate(e=>getComputedStyle(e).gridTemplateColumns.split(' ').length),5);
   await page.screenshot({timeout:30000,path:`/workspace/work/weekday-calendar-${width}.png`,fullPage:false});
   await page.evaluate(async()=>(await import('/js/tabs/timetable.js')).timetableEditor('2026-11-24',4));await page.locator('#modal .subject-choice[data-subject-code=국어]').click();const box=await page.getByRole('button',{name:'저장 및 닫기',exact:true}).boundingBox();assert(box&&box.x>=0&&box.x+box.width<=width&&box.y>=0&&box.y+box.height<=1000,`${width} floating save bounds`);await close();

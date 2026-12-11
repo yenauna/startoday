@@ -53,7 +53,7 @@ try{
   await page.locator('[data-settings-tab="기록·점수·칭호"]').click();const score=page.getByRole('switch',{name:'학급 점수 사용',exact:true});
   await switchPair(score,'class-score-switch');assert.equal(await page.evaluate(async()=>(await import('/js/shared/state.js')).store.db.settings[0].classScore.enabled),false,'explicit save stays required');
   await page.getByRole('button',{name:'학급 점수 저장',exact:true}).click();await page.waitForFunction(async()=>(await import('/js/shared/state.js')).store.db.settings[0].classScore.enabled);
-  await nav('경제');await page.getByRole('button',{name:'상점 관리',exact:true}).click();
+  await nav('살림');await page.getByRole('button',{name:'상점 관리',exact:true}).click();
   await switchPair(page.getByRole('switch',{name:'랜덤 쿠폰 활성화',exact:true}),'coupon-enabled');await page.locator('.random-coupon-settings').getByRole('button',{name:'설정 저장',exact:true}).click();await page.waitForFunction(async()=>(await import('/js/shared/state.js')).store.db.settings[0].randomCoupon.enabled);
   const modes=page.locator('.random-coupon-mode'),capsule=modes.locator('label').filter({hasText:'캡슐 뽑기'}),capsuleOff=await chipStyle(capsule);await capsule.click();assertChipPair(capsuleOff,await chipStyle(capsule),'opening mode');await shot('opening-mode');
   const candidate=page.locator(`[data-random-candidate="${ids.item}"]`);
@@ -68,18 +68,18 @@ try{
   await page.getByRole('button',{name:'자산 관리',exact:true}).click();await page.locator('.economy-salary-open').click();
   const month=page.locator('.salary-dialog label.choice-chip').filter({hasText:/^한달$/});if(await month.locator('input').isChecked())await page.getByRole('radio',{name:'2주',exact:true}).check();const monthBefore=await chipStyle(month);await month.click();assertChipPair(monthBefore,await chipStyle(month),'salary period');await shot('salary-period');await close();
   // Every schedule filter keeps its own label, width and height in either state.
-  await nav('일정');
+  await nav('준비하기');
   for(const key of ['시간표','행사','과제','루틴','자세히']){
    let filter=page.locator('.schedule-filter').filter({hasText:new RegExp('^'+key+'$')});assert.equal(await filter.count(),1,key+' no check prefix');
    if(await filter.getAttribute('aria-pressed')==='true')await filter.click();const off=await chipStyle(filter);await filter.click();const on=await chipStyle(filter);assertChipPair(off,on,'filter '+key);assert.equal(await filter.getAttribute('aria-pressed'),'true');
   }await shot('schedule-filters');
   // Inline quick composer and modal choices share the same state palette.
-  await nav('기록');const area=page.locator('#quick-form .area-chip').filter({hasText:/^학습$/}),areaOff=await chipStyle(area);await area.click();assertChipPair(areaOff,await chipStyle(area),'quick area');await shot('quick-area');
+  await nav('기록·살피기');const area=page.locator('#quick-form .area-chip').filter({hasText:/^학습$/}),areaOff=await chipStyle(area);await area.click();assertChipPair(areaOff,await chipStyle(area),'quick area');await shot('quick-area');
   await page.evaluate(async()=>(await import('/js/tabs/records.js')).recordEditor({}));const student=page.locator('.student-choice-chip').first().locator('span'),studentOff=await chipStyle(student);await student.click();assertChipPair(studentOff,await chipStyle(student),'record student');const areaChoice=page.locator('#modal .record-area-chips .choice-chip').filter({hasText:/^학습$/}),choiceOff=await chipStyle(areaChoice);await areaChoice.click();assertChipPair(choiceOff,await chipStyle(areaChoice),'record area');await shot('record-choices');await close();
   await nav('자리');await switchPair(page.getByRole('switch',{name:'교실 앞 아래로',exact:true}),'seat-front',()=>page.waitForFunction(async()=>(await import('/js/shared/state.js')).store.db.settings[0].frontTop===false));
   await page.locator('.seat-lock').click();await page.getByRole('button',{name:'책상 배치',exact:true}).click();const brush=page.locator('.seat-brush-segment label').filter({hasText:/^빈칸$/}),brushOff=await chipStyle(brush);await brush.click();assertChipPair(brushOff,await chipStyle(brush),'seat brush');await shot('seat-brush');
   await nav('수업도구');await page.locator('.tools-toolbar').getByRole('button',{name:'소리신호등',exact:true}).click();const mode=page.locator('[data-sound-version=speak]'),modeOff=await chipStyle(mode);await mode.click();assertChipPair(modeOff,await chipStyle(mode),'sound mode');await shot('sound-mode');
-  await page.evaluate(async id=>(await import('/js/tabs/student-view.js')).previewStudent(id),ids.student);await page.getByRole('button',{name:'광장',exact:true}).click();await page.locator('.square-subtabs').getByRole('button',{name:'칭찬·신고',exact:true}).click();
+  await page.evaluate(async id=>(await import('/js/tabs/student-view.js')).previewStudent(id),ids.student);await page.getByRole('button',{name:'우리 반',exact:true}).click();await page.locator('.square-subtabs').getByRole('button',{name:'칭찬·신고',exact:true}).click();
   await switchPair(page.getByRole('switch',{name:'알바 활동이라면 체크해 주세요',exact:true}),'student-praise');await page.locator('[data-praise-text]').fill('도서 정리 알바를 마침');await page.getByRole('button',{name:'칭찬요청 보내기',exact:true}).click();await page.waitForFunction(async()=>(await import('/js/shared/state.js')).store.db.praise_requests.length===1);assert.deepEqual(await page.evaluate(async()=>(await import('/js/shared/state.js')).store.db.praise_requests[0].areas),['알바']);
   assert.deepEqual(errors,[],width+' runtime errors');await page.close();console.log(`PASS ${width}px: all switch states/payloads, chip contrast, keyboard focus, fixed filter geometry, ${width===390?'reduced':'normal'} motion`);
  }

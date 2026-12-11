@@ -150,7 +150,7 @@ try {
     width: 1280,
     height: 1000
   });
-  await teacherNavigate(page,'기록');
+  await teacherNavigate(page,'기록·살피기');
   assert((await page.locator('.record-content-line .badge').first().textContent()).includes('학습'));
   assert(!(await page.locator('#main').textContent()).includes('학습태도'));
   await teacherNavigate(page,'통계');

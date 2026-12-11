@@ -3,7 +3,7 @@ import {teacherBooksView} from '../components/books-teacher.js';
 import {teacherConstitutionView} from '../components/constitution-view.js';
 import {db, commit, up} from '../shared/data.js';
 import {store} from '../shared/state.js';
-import {teacherSurveys} from './surveys.js';
+import {teacherSurveys,teacherSurveyStatus} from './surveys.js';
 import {meetingsView} from './meetings.js';
 import {teacherPraisePane} from '../components/praise-view.js';
 import {teacherSongPane} from '../components/song-view.js';
@@ -17,9 +17,10 @@ import {screenAction} from '../shared/lazy-screens.js';
 
 const openReportRecord=(...args)=>screenAction('records','recordEditor',...args);
 
-// 교사 광장은 공통 구역과 책방 승인 관리를 한 탭에 모은다.
-// 투표·회의록은 학급회의 화면을 구역만 바꿔 그리고, 칭찬·신고는 기록 탭 처리 창과 같은 내용을 그대로 쓴다.
-let teacherSquareTab = 'votes';
+// 교사 우리 반은 공통 구역과 책방 승인 관리를 한 탭에 모은다.
+// 학급회의는 투표·회의록을 한 구역에 모아 그리고, 칭찬·신고는 기록 탭 처리 창과 같은 내용을 그대로 쓴다.
+// 마음 지도 분석은 기록·살피기 탭으로 옮겼고, 여기서는 제출 현황만 한 줄로 보여 준다.
+let teacherSquareTab = 'meetings';
 function keepSquareTabVisible(){
   revealSelectedSquareTab(document.querySelector('.teacher-square>.square-subtabs'));
 }
@@ -39,11 +40,11 @@ export function teacherSquareView() {
   const enabled = songRequestsOn();
   const pending=teacherPending(db()),counts={praise:pending.records,songs:pending.songs,books:pending.books};
   if (!isSquareTab(teacherSquareTab, enabled,true)) teacherSquareTab = firstSquareTab(enabled,true);
-  const nav = `<nav class="economy-subtabs square-subtabs" aria-label="광장 구역">${squareTabs(enabled,true).map(({key, label}) => btn(`<span>${esc(label)}</span>${pendingBadge(counts[key])}`, () => {
+  const nav = `<nav class="economy-subtabs square-subtabs" aria-label="우리 반 구역">${squareTabs(enabled,true).map(({key, label}) => btn(`<span>${esc(label)}</span>${pendingBadge(counts[key])}`, () => {
     teacherSquareTab = key;
     render();
   }, teacherSquareTab === key ? 'active' : '', `aria-label="${esc(label)}" ${counts[key]?`aria-description="처리 대기 ${counts[key]}건"`:''} aria-pressed="${teacherSquareTab === key}" data-square-tab="${key}"`)).join('')}</nav>`;
-  const body = teacherSquareTab === 'resources' ? resourcesView(C.resourceProjection(db(),null,true),teacherResourceAct,render,store.mode+':'+store.classId+':'+settings().academicYear,C.activeStudents(db())) : teacherSquareTab === 'books' ? teacherBooksView() : teacherSquareTab === 'constitution' ? teacherConstitutionView(settings(),text=>commit([up('settings',{...db().settings[0],classConstitution:text})]),render,store.mode+':'+store.classId+':'+settings().academicYear) : teacherSquareTab === 'minutes' ? meetingsView('minutes') : teacherSquareTab === 'praise' ? teacherPraisePane(openReportRecord) : teacherSquareTab === 'survey' ? teacherSurveys() : teacherSquareTab === 'songs' ? teacherSongPane() : meetingsView('votes');
+  const body = teacherSquareTab === 'resources' ? resourcesView(C.resourceProjection(db(),null,true),teacherResourceAct,render,store.mode+':'+store.classId+':'+settings().academicYear,C.activeStudents(db())) : teacherSquareTab === 'books' ? teacherBooksView() : teacherSquareTab === 'constitution' ? teacherConstitutionView(settings(),text=>commit([up('settings',{...db().settings[0],classConstitution:text})]),render,store.mode+':'+store.classId+':'+settings().academicYear) : teacherSquareTab === 'meetings' ? meetingsView() : teacherSquareTab === 'praise' ? teacherPraisePane(openReportRecord) : teacherSquareTab === 'survey' ? teacherSurveyStatus() : teacherSquareTab === 'songs' ? teacherSongPane() : meetingsView();
   return `<main class="teacher-square" data-square-section="${esc(teacherSquareTab)}">${nav}<div class="teacher-square-body">${body}</div></main>`;
 }
 

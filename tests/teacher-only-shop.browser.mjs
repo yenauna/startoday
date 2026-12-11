@@ -49,7 +49,7 @@ try{
   d=C.applyOps(d,C.teacherBalanceAdjustOps(d,'s0',50));store.db=d;localStorage.setItem('startoday-demo-v1',JSON.stringify(d));state.selected=[];
   (await import('/js/app.js')).render();
  });
- await teacherNavigate(page,'경제');await page.getByRole('button',{name:'상점 관리',exact:true}).click();
+ await teacherNavigate(page,'살림');await page.getByRole('button',{name:'상점 관리',exact:true}).click();
  await page.getByRole('button',{name:'물품 등록',exact:true}).click();
  await page.locator('#modal [name=name]').fill('응급처치권');await page.locator('#modal [name=category]').fill('전용 쿠폰');await page.locator('#modal [name=price]').fill('0');
  const privateField=page.locator('#modal [name=teacherOnly]'),groupField=page.locator('#modal [name=isGroupBuy]'),randomField=page.locator('#modal [name=randomCouponEligible]');
@@ -72,7 +72,7 @@ try{
  await page.waitForFunction(async id=>(await import('/js/shared/state.js')).store.db.economy_tx.some(t=>t.type==='선물'&&t.itemId===id),itemId);
  const giftId=await page.evaluate(async id=>{const C=await import('/js/core.js'),{store}=await import('/js/shared/state.js');if(C.studentBalance(store.db,'s0')!==50||store.db.shop_items.find(i=>i.id===id).stock!==1)throw Error('선물 잔액·재고');return store.db.economy_tx.find(t=>t.itemId===id).id;},itemId);
  await page.evaluate(async()=>(await import('/js/tabs/student-view.js')).previewStudent('s0'));await page.locator('.student-shell').waitFor();
- await page.getByRole('button',{name:'시장',exact:true}).click();await page.getByRole('button',{name:'상점',exact:true}).click();
+ await page.getByRole('button',{name:'모으기',exact:true}).click();await page.getByRole('button',{name:'상점',exact:true}).click();
  async function hiddenInShop(){
   assert.equal(await page.locator('.economy-item').filter({hasText:'응급처치권'}).count(),0);
   assert.equal(await page.getByRole('button',{name:'전용 쿠폰',exact:true}).count(),0);
@@ -103,7 +103,7 @@ try{
  for(const [name,value] of [['schoolName','가상물품학교'],['grade','5'],['classGroup','1'],['no','1'],['name','가온'],['password','학생암호7']])await remote.locator(`#modal [name=${name}]`).fill(value);
  await remote.locator('#modal button[type=submit]').click();await remote.locator('.student-shell').waitFor();
  assert.equal(await remote.evaluate(async()=>(await import('/js/shared/state.js')).store.db),null);
- await remote.getByRole('button',{name:'시장',exact:true}).click();await remote.getByRole('button',{name:'상점',exact:true}).click();
+ await remote.getByRole('button',{name:'모으기',exact:true}).click();await remote.getByRole('button',{name:'상점',exact:true}).click();
  assert.equal(await remote.locator('.economy-item').filter({hasText:'응급처치권'}).count(),0);
  await remote.evaluate(async()=>{const {state}=await import('/js/shared/state.js');state.studentSnapshot.economy.items.push({...window.privateItem,stock:2,randomCouponEligible:true});(await import('/js/app.js')).render();});
  assert.equal(await remote.locator('.economy-item').filter({hasText:'응급처치권'}).count(),0);assert.equal(await remote.getByRole('button',{name:'전용 쿠폰',exact:true}).count(),0);assert.equal(await remote.getByRole('button',{name:'랜덤 쿠폰 구매하기',exact:true}).count(),0);

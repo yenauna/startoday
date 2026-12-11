@@ -135,7 +135,7 @@ try {
     exact: true
   }).click();
   await page.getByRole('button', {
-    name: '시장',
+    name: '모으기',
     exact: true
   }).click();
   await page.getByRole('button', {

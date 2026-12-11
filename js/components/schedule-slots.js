@@ -25,7 +25,7 @@ export function periodInfo(slot) {
 }
 export const expandedScheduleDates=new Set();
 let scheduleTab=null;
-export function syncScheduleExpansionTab(tab){if(scheduleTab==='대시보드'&&tab!=='대시보드')expandedScheduleDates.clear();scheduleTab=tab;}
+export function syncScheduleExpansionTab(tab){if(scheduleTab==='오늘'&&tab!=='오늘')expandedScheduleDates.clear();scheduleTab=tab;}
 export const scheduleExpansionKey=date=>[store.mode,store.classId,store.user?.id||'',date].join(':');
 export function expandSchedulePeriods(date,event){expandedScheduleDates.add(scheduleExpansionKey(date));if(event?.target?.closest('#modal'))screenAction('schedule','calendarDayDetails',date);else render();}
 export function timeSlots(d, calendar = false, registeredOnly = false, audience = 'teacher') {

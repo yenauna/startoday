@@ -29,7 +29,7 @@ try {
       const d=C.initialDB();d.students=['김가온','이나래','박다온','최라온','윤마루','오별하','정아름다운','한솔'].map((name,i)=>({id:'pill'+i,no:i+1,name}));
       d.records=[];d.attendance=[];d.assignments=[];d.routines=[];
       store.db=d;localStorage.setItem('startoday-demo-v1',JSON.stringify(d));state.selected=[];
-      (await import('/js/app.js')).navigate('대시보드');
+      (await import('/js/app.js')).navigate('오늘');
     });
     const selected=()=>page.evaluate(async()=>(await import('/js/shared/state.js')).state.selected);
     const add=async value=>{if(!await page.locator('#quick-form').count())await page.locator('.header-record-toggle').click();await page.locator('#quick-student-query').fill(value);await page.locator('#quick-student-query').press('Enter');};

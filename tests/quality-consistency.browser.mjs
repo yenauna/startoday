@@ -25,7 +25,7 @@ try{
  const launch=await page.evaluate(async()=>{const manifest=await (await fetch('manifest.json')).json();return {theme:manifest.theme_color,background:manifest.background_color,body:getComputedStyle(document.body).backgroundColor,sky:getComputedStyle(document.querySelector('.sky-light')).backgroundColor};});
  assert.deepEqual(launch,{theme:'#FBFAF8',background:'#FBFAF8',body:'rgb(251, 250, 248)',sky:'rgb(251, 250, 248)'});
  await page.getByRole('button',{name:'가상 명단으로 먼저 살펴보기',exact:true}).click();
- await page.evaluate(async()=>{const C=await import('/js/core.js'),{store}=await import('/js/shared/state.js'),data=C.initialDB();data.students=['가온','나래','다온'].map((name,index)=>({id:'s'+(index+1),no:index+1,name}));data.records=[];data.assignments=[];data.routines=[];store.db=data;localStorage.setItem('startoday-demo-v1',JSON.stringify(data));await (await import('/js/app.js')).navigate('대시보드');});
+ await page.evaluate(async()=>{const C=await import('/js/core.js'),{store}=await import('/js/shared/state.js'),data=C.initialDB();data.students=['가온','나래','다온'].map((name,index)=>({id:'s'+(index+1),no:index+1,name}));data.records=[];data.assignments=[];data.routines=[];store.db=data;localStorage.setItem('startoday-demo-v1',JSON.stringify(data));await (await import('/js/app.js')).navigate('오늘');});
  const go=route=>page.evaluate(async route=>(await import('/js/app.js')).navigate(route),route);
  await page.getByRole('button',{name:'빠른 점검',exact:true}).click();assert.equal(await page.getByRole('heading',{name:'빠른 점검',exact:true}).count(),1);
  await page.getByRole('button',{name:'자세한 체크',exact:true}).click();const kind=page.locator('select[data-rule="0"]');
@@ -45,14 +45,14 @@ try{
  assert.deepEqual(themed,{body:'rgb(249, 247, 243)',sky:'rgb(249, 247, 243)',ink:'rgb(48, 44, 40)',primary:'rgb(67, 57, 48)',field:'rgba(252, 250, 247, 0.92)',edge:'rgb(173, 166, 158)',head:'rgba(249, 247, 244, 0.78)',overlay:'rgba(28, 24, 22, 0.04)'});
  for(const width of [375,768,1280]){await page.setViewportSize({width,height:900});assert.deepEqual(await page.evaluate(auditControls),[]);assert.deepEqual(await page.evaluate(auditPorcelain),[]);assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false);}
  await page.evaluate(async()=>(await import('/js/components/modal.js')).closeModal());
- for(const route of ['대시보드','기록','기록/학생 분석','일정','경제','광장/자료실','설정']){await go(route);assert.deepEqual(await page.evaluate(auditControls),[],route);assert.deepEqual(await page.evaluate(auditPorcelain),[],route);}
+ for(const route of ['오늘','기록·살피기','기록·살피기/학생 분석','준비하기','살림','우리 반/자료실','설정']){await go(route);assert.deepEqual(await page.evaluate(auditControls),[],route);assert.deepEqual(await page.evaluate(auditPorcelain),[],route);}
  await page.evaluate(async()=>(await import('/js/tabs/student-view.js')).previewStudent('s1'));
- for(const name of ['별빛 교실','시장','광장']){
+ for(const name of ['오늘','모으기','우리 반']){
   await page.getByRole('button',{name,exact:true}).click();
   assert.equal(await page.getByRole('button',{name:/^(빠른 기록|빠른 점검|인원 점검)$/}).count(),0,name);
   assert.equal(await page.locator('.check-mode,#detailed-check,.quick-composer-card').count(),0,name);
   for(const width of [375,412,768,1280]){await page.setViewportSize({width,height:900});assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false,name+' '+width);assert.deepEqual(await page.evaluate(auditControls),[]);assert.deepEqual(await page.evaluate(auditPorcelain),[]);}
  }
- await page.getByRole('button',{name:'교사 화면으로 돌아가기',exact:true}).click();await go('기록/통계');assert.equal(await page.evaluate(async()=>(await import('/js/shared/state.js')).state.recordsSection),'학생 분석');
+ await page.getByRole('button',{name:'교사 화면으로 돌아가기',exact:true}).click();await go('기록·살피기/통계');assert.equal(await page.evaluate(async()=>(await import('/js/shared/state.js')).state.recordsSection),'학생 분석');
  assert.deepEqual(errors,[]);console.log('PASS quality consistency: theme/meta/manifest, live shared color tokens in page/modal/backdrop, advice labels with stable storage values, teacher-only quick tools, legacy analysis route and porcelain controls across roles');
 }finally{await browser?.close();await new Promise(resolve=>server.close(resolve));}

@@ -27,7 +27,7 @@ try{
    let d=C.initialDB();d.students=[{id:'ra-one',no:1,name:'김가온'},{id:'ra-two',no:2,name:'이나래'}];d.attendance=[];
    d.incidents=[{id:'ra-incident',title:'놀이 시간 다툼',date:C.today(),studentIds:['ra-one'],status:'진행중',description:'',linkedIds:[],createdAt:C.now(),updatedAt:C.now()}];
    d.records=[newRecord({id:'ra-plain',date:C.today(),studentIds:['ra-one'],kind:'관찰',text:'쉬는 시간에 친구와 함께 놀았다.'}),newRecord({id:'ra-incident-record',date:C.today(),studentIds:['ra-two'],kind:'추가기록',extraType:'사건',incidentId:'ra-incident',text:'다툰 뒤 화해했다.'})];
-   store.db=d;localStorage.setItem('startoday-demo-v1',JSON.stringify(d));state.recordFilters.from=state.recordFilters.to=C.today();(await import('/js/app.js')).navigate('기록');
+   store.db=d;localStorage.setItem('startoday-demo-v1',JSON.stringify(d));state.recordFilters.from=state.recordFilters.to=C.today();(await import('/js/app.js')).navigate('기록·살피기');
   });
   const record=id=>page.locator(`article.record[data-record-id="${id}"]`);
   const editButton=record('ra-plain').locator('.record-edit');

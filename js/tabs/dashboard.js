@@ -39,13 +39,14 @@ export function dashboard() {
   const completed = list.filter(s => !isUnfinished(s.id, state.date) && !C.excluded(db(), s.id, state.date)).length;
   const absent=list.filter(s=>C.excluded(db(),s.id,state.date)).length;
   const heroControls=`<div class="constellation-date-controls"><span class="date-control"><span class="date-display" aria-hidden="true">${state.date===C.today()?'오늘':esc(C.formatDate(state.date))}</span><input aria-label="대시보드 날짜" type="date" value="${state.date}" id="dash-date"></span></div>`;
-  const heroSummary=`<div class="constellation-summary" aria-label="오늘 학급 요약">${heroControls}<span>오늘 함께하는 학생 ${list.length-absent}명 (결석 ${absent}명)</span><span>오늘 남긴 기록 ${db().records.filter(r=>r.date===state.date).length}건</span></div>`;
+  const routinePending=list.filter(s=>!C.excluded(db(),s.id,state.date)&&C.pendingRoutines(db(),s.id,state.date).length).length;
+  const heroSummary=`<div class="constellation-summary" aria-label="오늘 학급 요약">${heroControls}<span>오늘 함께하는 학생 ${list.length-absent}명 (결석 ${absent}명)</span><span>오늘 남긴 기록 ${db().records.filter(r=>r.date===state.date).length}건</span><span>아직 안 챙긴 친구 ${routinePending}명</span></div>`;
   // 날짜·함께하는 학생·기록 수와 출석 학생의 완료 도트를 얇은 요약 바에 모은다.
   // 그래서 아래 알림장·일정과 학생 카드가 화면 위로 올라와 한눈에 들어온다.
   const heroBar=`<section class="constellation-hero dashboard-hero-bar" aria-label="오늘 학급 요약 바" data-progress-done="${completed}" data-progress-total="${list.length-absent}">${heroSummary}${heroProgressDots(completed,list.length-absent)}</section>`;
   const composer=quickInput();
   const pending=teacherPending(db());
-  const alerts=pending.total?`<nav class="dashboard-pending" aria-label="처리 대기 알림"><strong>처리 대기 ${pending.total}건</strong>${[[pending.praise,'칭찬요청','광장/칭찬·신고'],[pending.reports,'신고','광장/칭찬·신고'],[pending.songs,'노래 신청','광장/노래 신청'],[pending.books,'책방 관리','광장/책방']].filter(([count])=>count).map(([count,label,route])=>btn(`${label} ${count}`,()=>navigate(route),'pending-review-chip')).join('')}</nav>`:'';
+  const alerts=pending.total?`<nav class="dashboard-pending" aria-label="처리 대기 알림"><strong>처리 대기 ${pending.total}건</strong>${[[pending.praise,'칭찬요청','우리 반/칭찬·신고'],[pending.reports,'신고','우리 반/칭찬·신고'],[pending.songs,'노래 신청','우리 반/노래 신청'],[pending.books,'책방 관리','우리 반/책방']].filter(([count])=>count).map(([count,label,route])=>btn(`${label} ${count}`,()=>navigate(route),'pending-review-chip')).join('')}</nav>`:'';
   return `${alerts}${classScoreDashboard()}<div class="dashboard-top-grid ${composer?'has-quick-composer':''}">${heroBar}${composer}${announcementEditor()}<section class="panel dashboard-schedule"><div class="row between"><div class="row dashboard-today-events"><strong>오늘 일정</strong>${C.calendarEvents(db()).filter(e => e.date === state.date && C.eventTimePeriod(e) == null).map(e => btn(esc(e.title) + (e.description ? `<small class="event-description">${esc(e.description)}</small>` : ''), () => dayEditor(state.date, '일정', null, e), 'event')).join('') || '<small class="muted today-events-empty">종일 일정이 없습니다.</small>'}${C.calendarEvents(db()).filter(e => e.isDday).sort((a, b) => a.date.localeCompare(b.date)).map(e => badge(e.title + ' ' + C.dday(e.date, state.date))).join('')}</div>${btn('+ 일정', () => dayEditor(state.date))}</div><div class="schedule registered-schedule" style="margin-top:12px">${timeSlots(state.date, false, false)}</div>${weekSummary() ? `<div class="ticker">${esc(weekSummary())}</div>` : ''}</section></div><div class="toolbar"><strong>우리 반 학생 <span class="muted">${list.length}명</span></strong><div class="row dashboard-student-controls">${btn(state.compact ? '자세히' : '간단히', () => {
     state.compact = !state.compact;
     render();
@@ -68,8 +69,7 @@ export function isUnfinished(id, d) {
 export function studentCard(s) {
   const missing = C.dashboardPending(db(), s.id, state.date),
     ex = C.excluded(db(), s.id, state.date),
-    score = C.cumulativeScores(db(), s.id, state.date),
-    routines = C.pendingRoutines(db(), s.id, state.date);
+    score = C.cumulativeScores(db(), s.id, state.date);
   const unfinished = isUnfinished(s.id,state.date);
   const id = String(++state.actionNo);
   state.actions.set(id, event => {
@@ -77,10 +77,10 @@ export function studentCard(s) {
     state.selected = state.selected.includes(s.id) ? state.selected.filter(x => x !== s.id) : [...state.selected, s.id];
     render();
   });
-  return `<article role="button" tabindex="0" data-student-id="${esc(s.id)}" aria-pressed="${state.selected.includes(s.id)}" aria-description="${ex?'제외':unfinished?'미완료 과제 또는 루틴이 있습니다.':'오늘 할 일을 모두 마쳤습니다.'}" data-action="${id}" class="student ${unfinished ? 'unfinished' : ''} ${missing.length ? 'has-pending' : ''} ${state.selected.includes(s.id) ? 'selected' : ''} ${ex ? 'excluded' : ''}"><div class="student-head"><strong>${esc(s.no+'. '+s.name)}</strong>${btn('⋯', () => studentDetail(s.id), 'student-detail-open', 'aria-label="' + esc(s.name) + ' 상세 보기"')}${ex ? badge('제외') : ''}<span class="score" aria-label="누적 별 ${score.total}개"><span class="score-star" aria-hidden="true">${C.scoreStar()}</span><strong class="score-total">${score.total}</strong></span></div><div class="pending-tasks">${missing.slice(0, 2).map(({
+  return `<article role="button" tabindex="0" data-student-id="${esc(s.id)}" aria-pressed="${state.selected.includes(s.id)}" aria-description="${ex?'제외':unfinished?'미완료 할 일이 있습니다.':'오늘 할 일을 모두 마쳤습니다.'}" data-action="${id}" class="student ${unfinished ? 'unfinished' : ''} ${missing.length ? 'has-pending' : ''} ${state.selected.includes(s.id) ? 'selected' : ''} ${ex ? 'excluded' : ''}"><div class="student-head"><strong>${esc(s.no+'. '+s.name)}</strong>${btn('⋯', () => studentDetail(s.id), 'student-detail-open', 'aria-label="' + esc(s.name) + ' 상세 보기"')}${ex ? badge('제외') : ''}<span class="score" aria-label="누적 별 ${score.total}개"><span class="score-star" aria-hidden="true">${C.scoreStar()}</span><strong class="score-total">${score.total}</strong></span></div><div class="pending-tasks">${missing.slice(0, 2).map(({
     assignment: a,
     date: d
-  }) => btn(esc(a.title), () => taskQuickStatus(a, d, s.id), 'task ' + (d < state.date ? 'overdue' : ''))).join('')}${missing.length > 2 ? btn('+ ' + (missing.length - 2) + '개', () => studentDetail(s.id), 'task pending-more') : ''}</div>${routines.length ? `<div class="routine-indicator"><div class="routine-names">${routines.slice(0, 2).map(r => btn(esc(r.title), () => completeRoutineWithUndo(r, state.date, s), 'routine-task', `title="${esc(r.title)}"`)).join('')}${routines.length > 2 ? btn('+ ' + (routines.length - 2) + '개', () => routineChecklist(s, routines), 'routine-task routine-more', 'aria-label="남은 루틴 전체 보기"') : ''}</div></div>` : ''}</article>`;
+  }) => btn(esc(a.title), () => taskQuickStatus(a, d, s.id), 'task ' + (d < state.date ? 'overdue' : ''))).join('')}${missing.length > 2 ? btn('+ ' + (missing.length - 2) + '개', () => studentDetail(s.id), 'task pending-more') : ''}</div></article>`;
 }
 const recordKinds = [['칭찬', '칭찬', 'praise'], ['관찰', '기록', 'note'], ['지도', '조언', 'advice']];
 export function recordButtons(save) {
@@ -152,7 +152,7 @@ function dashboardStudents(list) {
   return `<div class="dashboard-seating">${st.frontTop ? '<div class="front">교실 앞</div>' : ''}<div class="students dashboard-seat-grid" style="--seat-cols:${effectiveCols};gap:${st.seatLayout === 'exam' ? 28 : 10}px">${cells}</div>${!st.frontTop ? '<div class="front">교실 앞</div>' : ''}</div>${list.some(s => !placed.has(s.id)) ? `<p class="muted">미배치 학생</p><div class="students">${list.filter(s => !placed.has(s.id)).map(studentCard).join('')}</div>` : ''}`;
 }
 export function routineChecklist(student, routines) {
-  modal(student.no + '. ' + student.name + ' · 루틴', routines.map(r => btn('☐ ' + esc(r.title), async () => {
+  modal(student.no + '. ' + student.name + ' · 매일 챙기기', routines.map(r => btn('☐ ' + esc(r.title), async () => {
     await setRoutine(r, state.date, student.id, '완료');
     const pending = C.pendingRoutines(db(), student.id, state.date);
     if (pending.length) routineChecklist(student, pending);else closeModal();

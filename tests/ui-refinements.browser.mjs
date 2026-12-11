@@ -24,7 +24,7 @@ try{
   await page.evaluate(async()=>{
    const {store,state}=await import('/js/shared/state.js'),C=await import('/js/core.js');
    const d=C.initialDB();Object.assign(d.settings[0],{schoolName:'확인초등학교',grade:'5',classGroup:'1'});d.students=[{id:'ui-short',no:1,name:'김가온',nickname:'우주고래별빛'},{id:'ui-second',no:2,name:'이나래',nickname:'반짝별'}];
-   d.records=[{id:'ui-record',date:C.today(),createdAt:C.now(),kind:'관찰',text:'홀드 정렬 확인',studentIds:['ui-short'],areas:[]}];d.attendance=[];store.db=d;localStorage.setItem('startoday-demo-v1',JSON.stringify(d));state.selected=[];(await import('/js/app.js')).navigate('대시보드');
+   d.records=[{id:'ui-record',date:C.today(),createdAt:C.now(),kind:'관찰',text:'홀드 정렬 확인',studentIds:['ui-short'],areas:[]}];d.attendance=[];store.db=d;localStorage.setItem('startoday-demo-v1',JSON.stringify(d));state.selected=[];(await import('/js/app.js')).navigate('오늘');
   });
   const noOverflow=async()=>assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false);
   await page.locator('.header-record-toggle').click();
@@ -37,7 +37,7 @@ try{
   assert.equal(await page.locator('.drawer-tabs button').first().evaluate(e=>getComputedStyle(e).borderRadius),'10px');
   await noOverflow();await page.waitForTimeout(850);await page.screenshot({path:`/tmp/ui-refinements-selection-${width}.png`});
   await page.locator('#quick-cancel').click();
-  await page.evaluate(async()=>(await import('/js/app.js')).navigate('기록'));
+  await page.evaluate(async()=>(await import('/js/app.js')).navigate('기록·살피기'));
   const hold=page.locator('[data-record-id="ui-record"] .hold-delete');await hold.waitFor();await hold.scrollIntoViewIfNeeded();
   const edit=page.locator('[data-record-id="ui-record"] .record-edit');
   assert.equal(await hold.evaluate(e=>getComputedStyle(e).borderRadius),'50%');assert.equal(await hold.evaluate(e=>getComputedStyle(e).borderWidth),'0px');
