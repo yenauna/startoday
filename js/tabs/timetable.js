@@ -7,7 +7,7 @@ import * as C from '../core.js';
 import { commit, db, settings, students, up } from '../shared/data.js';
 import { state, store } from '../shared/state.js';
 import { $, badge, btn, checkbox, esc, input, opts, run, select, textarea, toast, undoToast } from '../shared/ui.js';
-import { assignmentActions, assignmentEditor, assignmentsView, completeAll, scheduleAssignmentsCard } from './assignments.js';
+import { assignmentActions, assignmentEditor, assignmentsView, completeAll, missionReviewDialog, scheduleAssignmentsCard } from './assignments.js';
 import { routinesView, scheduleRoutinesCard } from './routines.js';
 export function calendarDayDetails(date) {
   const events = C.calendarEvents(db()).filter(event => event.date === date);
@@ -24,12 +24,15 @@ function calendarEventPill(d, event) {
 function calendarTaskPill(d, a) {
   const targets = students().filter(s => C.targeted(a, s.id) && !C.excluded(db(), s.id, d)),
     done = targets.filter(s => ['완료', '늦게완료', '면제'].includes(C.assignmentStatus(db(), a.id, d, s.id))).length;
-  return `<div class="taskline">${btn(esc(a.title) + ` <small>${done}/${targets.length}</small>`, () => {
+  // 제출 과제(글·사진)는 진행도 대신 그 과제의 제출 내역·검토 창을 바로 연다.
+  const mission = !a.isQuest && ['text', 'photo'].includes(a.submissionMode),
+    pendingSubmissions = mission ? db().assignmentStates.filter(s => s.assignmentId === a.id && s.submissionStatus === 'submitted').length : 0;
+  return `<div class="taskline">${btn(esc(a.title) + (mission ? ` <small>${pendingSubmissions ? '검토 ' + pendingSubmissions : '제출 과제'}</small>` : ` <small>${done}/${targets.length}</small>`), () => {
     state.date = d;
     state.calendarDate = d;
     render();
-    assignmentActions(a, d);
-  }, 'task calendar-task' + (done < targets.length ? ' has-incomplete' : ''))}</div>`;
+    if (mission) missionReviewDialog(a, d);else assignmentActions(a, d);
+  }, 'task calendar-task' + (done < targets.length || pendingSubmissions ? ' has-incomplete' : ''))}</div>`;
 }
 function scheduleDayCell(d) {
   const filters = state.calendarFilters,

@@ -399,12 +399,13 @@ test('학생 달력은 본인 과제 상태와 공개 일정만 표시하고 당
 
 test('학생 일정은 종일 행사와 D-day를 포함하고 확인자 전용 카드는 지정 학생만 노출',()=>{
 
- const f=fixture(),date=C.today();f.source.assignments=[{id:'check',title:'검사할 과제',date,repeat:{type:'none'},target:'all',checkerStudentId:'one'}];f.source.events=[{id:'today',date,title:'오늘 행사',period:null},{id:'dday',date:C.addDays(date,7),title:'소풍',isDday:true}];f.context.previewStudent('one');let html=f.context.renderStudentShell();assert(!html.includes('오늘의 일정'));assert(html.includes('내가 확인할 친구 과제: 검사할 과제'));f.buttons.find(b=>b.label.includes('<span>할 일</span>')).callback();html=f.context.renderStudentShell();assert(html.includes('오늘의 일정'));assert(html.includes('오늘 행사'));assert(html.includes('소풍 D-7'));f.context.previewStudent('two');html=f.context.renderStudentShell();assert(!html.includes('내가 확인할 친구 과제'));
+ const f=fixture(),date=C.today();f.source.assignments=[{id:'check',title:'검사할 과제',date,repeat:{type:'none'},target:'all',checkerStudentId:'one'}];f.source.events=[{id:'today',date,title:'오늘 행사',period:null},{id:'dday',date:C.addDays(date,7),title:'소풍',isDday:true}];// 오늘 홈이 오늘의 일정을 맡는다. 할 일 탭은 도전·과제·달력만 그린다.
+ f.context.previewStudent('one');let html=f.context.renderStudentShell();assert(html.includes('오늘의 일정'));assert(html.includes('오늘 행사'));assert(html.includes('소풍 D-7'));assert(html.includes('내가 확인할 친구 과제: 검사할 과제'));f.buttons.find(b=>b.label.includes('<span>할 일</span>')).callback();html=f.context.renderStudentShell();assert(!html.includes('오늘의 일정'));assert(html.includes('과제·일정 달력'));f.context.previewStudent('two');html=f.context.renderStudentShell();assert(!html.includes('내가 확인할 친구 과제'));assert(html.includes('오늘의 일정'));
 });
 test('학생 할 일 탭은 오늘의 과제·매일 챙기기·도전을 한곳에 모은다',()=>{
  const f=fixture(),date=C.today();f.source.assignments=[{id:'q',title:'도전 과제',date,repeat:{type:'none'},target:'all',isQuest:true,questGoal:3}];f.source.routines=[{id:'r',title:'책상 정리',target:'all'}];f.context.previewStudent('one');let html=f.context.renderStudentShell();assert(!html.includes('student-tasks-card'));f.buttons.find(b=>b.label.includes('<span>할 일</span>')).callback();html=f.context.renderStudentShell();assert(html.includes('student-tasks-card'));assert(html.includes('오늘 할 일'));assert(html.includes('매일 챙기기'));assert(html.includes('책상 정리'));assert(html.includes('<span>도전</span>'));assert(html.includes('도전 과제'));
 });
-test('학생 할 일 탭은 미션을 따로 보여주고 제출 상태와 다시 보내기 버튼을 노출한다',()=>{
+test('학생 할 일 탭은 제출 과제를 따로 보여주고 제출 상태와 다시 보내기 버튼을 노출한다',()=>{
  const f=fixture(),date=C.today();
  f.source.assignments=[
    {id:'check',title:'오늘 과제',date,repeat:{type:'none'},target:'all'},
@@ -420,7 +421,7 @@ test('학생 할 일 탭은 미션을 따로 보여주고 제출 상태와 다�
  assert.equal(snapshot.tasks.find(t=>t.id==='check').submissionStatus,'none');
  f.context.previewStudent('one');f.context.renderStudentShell();f.buttons.find(b=>b.label.includes('<span>할 일</span>')).callback();
  const html=f.context.renderStudentShell();
- assert(html.includes('오늘 할 일'));assert(html.includes('미션'));assert(html.includes('우리 동네 자랑하기'));
+ assert(html.includes('오늘 할 일'));assert(html.includes('제출 과제'));assert(html.includes('우리 동네 자랑하기'));
  assert(html.includes('선생님이 보고 있어요'));assert(html.includes('우리 동네 공원이 좋아요.'));
  assert(f.buttons.some(b=>b.label==='다시 보내기'));
 });

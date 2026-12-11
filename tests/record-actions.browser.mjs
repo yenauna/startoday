@@ -79,19 +79,15 @@ try{
    if(touch)await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
    else await page.mouse.up();
   };
-  // Only the press grows the bin; the pencil beside it keeps its exact size.
-  await press(holdButton,350);
-  await page.waitForFunction(e=>new DOMMatrix(getComputedStyle(e).transform).a>=1.38&&parseFloat(e.querySelector('.fill').style.width)>6,await holdButton.elementHandle());
-  const grown=await holdButton.evaluate(e=>{const m=new DOMMatrix(getComputedStyle(e).transform);return{scale:m.a,y:m.f};});
-  assert(grown.scale>1.2&&grown.scale<=1.45,JSON.stringify(grown));assert(grown.y<-3,JSON.stringify(grown));
+  // 누르는 동안에도 버튼 크기·자리는 그대로이고, 테두리 링만 차오른다.
+  const restHold=await holdButton.boundingBox();await press(holdButton,350);
+  await page.waitForFunction(e=>{const bar=e.querySelector('.hold-ring-bar');return bar&&Number(bar.style.strokeDashoffset)<.95;},await holdButton.elementHandle());
+  const held=await holdButton.evaluate(e=>{const bar=e.querySelector('.hold-ring-bar'),box=e.getBoundingClientRect();return{offset:Number(bar.style.strokeDashoffset),path:bar.getAttribute('d')===null||bar.localName,transform:getComputedStyle(e).transform,w:Math.round(box.width),h:Math.round(box.height),z:e.style.zIndex,radius:getComputedStyle(e.querySelector('.hold-fill')).borderRadius};});
+  assert(held.offset>0&&held.offset<1,JSON.stringify(held));
+  assert.equal(held.transform,'none');assert.equal(held.z,'');assert.equal(held.w,Math.round(restHold.width));assert.equal(held.h,Math.round(restHold.height));
+  assert.equal(held.radius,'50%');
   const restEdit=await editButton.boundingBox();assert.equal(restEdit.width,iconSize);assert.equal(restEdit.height,iconSize);
   assert.equal(await editButton.evaluate(e=>getComputedStyle(e).transform),'none');
-  const inside=await holdButton.evaluate(e=>{
-   const fill=e.querySelector('.fill'),clip=e.querySelector('.hold-glyph.invert'),wrap=e.querySelector('.hold-fill');
-   return{w:e.clientWidth,fill:parseFloat(fill.style.width),clip:Number(clip.style.clipPath.match(/inset\(0(?:px)? ([0-9.]+)px/)[1]),radius:getComputedStyle(wrap).borderRadius,overflow:getComputedStyle(wrap).overflow};
-  });
-  assert(inside.fill>6&&inside.fill<inside.w,JSON.stringify(inside));assert(Math.abs(inside.fill+inside.clip-inside.w)<.01,JSON.stringify(inside));
-  assert.equal(inside.radius,'50%');assert.equal(inside.overflow,'hidden');
   await release();
   await page.screenshot({path:`/tmp/record-actions-hold-${width}.png`});
   await page.waitForFunction(()=>document.querySelector('[data-record-id="ra-plain"] .hold-delete')?.style.transform==='');

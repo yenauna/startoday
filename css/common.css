@@ -206,12 +206,13 @@ a{color:var(--st-ink-strong)}
   --st-selected-text: #22201D;
   --st-selected-border: #8F887F;
   --st-selected-ring: rgba(34,30,26,.14);
-  /* 선택·눌림: 흰 버튼 위에서도 한눈에 눌린 상태로 보이도록 따뜻한 회갈색을 채우고 안쪽으로 음각한다. */
-  --st-pressed-bg: #E7E0D6;
-  --st-pressed-bg-strong: #DCD3C7;
-  --st-pressed-text: #1D1A17;
-  --st-pressed-edge: #6E665C;
-  --st-pressed-inset: inset 0 2px 5px rgba(34,30,26,.20), inset 0 -1px 0 rgba(255,255,255,.55);
+  /* 선택·눌림: 포슬린 화이트 위에서 무겁지 않게, 은은한 연라벤더 틴트를 얇게 올리고
+     안쪽 음각으로만 눌린 느낌을 준다(2026-12-11 밤: 회갈색 채움은 너무 어둡다는 피드백). */
+  --st-pressed-bg: #EFECF9;
+  --st-pressed-bg-strong: #E3DEF4;
+  --st-pressed-text: #2A2640;
+  --st-pressed-edge: #AFA6CE;
+  --st-pressed-inset: inset 0 2px 4px rgba(74,64,116,.13), inset 0 -1px 0 rgba(255,255,255,.80);
   --st-pressed-inset-strong: inset 0 2px 7px rgba(0,0,0,.42), inset 0 0 0 1px rgba(0,0,0,.18);
   --st-switch-off-bg: #E7E3DE;
   --st-switch-off-border: #B9B4AD;
@@ -1159,7 +1160,13 @@ button.subject-color.subject-stripe:focus-visible { outline:2px solid var(--subj
 .student-header .student-profile-edit{padding:2px 6px;min-height:26px;font-size:14px;box-shadow:none;background:transparent;border:0;margin-left:5px;vertical-align:baseline}
 .student-character-space{min-height:64px}.student-growth .compact-codex{padding:5px 10px;font-size:12px;min-height:30px;box-shadow:none}
 .economy-category{margin:14px 0}.economy-category-title{font-size:15px;margin:0 0 8px}.economy-shop-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-.economy-shop-grid .economy-item{padding:10px;border-radius:12px;display:flex;flex-direction:column;align-items:flex-start;gap:5px;min-width:0}
+.economy-shop-grid .economy-item{padding:9px 10px;border-radius:12px;display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-width:0;line-height:1.35}
+.economy-shop-grid .economy-item h3{font-size:14px;line-height:1.35;margin:0;overflow-wrap:anywhere}
+.economy-shop-grid .economy-item>.ui-switch{gap:6px;margin:2px 0 0;min-height:24px;align-items:center}
+.economy-shop-grid .economy-item>.ui-switch .switch-label{font-size:11px;line-height:1.25}
+.economy-shop-grid .economy-item>p{margin:0}
+.economy-shop-grid .economy-item .economy-item-price{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px}
+.economy-shop-grid .economy-item .economy-item-price small{font-size:11px;color:var(--st-text-muted)}
 .economy-shop-grid .economy-item .badge{font-size:10px;padding:2px 6px}.economy-shop-grid .economy-item h3{font-size:14px;line-height:1.4;margin:0;overflow-wrap:anywhere}.economy-shop-grid .economy-item strong{font-size:13px}.economy-shop-grid .economy-item p{font-size:12px;margin:0;color:var(--st-text-muted)}
 .economy-shop-grid .economy-item .row{margin-top:auto;padding-top:3px;gap:4px}.economy-shop-grid .economy-item button{padding:5px 8px;font-size:12px;min-height:30px}
 @media(max-width:640px){.economy-shop-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -1454,10 +1461,15 @@ button.subject-color.subject-stripe:focus-visible { outline:2px solid var(--subj
  .student-home-village .student-avatar-stage .student-profile-image{height:clamp(240px,30vw,380px)}
 }
 /* Closet stage is a square frame too, so square background images fill it. */
-.student-avatar-manager .student-avatar-stage{aspect-ratio:1/1;max-width:560px}
-/* 미리보기 중에는 무대를 상단에 고정해 목록 아래에서도 미리본 물건이 계속 보이게 한다. */
-.student-avatar-manager .student-avatar-stage[data-preview-item]{position:sticky;top:0;z-index:5;background:var(--st-bg)}
+.student-avatar-manager .student-avatar-stage{aspect-ratio:1/1;max-width:560px;min-height:280px}
+/* 미리보기 중에는 무대를 상단에 고정해 목록 아래에서도 미리본 물건이 계속 보이게 한다.
+   이때 정사각형 비율을 그대로 두면 창이 납작해져 캐릭터·배경 위아래가 잘리므로,
+   고정 상태에서는 화면 높이에 맞는 세로 길이를 따로 준다. */
+.student-avatar-manager .student-avatar-stage[data-preview-item]{position:sticky;top:0;z-index:5;background:var(--st-bg);aspect-ratio:auto;height:clamp(260px,42vh,400px);max-height:none}
 .student-avatar-manager .student-avatar-stage .student-character-scene{height:100%;min-height:0}
+.student-avatar-manager .student-avatar-stage[data-preview-item] .student-character-scene{height:100%;min-height:240px}
+.student-avatar-manager .student-avatar-stage[data-preview-item] .student-profile-image{height:100%;max-height:100%}
+.student-avatar-manager .student-avatar-stage[data-preview-item] .student-avatar-background .avatar-layer{object-fit:cover}
 /* Touch-first controls: students tap with fingers, no hover. */
 .student-home-village .student-profile-controls button,
 .student-avatar-manager .economy-subtabs button,
@@ -1777,8 +1789,14 @@ button.subject-color.subject-stripe:focus-visible { outline:2px solid var(--subj
 [data-korean-password][data-password-masked="false"]{-webkit-text-security:none}
 .village-ledger-pages{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px;margin-top:14px}
 .village-ledger-pages button{min-width:36px;min-height:40px;padding:5px 9px}
-.economy-asset-actions{display:flex;flex-wrap:nowrap;align-items:center;gap:6px}
-.economy-asset-actions button{flex:0 0 auto;min-height:40px;white-space:nowrap}
+.economy-asset-actions{display:flex;flex-wrap:nowrap;align-items:center;gap:4px}
+.economy-asset-actions button{flex:0 0 auto;min-height:30px;padding:4px 9px;font-size:12px;white-space:nowrap;border-radius:8px;box-shadow:none}
+/* 자산 한 줄: 이름 + 포인트만 남기고 돈·물건 버튼은 줄 오른쪽에 작게 붙인다. */
+.economy-asset-line{display:flex;flex-wrap:nowrap;align-items:baseline;gap:10px;min-width:0}
+.economy-asset-line .economy-student-manage{padding:0;border:0;background:transparent;box-shadow:none;min-height:0;font:inherit;font-weight:650;color:inherit;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.economy-asset-line .economy-asset-balance{margin-left:auto;flex:0 0 auto;font-size:18px}
+.economy-assets-table td:last-child{text-align:right}
+.economy-assets-table .economy-asset-actions{justify-content:flex-end}
 .student-home-topbar .student-header{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 8px;min-width:0}
 .student-header .student-site-name{grid-column:1;grid-row:1;width:fit-content;max-width:100%}
 .student-header .student-logout{grid-column:2;grid-row:1;justify-self:end;margin:0}
@@ -2087,9 +2105,11 @@ input[type="checkbox"]:not(:where([role="switch"],.toggle,.switch,[data-custom-s
    rose fill, clipped to the round edge, behind an inverted white glyph. */
 .record .record-controls .record-icon-action { flex:0 0 auto; }
 .record .record-controls .economy-icon-button { min-width:38px; min-height:38px; padding:0; border:0; border-radius:50%; }
-.record .record-controls .hold-delete { touch-action:none; -webkit-tap-highlight-color:transparent; will-change:transform; overflow:visible; }
+.record .record-controls .hold-delete { touch-action:none; -webkit-tap-highlight-color:transparent; }
 .record .record-controls .hold-delete .hold-fill { position:absolute; inset:0; border-radius:50%; overflow:hidden; pointer-events:none; }
-.record .record-controls .hold-delete .fill { position:absolute; left:0; top:0; bottom:0; width:0; background:#f43f5e; pointer-events:none; }
+.record .record-controls .hold-delete .fill { position:absolute; left:0; top:0; bottom:0; width:0; background:#f43f5e; pointer-events:none; display:none; }
+.record .record-controls .hold-delete .hold-ring { border-radius:50%; }
+.record .record-controls .hold-delete.is-holding { background:var(--st-incomplete-bg); color:var(--st-incomplete-text); }
 .record .record-controls .hold-delete .hold-glyph { position:absolute; inset:0; z-index:1; display:grid; place-items:center; pointer-events:none; }
 .record .record-controls .hold-delete .hold-glyph.invert { z-index:2; color:var(--st-surface); clip-path:inset(0 100% 0 0); }
 .record .record-controls .hold-delete:is(:hover,:focus-visible):not(:disabled) { background:var(--action-tint); color:var(--action-ink); box-shadow:0 4px 10px #3042551f; transform:none; }
@@ -2717,6 +2737,12 @@ input[type="checkbox"]:not(:where([role="switch"],.toggle,.switch,[data-custom-s
 .student-song-search-field input{flex:1 1 200px;min-width:0;min-height:40px}
 .student-song-search-field button{flex:0 0 auto;min-height:40px}
 .student-song-message{margin:8px 0}
+/* 수업 시간 잠금: 파란 칭찬색과 섞이지 않게 무채색 유리 위에 한 줄로 알린다. */
+.student-song-closed{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:12px 0 0;padding:12px 14px;border:1px solid var(--nebula-edge,rgba(34,30,26,.10));border-radius:var(--radius-card,16px);background:var(--nebula-reading-glass,linear-gradient(145deg,#FFFFFFF5,#FBF9F6EC));font-size:14px;line-height:1.55;word-break:keep-all;overflow-wrap:anywhere}
+.student-song-closed strong{font-weight:700;color:var(--st-text)}
+.student-song-closed small{color:var(--st-text-muted);font-size:12px}
+.student-song-closed .student-song-recheck{margin-left:auto;flex:0 0 auto}
+.student-song-search-field input:disabled{background:var(--st-input-bg,#F6F4F1);color:var(--st-text-muted);cursor:not-allowed}
 .student-song-results,.student-song-list{display:grid;gap:8px;min-width:0}
 .student-song-list{margin-bottom:6px}
 .student-song-entry{display:flex;flex-wrap:wrap;gap:10px;align-items:center;min-width:0;padding:10px;border:1px solid var(--line,#E3E6EC);border-radius:12px;background:var(--st-surface)}
@@ -3074,7 +3100,12 @@ input[type="checkbox"]:not(:where([role="switch"],.toggle,.switch,[data-custom-s
   .liquid-copy.is-done .liquid-copy-label { transform: none; }
 }
 
-/* 27-4) Hold to Delete — 길게 누르면 안쪽이 차오르고, 차오른 순간에만 실행한다. */
+/* 27-4) Hold to Delete — 길게 누르면 테두리 링이 차오르고, 다 찬 순간에만 실행한다.
+   버튼 크기·자리·글자 위치는 그대로 두고 진행만 테두리에서 보여 준다. */
+.hold-ring { position:absolute; inset:0; width:100%; height:100%; overflow:visible; pointer-events:none; transition:opacity .12s linear; z-index:1; }
+.hold-ring-track { stroke:rgba(163,45,67,.26); stroke-width:2; }
+.hold-ring-bar { stroke:#A32D43; stroke-width:2; stroke-linecap:round; transition:none; }
+.hold-confirm-danger .hold-ring-bar, .hold-delete .hold-ring-bar { stroke:#C0324B; }
 .hold-confirm {
   position: relative;
   display: inline-flex;
@@ -3103,14 +3134,16 @@ input[type="checkbox"]:not(:where([role="switch"],.toggle,.switch,[data-custom-s
   transform-origin: left center;
   pointer-events: none;
   z-index: -1;
+  display: none;
 }
-.hold-confirm-text { display: inline-grid; }
+.hold-confirm-text { position: relative; z-index: 2; display: inline-grid; }
 .hold-confirm-label, .hold-confirm-done { grid-area: 1 / 1; }
 .hold-confirm-done { opacity: 0; }
-.hold-confirm.is-holding { box-shadow: 0 0 0 2px rgba(163, 45, 67, .18); }
+.hold-confirm.is-holding { box-shadow: 0 0 0 2px rgba(163, 45, 67, .12); }
 .hold-confirm.is-done .hold-confirm-label { opacity: 0; }
 .hold-confirm.is-done .hold-confirm-done { opacity: 1; }
-.hold-confirm.is-done { color: var(--st-surface); border-color: #A32D43; }
+.hold-confirm.is-done { color: var(--st-surface); border-color: #A32D43; background:#A32D43; }
+.hold-confirm.is-done .hold-ring { opacity: 0; }
 .hold-confirm:focus-visible { outline: 2px solid #A32D43; outline-offset: 2px; }
 @media(prefers-reduced-motion: reduce) { .hold-confirm-fill { transition: none; } }
 

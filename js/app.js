@@ -209,9 +209,10 @@ registerReloadGuard(()=>!!(store.busy||store.syncLoading||store.fullLoad));
 setupPwa();
 boot();
 function sectionNav(label,tabs,current,select,counts={}){return `<nav class="teacher-section-tabs" aria-label="${label}">${tabs.map(tab=>btn(`<span>${tab}</span>${pendingBadge(counts[tab])}`,()=>navigate(select(tab)),'choice-chip'+(current===tab?' active':''),`aria-label="${tab}" ${counts[tab]?`aria-description="처리 대기 ${counts[tab]}건"`:''} aria-pressed="${current===tab}"`)).join('')}</nav>`;}
-// 기록·살피기: 전체 기록 → 사건 묶기 → 학생 분석 → 마음 지도 분석 순서로,
+// 기록·살피기: 전체 기록 → 사건 묶기 → 학생 분석 → 마음 지도 분석 → 칭찬·신고 순서로,
 // 하루 기록이 사건·분석·행발 초안으로 이어지는 흐름을 한 메뉴에 둔다.
-function recordsWorkspace(){return sectionNav('기록·살피기 구역',['전체 기록','사건','학생 분석','마음 지도 분석'],state.recordsSection,tab=>tab==='전체 기록'?'기록·살피기':'기록·살피기/'+tab,{'전체 기록':teacherPending(db()).records})+quickInput()+(state.recordsSection==='사건'?lazyView('incidents','incidentsView'):state.recordsSection==='학생 분석'?lazyView('students','studentsView'):state.recordsSection==='마음 지도 분석'?lazyView('surveys','teacherSurveys'):lazyView('records','recordsView'));}
+// 대시보드의 대기 칩은 '기록·살피기/칭찬·신고'로 바로 들어와 여기서 승인·반려·확인을 끝낸다.
+function recordsWorkspace(){return sectionNav('기록·살피기 구역',['전체 기록','사건','학생 분석','마음 지도 분석','칭찬·신고'],state.recordsSection,tab=>tab==='전체 기록'?'기록·살피기':'기록·살피기/'+tab,{'전체 기록':teacherPending(db()).records,'칭찬·신고':teacherPending(db()).records})+quickInput()+(state.recordsSection==='사건'?lazyView('incidents','incidentsView'):state.recordsSection==='학생 분석'?lazyView('students','studentsView'):state.recordsSection==='마음 지도 분석'?lazyView('surveys','teacherSurveys'):state.recordsSection==='칭찬·신고'?lazyView('praise','praiseReviewSection'):lazyView('records','recordsView'));}
 function scheduleWorkspace(){return sectionNav('준비하기 구역',['일정','알림장'],state.scheduleSection,tab=>tab==='일정'?'준비하기':'준비하기/알림장')+(state.scheduleSection==='알림장'?lazyView('notices','noticesView'):lazyView('schedule','calendarView'));}
 function toolsWorkspace(){return sectionNav('수업도구 구역',['도구','자리'],state.toolsSection,tab=>tab==='도구'?'수업도구':'수업도구/자리')+`<div class="tools-notice-action">${btn('알림장 보기',()=>openNoticeBoard(db()))}</div>`+(state.toolsSection==='자리'?lazyView('seats','seatsView'):lazyView('tools','toolsView'));}
 function renderTab() {

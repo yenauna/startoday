@@ -37,8 +37,11 @@ export function studentSongView(board, student, act, rerender) {
     songBusy = false;
   }
   setTimeout(() => bindSongSearch(act, rerender), 0);
+  // 수업 시간에는 검색·신청을 막고, 1분 안에 다시 확인해 쉬는 시간이 되면 저절로 열린다.
+  const open = board.accepting !== false;
+  scheduleSongWindowCheck(act, open);
   const left = board.remaining;
-  return `<section class="student-card student-song"><div class="student-song-head"><div><h2>노래 신청</h2><p class="student-song-notice">${esc(C.SONG_NOTICE)}</p></div><p class="student-song-count" role="status" data-song-remaining="${left}"><strong>${left}</strong>곡<span>더 신청할 수 있어요</span><small>하루 ${board.limit}곡 · 같은 곡은 하루에 한 번</small></p></div><form class="student-song-search" id="student-song-search" role="search"><label class="student-song-search-field">곡명이나 가수<input name="keyword" type="search" value="${esc(songQuery)}" placeholder="예) 아이유, 밤편지" autocomplete="off" maxlength="60" aria-label="곡명이나 가수 검색"><button type="submit" class="primary" ${left ? '' : 'disabled'}>검색</button></label><p class="muted">${esc(C.SONG_RESULT_NOTICE)}</p></form><div id="song-search-results" aria-live="polite">${songResultList(act, left)}</div><h3 class="student-section-heading">오늘 우리 반 신청곡 <small>${board.today.length}곡</small></h3><div class="student-song-list">${board.today.map(row => `<article class="student-song-entry" data-song-request="${esc(row.id)}">${songCover(row)}<div class="student-song-entry-body"><strong>${esc(row.title)}</strong><small>${songMeta(row)}</small><span class="student-song-who">${esc(row.studentNo ? row.studentNo + '. ' : '')}${esc(row.studentName)}${row.mine ? ' (나)' : ''}</span></div><span class="badge">${esc(C.SONG_STATUS[row.status] || row.status)}</span></article>`).join('') || '<p class="student-empty">오늘 신청된 곡이 아직 없어요.</p>'}</div><h3 class="student-section-heading">내가 신청한 곡 <small>오늘 ${board.mine.length}곡</small></h3><div class="student-song-list">${board.mine.map(row => `<article class="student-song-entry" data-my-song="${esc(row.id)}">${songCover(row)}<div class="student-song-entry-body"><strong>${esc(row.title)}</strong><small>${songMeta(row)}</small></div><span class="badge">${esc(C.SONG_STATUS[row.status] || row.status)}</span></article>`).join('') || '<p class="student-empty">아직 신청한 곡이 없어요.</p>'}</div></section>`;
+  return `<section class="student-card student-song" data-song-accepting="${open}"><div class="student-song-head"><div><h2>노래 신청</h2><p class="student-song-notice">${esc(C.SONG_NOTICE)}</p></div><p class="student-song-count" role="status" data-song-remaining="${left}"><strong>${left}</strong>곡<span>더 신청할 수 있어요</span><small>하루 ${board.limit}곡 · 같은 곡은 하루에 한 번</small></p></div>${open ? '' : `<div class="student-song-closed" role="status"><strong>${esc(C.SONG_LESSON_NOTICE)}</strong>${board.period ? `<small>지금은 ${esc(board.period)}</small>` : ''}${btn('지금 신청할 수 있는지 다시 확인', () => run(() => act('refresh')), 'student-song-recheck')}</div>`}<form class="student-song-search" id="student-song-search" role="search"><label class="student-song-search-field">곡명이나 가수<input name="keyword" type="search" value="${esc(songQuery)}" placeholder="예) 아이유, 밤편지" autocomplete="off" maxlength="60" aria-label="곡명이나 가수 검색" ${open ? '' : 'disabled'}><button type="submit" class="primary" ${left && open ? '' : 'disabled'}>검색</button></label><p class="muted">${esc(C.SONG_RESULT_NOTICE)}</p></form><div id="song-search-results" aria-live="polite">${open ? songResultList(act, left) : ''}</div><h3 class="student-section-heading">오늘 우리 반 신청곡 <small>${board.today.length}곡</small></h3><div class="student-song-list">${board.today.map(row => `<article class="student-song-entry" data-song-request="${esc(row.id)}">${songCover(row)}<div class="student-song-entry-body"><strong>${esc(row.title)}</strong><small>${songMeta(row)}</small><span class="student-song-who">${esc(row.studentNo ? row.studentNo + '. ' : '')}${esc(row.studentName)}${row.mine ? ' (나)' : ''}</span></div><span class="badge">${esc(C.SONG_STATUS[row.status] || row.status)}</span></article>`).join('') || '<p class="student-empty">오늘 신청된 곡이 아직 없어요.</p>'}</div><h3 class="student-section-heading">내가 신청한 곡 <small>오늘 ${board.mine.length}곡</small></h3><div class="student-song-list">${board.mine.map(row => `<article class="student-song-entry" data-my-song="${esc(row.id)}">${songCover(row)}<div class="student-song-entry-body"><strong>${esc(row.title)}</strong><small>${songMeta(row)}</small></div><span class="badge">${esc(C.SONG_STATUS[row.status] || row.status)}</span></article>`).join('') || '<p class="student-empty">아직 신청한 곡이 없어요.</p>'}</div></section>`;
 }
 function songResultList(act, left) {
   if (songBusy) return '<p class="muted student-song-message">곡을 찾고 있어요…</p>';
@@ -55,6 +58,16 @@ function renderSongResults(act) {
   if (!box) return;
   box.innerHTML = songResultList(act, currentBoard?.remaining ?? 0);
 }
+// 수업 시간으로 잠긴 동안에는 1분에 한 번 조용히 새로 확인해, 쉬는 시간이 되면 저절로 열리게 한다.
+let songWindowTimer = null;
+function scheduleSongWindowCheck(act, open) {
+  clearTimeout(songWindowTimer);
+  if (open) return;
+  songWindowTimer = setTimeout(() => {
+    if (!document.querySelector('.student-song[data-song-accepting="false"]')) return;
+    run(() => act('refresh'));
+  }, 60000);
+}
 function bindSongSearch(act, rerender) {
   const form = document.querySelector('#student-song-search');
   if (!form || form.dataset.bound === '1') return;
@@ -66,6 +79,12 @@ function bindSongSearch(act, rerender) {
   form.onsubmit = async event => {
     event.preventDefault();
     if (songBusy) return;
+    if (currentBoard?.accepting === false) {
+      songNotice = C.SONG_LESSON_NOTICE;
+      songRows = [];
+      renderSongResults(act);
+      return;
+    }
     songQuery = field.value;
     let keyword;
     try {

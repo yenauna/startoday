@@ -423,11 +423,11 @@ export function missionSubmissionLabel(status) {
 // 사진 파일 업로드는 3단계에서 붙이고, 지금은 글과 링크로 보낸다.
 export function missionSubmissionOps(db, a, d, s, submission = {}) {
   validateTaskDate(d);
-  if (a.isQuest) throw Error('도전은 미션 제출이 아닙니다.');
-  if (!['text', 'photo'].includes(a.submissionMode)) throw Error('글 제출 미션이 아닙니다.');
-  if (!db.assignments.some(x => x.id === a.id) || !db.students.some(x => x.id === s) || !targeted(a, s)) throw Error('미션 대상 학생을 확인하세요.');
-  if (!occurs(a, d)) throw Error('미션 날짜를 확인하세요.');
-  if (excluded(db, s, d)) throw Error('출결 제외일은 미션을 보낼 수 없습니다.');
+  if (a.isQuest) throw Error('도전은 과제 제출이 아닙니다.');
+  if (!['text', 'photo'].includes(a.submissionMode)) throw Error('글 제출 과제가 아닙니다.');
+  if (!db.assignments.some(x => x.id === a.id) || !db.students.some(x => x.id === s) || !targeted(a, s)) throw Error('과제 대상 학생을 확인하세요.');
+  if (!occurs(a, d)) throw Error('과제 날짜를 확인하세요.');
+  if (excluded(db, s, d)) throw Error('출결 제외일에는 과제를 보낼 수 없습니다.');
   const text = String(submission.text || '').trim(),
     link = String(submission.link || '').trim();
   if (!text && !link) throw Error('보낼 글 또는 링크를 입력하세요.');
@@ -436,7 +436,7 @@ export function missionSubmissionOps(db, a, d, s, submission = {}) {
   const id = stateId(a.id, d, s),
     old = db.assignmentStates.find(x => x.id === id),
     stamp = now();
-  if (old?.submissionStatus === 'approved') throw Error('이미 승인된 미션입니다. 선생님께 말씀하세요.');
+  if (old?.submissionStatus === 'approved') throw Error('이미 승인된 과제입니다. 선생님께 말씀하세요.');
   return [{
     table: 'assignmentStates',
     id,
@@ -454,7 +454,7 @@ export function missionSubmissionOps(db, a, d, s, submission = {}) {
     }
   }];
 }
-// 교사가 미션 함에서 검토하는 작업. 'approve'는 완료로 바꾸고 별 자동 기록을
+// 교사가 제출 과제 확인에서 검토하는 작업. 'approve'는 완료로 바꾸고 별 자동 기록을
 // 남기고, 'redo'는 다시 보내기를 요청하고, 'comment'는 댓글만 남긴다.
 export function missionReviewOps(db, a, d, s, action, comment = '') {
   validateTaskDate(d);
@@ -2382,7 +2382,7 @@ export function demoDB() {
   );
   const batchId = 'demo-batch-1';
   [1, 2, 3, 4, 5].map(n => studentNo(n)).forEach((s, i) => {
-    database.resource_deliveries.push({id: `${batchId}:${i}`, batchId, studentId: s.id, title: '개별 학습지 · 분수의 크기', body: `${s.name} 학생에게 드리는 분수 학습지예요. 이번 주 안에 풀어 제출해요.`, links: [], readAt: i < 2 ? at(schoolDay(-1), '15:30') : null, createdAt: stamp, updatedAt: stamp, version: 1});
+    database.resource_deliveries.push({id: `${batchId}:${i}`, batchId, studentId: s.id, title: '수학 1단원 시험 점수', body: `수학 1단원 시험 점수\n${s.name} : 95점`, links: [], readAt: i < 2 ? at(schoolDay(-1), '15:30') : null, createdAt: stamp, updatedAt: stamp, version: 1});
   });
   // ---- 체험 데이터: 학급회의·노래·설문·알바·칭찬요청·책방 ----
   database.meeting_officers = [{id: 'main', chairIds: [studentNo(1).id], viceChairIds: [studentNo(2).id, studentNo(3).id]}];

@@ -12,6 +12,19 @@ export const SONG_STATUS = {
 };
 export const SONG_NOTICE = '배경 음악으로 듣고 싶은 곡을 하루 3곡까지 신청할 수 있어요. 같은 곡은 우리 반에서 하루에 한 번만 신청됩니다.';
 export const SONG_RESULT_NOTICE = '곡명과 가수를 보고 신청하세요. 연주는 선생님이 확인한 뒤 교실에서 합니다.';
+// 설정 > 학사·과목의 교시별 시작·끝 시간을 그대로 읽어, 지금이 수업 시간이면 학생 신청을 잠근다.
+// 쉬는 시간·점심시간·방과 후·아침, 주말과 자율휴업일에는 연다. 서버(startoday_song_window_open)도 같은 규칙이다.
+export const SONG_LESSON_NOTICE = '지금은 수업 시간이라 신청할 수 없어요. 쉬는 시간·점심시간·방과 후에 신청해 주세요.';
+export function songRequestWindow(settings = {}, now = new Date()) {
+  const day = new Intl.DateTimeFormat('sv-SE', {timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit'}).format(now);
+  const dow = C.weekday(day);
+  if (dow === 0 || dow === 6) return {open: true, day, period: '', reason: ''};
+  const holidays = Array.isArray(settings?.academicCalendar?.holidays) ? settings.academicCalendar.holidays : [];
+  if (holidays.includes(day)) return {open: true, day, period: '', reason: ''};
+  const period = C.periodAtTime(settings, now);
+  const closed = /^[1-6]교시$/.test(period);
+  return {open: !closed, day, period, reason: closed ? SONG_LESSON_NOTICE : ''};
+}
 
 // 검색은 공개 음원 검색 API를 브라우저에서 바로 부릅니다. 운영체제·브라우저와 무관하게
 // 같은 결과를 쓰도록 주소와 응답 해석을 이 파일 한 곳에 모아 둡니다.
@@ -138,6 +151,7 @@ export function songStudentBoard(database, studentId, date = C.today()) {
     date,
     limit: SONG_DAILY_LIMIT,
     remaining: Math.max(0, SONG_DAILY_LIMIT - mine.length),
+    ...songRequestWindow(database?.settings?.[0]),
     mine,
     today
   };
@@ -225,7 +239,8 @@ export function songMessage(error) {
     SONG_INVALID_TEXT: '곡명과 가수를 확인해 주세요.',
     SONG_INVALID_DATA: '신청 내용을 확인해 주세요.',
     SONG_NOT_FOUND: '신청곡을 찾지 못했습니다.',
-    SONG_INVALID_ACTION: '노래 신청 처리 작업을 확인해 주세요.'
+    SONG_INVALID_ACTION: '노래 신청 처리 작업을 확인해 주세요.',
+    SONG_CLOSED: SONG_LESSON_NOTICE
   }).find(([code]) => text.includes(code));
   if (known) return known[1];
   if (['PGRST202', '42883'].includes(error?.code) || text.includes('PGRST202')) return '노래 신청 기능을 쓰려면 선생님이 최신 schema.sql을 적용해야 합니다.';
