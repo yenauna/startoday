@@ -1,16 +1,16 @@
 {
-  "source_sha256": "750ae832b7331c4924ae6812a37a774d35ee30efe1dff2842b5fba090f04c4db",
+  "source_sha256": "c44a8614fd48ca008ad2ed4e4720bf15e2462caa0a57b668cce73a546cd0ad85",
   "source_bbox": [
     [
-      250.5,
-      253.5
+      14.903646889637232,
+      21.67854837456496
     ],
     [
-      1005.5,
-      985.5
+      496.49992037434475,
+      488.5
     ]
   ],
-  "segments": 105,
-  "mask_iou": 0.9977679941341207,
-  "svg_path_characters": 2494
+  "segments": 99,
+  "mask_iou": 0.9971023260997628,
+  "svg_path_characters": 2357
 }

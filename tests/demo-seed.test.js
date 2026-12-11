@@ -158,6 +158,7 @@ test('체험 오늘 화면에는 지난 미완료가 쌓이지 않고, 사건마
     const linked = d.records.filter(r => r.incidentId === incident.id);
     assert.ok(linked.length >= 2, `${incident.title} 기록 수`);
     assert.ok(linked.every(r => r.date <= today), `${incident.title} 미래 기록`);
+    assert.deepEqual([...incident.linkedIds].sort(), linked.map(r => r.id).sort(), `${incident.title} linkedIds`);
   }
   // 5번 학생은 카탈로그에 있는 마스코트를 장착하고, 사람용 옛 파츠는 사지 않는다.
   const s5 = d.students[4];

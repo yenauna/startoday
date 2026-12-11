@@ -43,7 +43,7 @@ export function avatarStudioView() {
   if (!student) return `<section class="panel avatar-studio" data-settings-category="아바타" hidden><h3>아바타</h3><p class="muted">학생을 등록하면 이곳에서 캐릭터와 옷장을 확인할 수 있습니다.</p></section>`;
   const avatar = C.avatarSnapshot(student),
     balance = C.studentBalance(db(), student.id),
-    items = C.AVATAR_CATALOG.filter(item => studioTab === 'closet' ? avatar.owned.includes(item.id) : item.category === studioCategory);
+    items = C.AVATAR_CATALOG.filter(item => studioTab === 'closet' ? avatar.owned.includes(item.id) : item.category === studioCategory && !item.shopHidden);
   return `<section class="panel avatar-studio" data-settings-category="아바타" hidden><h3>아바타</h3><p class="muted">기본 캐릭터는 크림별입니다. 학생 카드에도 마스코트가 보이고, 학생은 아바타 탭에서 직접 사고 장착할 수 있습니다. 여기서도 학생을 골라 캐릭터와 옷장을 확인·꾸밀 수 있습니다. 학생이 이미 산 물건과 장착 상태는 그대로 남아 있습니다.</p><div class="avatar-studio-picker" role="group" aria-label="아바타를 볼 학생">${list.map(row => btn(esc(row.no) + '번 ' + esc(row.name), () => {
     studioStudentId = row.id;
     render();

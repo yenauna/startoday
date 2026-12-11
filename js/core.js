@@ -2268,7 +2268,7 @@ export function demoDB() {
   for (const def of incidentDefs) {
     const incident = {id: uid(), title: def.title, date: schoolDay(def.day), studentIds: [], status: def.status, description: def.description, linkedIds: [], createdAt: stamp, updatedAt: stamp};
     database.incidents.push(incident);
-    const ids = new Set();
+    const ids = new Set(), recordIds = [];
     for (const row of def.records) {
       const studentIds = row.students.map(n => studentNo(n).id),
         rec = {id: uid(), studentIds, date: schoolDay(def.day + (row.days || 0)), period: '', kind: row.kind, text: row.text, areas: row.areas, incidentId: incident.id, createdAt: stamp};
@@ -2276,9 +2276,11 @@ export function demoDB() {
       if (row.action) rec.action = row.action;
       if (row.counseling) rec.counseling = row.counseling;
       database.records.push(rec);
+      recordIds.push(rec.id);
       for (const id of studentIds) ids.add(id);
     }
     incident.studentIds = [...ids];
+    incident.linkedIds = recordIds;
   }
   // 알림장 3건 (학생별 읽음 확인은 없는 구조라 넣지 않는다)
   const noticeLife = ['오늘도 서로를 배려하는 하루를 보내요.', '작은 칭찬이 우리 반을 더 따뜻하게 만들어요.', '준비물을 챙기고, 오늘 할 일을 스스로 확인해요.'];
@@ -2489,7 +2491,8 @@ export const AVATAR_CATALOG = [
     "category": "머리",
     "price": 10,
     "image": "assets/avatar/hair_1.png",
-    "description": "둥근 실루엣과 도톰한 앞머리"
+    "description": "둥근 실루엣과 도톰한 앞머리",
+    "shopHidden": true
   },
   {
     "id": "outfit_1",
@@ -2497,7 +2500,8 @@ export const AVATAR_CATALOG = [
     "category": "옷",
     "price": 10,
     "image": "assets/avatar/outfit_1.png",
-    "description": "흰 셔츠와 베이지 니트 조끼, 갈색 바지"
+    "description": "흰 셔츠와 베이지 니트 조끼, 갈색 바지",
+    "shopHidden": true
   },
   {
     "id": "mascot_bunny",

@@ -9,8 +9,8 @@ js=subprocess.check_output(['node','scripts/bundle-demo.mjs'],cwd=root,text=True
 # Include the default student character in the standalone file as well.
 character='data:image/webp;base64,'+base64.b64encode((root/'assets/character-default.webp').read_bytes()).decode()
 js=js.replace("assets/character-default.webp",character)
-logo = 'data:image/jpeg;base64,' + base64.b64encode((root/'assets/logo-icon.jpg').read_bytes()).decode()
-js=js.replace('assets/logo-icon.jpg', logo)
+logo = 'data:image/webp;base64,' + base64.b64encode((root/'assets/logo-icon.webp').read_bytes()).decode()
+js=js.replace('assets/logo-icon.webp', logo)
 for avatar_file in (root/'assets/avatar').glob('*'):
     if avatar_file.suffix not in ('.png','.svg','.webp'): continue
     js=js.replace('assets/avatar/'+avatar_file.name, 'data:'+(mimetypes.guess_type(avatar_file.name)[0] or 'image/png')+';base64,'+base64.b64encode(avatar_file.read_bytes()).decode())
