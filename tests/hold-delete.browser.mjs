@@ -28,7 +28,7 @@ try{
    window.autoRecordId=d.records[0].id;
    d.records.push(newRecord({id:'hold-manual',date:C.today(),studentIds:['hold-student'],kind:'관찰',text:'일반 기록 홀드'}));
    d.records.push(newRecord({id:'hold-failure',date:C.today(),studentIds:['hold-student'],kind:'관찰',text:'저장 실패 검증'}));
-   store.db=d;localStorage.setItem('startoday-demo-v1',JSON.stringify(d));state.recordFilters.from=state.recordFilters.to=C.today();(await import('/js/app.js')).navigate('기록');
+   store.db=d;localStorage.setItem('startoday-demo-v1',JSON.stringify(d));state.recordFilters.from=state.recordFilters.to=C.today();(await import('/js/app.js')).navigate('기록·살피기');
   });
   const record=id=>page.locator(`article.record[data-record-id="${id}"]`);
   const getDb=()=>page.evaluate(async()=>(await import('/js/shared/state.js')).store.db);

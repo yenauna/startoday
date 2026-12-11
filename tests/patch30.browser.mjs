@@ -25,7 +25,7 @@ try{
   const examples=[['same','2026-11-13','2026-11-13T11:35:00Z'],['backdate','2026-11-10','2026-11-13T11:35:00Z'],['midnight','2026-11-13','2026-11-12T15:05:00Z'],['year','2026-12-31','2026-12-31T15:05:00Z']];
   await store.commit(examples.map(([id,date,createdAt])=>({table:'records',id:'patch30-'+id,data:{id:'patch30-'+id,date,createdAt,studentIds:[store.db.students[0].id],updatedAt:'2026-11-13T11:40:00Z',kind:'관찰',areas:[],text:'30차 '+id}})));
   state.recordFilters={from:'2025-01-01',to:'2027-12-31',student:'',kind:'',area:'',q:'30차'};
-  (await import('/js/app.js')).navigate('기록');
+  (await import('/js/app.js')).navigate('기록·살피기');
   return Object.fromEntries(examples.map(([id,date,createdAt])=>[id,{tooltip:'최초 작성 '+C.formatTimestamp(createdAt),createdAt}]));
  });
  for(const [id,label] of [['same','작성 26.11.13.(금) 오후 8:35'],['backdate','작성 26.11.13.(금) 오후 8:35'],['midnight','작성 26.11.13.(금) 오전 12:05'],['year','작성 27.01.01.(금) 오전 12:05']]){

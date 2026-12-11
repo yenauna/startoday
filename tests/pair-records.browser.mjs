@@ -79,7 +79,7 @@ try{
   assert(flow.panel<=1,`panel overflow ${width}: ${flow.panel}`);
   for(const card of flow.cards){assert(card.left>=-1&&card.right<=width+1,`card offscreen ${width}`);assert(card.width>=200,`narrow card ${width}: ${card.width}`);}
  }
- // 광장 탭 마음 지도는 그대로: 관계 카드 아래에 기록 목록이 붙지 않는다.
+ // 우리 반 탭 마음 지도는 그대로: 관계 카드 아래에 기록 목록이 붙지 않는다.
  assert.equal(await page.evaluate(()=>document.querySelectorAll('.survey-teacher .pair-records').length),0);
  assert.equal(await page.evaluate(async()=>JSON.stringify((await import('/js/shared/state.js')).store.db.records)===window.originalRecords),true);
  assert.deepEqual(errors,[]);

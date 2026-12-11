@@ -22,7 +22,7 @@ try{
  await page.route(url=>!['127.0.0.1','localhost'].includes(url.hostname),r=>r.abort());
  await page.goto(`http://127.0.0.1:${server.address().port}`);await page.getByRole('button',{name:'가상 명단으로 먼저 살펴보기',exact:true}).click();
  await page.locator('.student[data-student-id]').first().waitFor();
- // 처리 대기 배지: 기록 2건, 광장(전체) 3건.
+ // 처리 대기 배지: 기록·살피기 2건, 우리 반(전체) 3건.
  await page.evaluate(async()=>{const {store}=await import('/js/shared/state.js'),C=await import('/js/core.js');const s=store.db.students[0],common={studentId:s.id,date:C.today(),createdAt:C.now()};store.db.praise_requests=[{...common,id:C.uid(),targetId:s.id,text:'친구를 도와줌',areas:['관계'],status:'pending'}];store.db.student_reports=[{...common,id:C.uid(),targetId:s.id,text:'확인이 필요해요',status:'received'}];store.db.song_requests=[{...common,id:C.uid(),trackId:'test-song',title:'테스트 노래',artist:'교실',status:'pending'}];localStorage.setItem('startoday-demo-v1',JSON.stringify(store.db));(await import('/js/app.js')).render();});
  const state=()=>page.evaluate(()=>({
   toggle:!!document.querySelector('#navigation-toggle')?.getClientRects().length,
@@ -51,7 +51,7 @@ try{
    const header=document.querySelector('header.top').getBoundingClientRect();
    return {brand:{right:brand.right},menu:{x:menu.x,right:menu.right,top:menu.top,bottom:menu.bottom},items,actions,header:{x:header.x,right:header.right}};
   });
-  assert.deepEqual(layout.items.map(i=>i.text),['대시보드','기록','일정','경제','광장','설정'],`menu labels ${width}`);
+  assert.deepEqual(layout.items.map(i=>i.text),['오늘', '기록·살피기', '준비하기', '살림', '우리 반', '설정'],`menu labels ${width}`);
   assert.equal(layout.items.length,6);
   // 학급명 바로 옆에서 시작하고, 6개가 한 줄(같은 top/bottom)로 놓인다.
   // 학급명 덩어리와 주 메뉴는 2026-12-02부터 gap 8px + margin 14px = 22px 벌려 둔다.
@@ -66,15 +66,15 @@ try{
   assert.equal(new Set(layout.actions.map(a=>a.top)).size,1,`actions single row ${width}`);
  }
  // 배지와 활성 표시는 인라인 메뉴에도 그대로 있다.
- assert.equal(await page.locator('#header-menu [data-header-tab="기록"] .teacher-pending-count').innerText(),'2');
- assert.equal(await page.locator('#header-menu [data-header-tab="광장"] .teacher-pending-count').innerText(),'3');
+ assert.equal(await page.locator('#header-menu [data-header-tab="기록·살피기"] .teacher-pending-count').innerText(),'2');
+ assert.equal(await page.locator('#header-menu [data-header-tab="우리 반"] .teacher-pending-count').innerText(),'3');
  assert.equal(await page.locator('#header-menu .header-menu-tab.active').getAttribute('aria-current'),'page');
- assert.equal(await page.locator('#header-menu .header-menu-tab.active').innerText(),'대시보드');
+ assert.equal(await page.locator('#header-menu .header-menu-tab.active').innerText(),'오늘');
  // 클릭하면 그 탭으로 이동하고 활성 표시가 따라간다.
  await page.locator('#header-menu [data-header-tab="일정"]').click();await page.locator('.calendar').waitFor();
  assert.equal(await page.locator('#header-menu .header-menu-tab.active').innerText(),'일정');
  assert.equal(await page.locator('#header-menu [data-header-tab="일정"]').getAttribute('aria-current'),'page');
- await page.locator('#header-menu [data-header-tab="경제"]').click();await page.locator('.economy-assets').waitFor();
+ await page.locator('#header-menu [data-header-tab="살림"]').click();await page.locator('.economy-assets').waitFor();
  assert.equal(await page.locator('#header-menu .header-menu-tab.active').innerText(),'경제');
  await page.screenshot({path:'/workspace/work/desktop-topbar-nav-1280.png',clip:{x:0,y:0,width:1280,height:60}});
 
@@ -110,7 +110,7 @@ try{
   assert.equal(await page.locator('.mobile-tabbar button').count(),6);
   await page.locator('.mobile-tabbar [data-mobile-tab="설정"]').click();await page.locator('.settings-app-bar').waitFor();
   assert.equal(await page.locator('.mobile-tabbar [data-mobile-tab="설정"]').getAttribute('aria-current'),'page');
-  await page.locator('.mobile-tabbar [data-mobile-tab="대시보드"]').click();await page.locator('.student[data-student-id]').first().waitFor();
+  await page.locator('.mobile-tabbar [data-mobile-tab="오늘"]').click();await page.locator('.student[data-student-id]').first().waitFor();
   if(width===390)await page.screenshot({path:'/workspace/work/desktop-topbar-nav-390.png'});
  }
  // 경계: 1100은 인라인, 1099는 드로어, 761은 드로어, 760은 탭 바.

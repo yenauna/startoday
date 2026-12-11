@@ -84,7 +84,7 @@ try{
  await page.waitForFunction(()=>!document.querySelector('#modal').open);
 
  // 5) 빠른 기록 날짜: 값이 바뀌면 표시 글자도 바뀐다.
- await page.evaluate(async()=>(await import('/js/app.js')).navigate('기록'));
+ await page.evaluate(async()=>(await import('/js/app.js')).navigate('기록·살피기'));
  await page.locator('.quick-date').waitFor();
  assert.equal(await page.locator('.quick-date > svg.ui-icon').count(),1);
  const quickValue=await page.locator('#quick-date').inputValue(),quickTarget=quickValue.slice(0,7)+'-08';
@@ -95,7 +95,7 @@ try{
  assert((await page.locator('.quick-date').innerText()).includes(await page.evaluate(async d=>(await import('/js/core.js')).formatDate(d),quickTarget)));
 
  // 6) 기간 조회 달력: 두 날짜를 고르면 숨은 input에 그대로 들어간다.
- await page.evaluate(async()=>{const {state}=await import('/js/shared/state.js');state.recordFilters={from:'2026-11-01',to:'2026-11-22',student:'',kind:'',area:'',q:''};(await import('/js/app.js')).navigate('기록');});
+ await page.evaluate(async()=>{const {state}=await import('/js/shared/state.js');state.recordFilters={from:'2026-11-01',to:'2026-11-22',student:'',kind:'',area:'',q:''};(await import('/js/app.js')).navigate('기록·살피기');});
  await page.locator('#record-filter .date-range-trigger').click();
  await page.locator('[data-range-day="2026-11-12"]').waitFor();
  await page.locator('[data-range-day="2026-11-12"]').click();
@@ -107,7 +107,7 @@ try{
 
  // 7) 좁은 화면에서는 아래에서 올라오는 유리 팝업으로 화면 안에 머문다.
  await page.setViewportSize({width:390,height:844});
- await page.evaluate(async()=>(await import('/js/app.js')).navigate('대시보드'));
+ await page.evaluate(async()=>(await import('/js/app.js')).navigate('오늘'));
  await page.locator('.constellation-date-controls .date-control').click();
  await pop.waitFor();
  assert.equal(await pop.evaluate(el=>el.classList.contains('date-sheet')),true);
@@ -117,5 +117,5 @@ try{
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false);
  await page.keyboard.press('Escape');
  assert.deepEqual(errors,[]);
- console.log('PASS: 커스텀 파스텔 유리 달력이 대시보드·모달·빠른 기록·기간 조회에서 열리고 값·change 연동, 월/연월 이동, Esc/재클릭 닫기, 모달 위 상호작용, 390px 시트 배치, SVG 아이콘·이모지 제거를 확인');
+ console.log('PASS: 커스텀 파스텔 유리 달력이 오늘·모달·빠른 기록·기간 조회에서 열리고 값·change 연동, 월/연월 이동, Esc/재클릭 닫기, 모달 위 상호작용, 390px 시트 배치, SVG 아이콘·이모지 제거를 확인');
 }finally{await browser?.close();await new Promise(r=>server.close(r));}

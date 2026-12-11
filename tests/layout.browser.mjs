@@ -93,7 +93,7 @@ try {
     }]);
     (await import('/js/app.js')).render();
   });
-  await teacherNavigate(page,'기록');
+  await teacherNavigate(page,'기록·살피기');
   for (const width of [1440, 390]) {
     await page.setViewportSize({
       width,
@@ -116,7 +116,7 @@ try {
     width: 1440,
     height: 1100
   });
-  await teacherNavigate(page,'대시보드');
+  await teacherNavigate(page,'오늘');
   await page.locator('.registered-schedule .slot').first().click();
   const button = await page.locator('.subject-grid .subject-choice').first().evaluate(element => {
     const css = getComputedStyle(element);

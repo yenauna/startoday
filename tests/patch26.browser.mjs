@@ -57,7 +57,7 @@ try {
  await page.setViewportSize({width:390,height:1000});assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false);
  await page.screenshot({path:'/tmp/patch26-student.png',fullPage:false});
  await page.getByRole('button',{name:'교사 화면으로 돌아가기',exact:true}).click();await page.setViewportSize({width:1440,height:1080});
- await page.evaluate(async()=>{(await import('/js/app.js')).navigate('경제');});
+ await page.evaluate(async()=>{(await import('/js/app.js')).navigate('살림');});
  const first=page.locator('.economy-assets-table tbody tr[data-economy-student]').first();await first.locator('td').first().tap();
  assert.equal(await page.locator('#modal[open]').count(),1);assert.equal(await page.locator('.economy-student-manager').count(),1);
  await page.getByRole('button',{name:'터치 선물 쿠폰 선물',exact:true}).tap();

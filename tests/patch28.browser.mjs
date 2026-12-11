@@ -95,7 +95,7 @@ try{
  assert.equal(await page.evaluate(async()=>{const s=(await import('/js/shared/state.js')).store.db.students[0];return JSON.stringify([s.avatarOwned,s.avatarEquipped]);}),JSON.stringify([['hair_1'],{'머리':'hair_1'}]));
  await page.emulateMedia({reducedMotion:'no-preference'});await tapCharacter();
  // Navigating away during a bounce must leave no timer errors or duplicate greeting bubbles on return.
- await page.evaluate(async()=>(await import('/js/app.js')).navigate('대시보드'));await page.evaluate(async()=>(await import('/js/app.js')).navigate('설정'));await page.locator('[data-settings-tab="아바타"]').click();
+ await page.evaluate(async()=>(await import('/js/app.js')).navigate('오늘'));await page.evaluate(async()=>(await import('/js/app.js')).navigate('설정'));await page.locator('[data-settings-tab="아바타"]').click();
  assert.equal(await page.locator('.student-character-greeting').count(),1);
  assert.equal(await character.evaluate(el=>el.classList.contains('is-bouncing')),false);
  await page.screenshot({path:'/tmp/patch28-profile.png',fullPage:false});

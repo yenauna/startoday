@@ -30,7 +30,7 @@ try {
     await page.locator('.student[data-student-id]').first().waitFor();
     const tabs = page.locator('.mobile-tabbar > button');
     assert.equal(await tabs.count(), 6, '하단 탭 바는 주 메뉴 6개');
-    assert.deepEqual(await tabs.allInnerTexts(), ['대시보드', '기록', '일정', '경제', '광장', '설정']);
+    assert.deepEqual(await tabs.allInnerTexts(), ['오늘', '기록·살피기', '준비하기', '살림', '우리 반', '설정']);
     assert.equal(await page.locator('#navigation-toggle').isVisible(), false, '모바일에는 햄버거가 없다');
     assert.equal(await page.locator('#navigation-drawer').isVisible(), false);
     assert.equal(await page.locator('.mobile-tabbar').evaluate(e => getComputedStyle(e).position), 'fixed');
@@ -51,7 +51,7 @@ try {
     assert(barTop < formTop, '화면·계정 줄이 설정 본문보다 위에 있다');
 
     // ── 학생 상세 모달: 머리 48~56px, 버튼 6개가 3×2 두 줄 ──
-    await page.locator('.mobile-tabbar [data-mobile-tab="대시보드"]').click();
+    await page.locator('.mobile-tabbar [data-mobile-tab="오늘"]').click();
     await page.locator('.student .student-detail-open').first().click();
     await page.locator('#modal[open]').waitFor();
     const headH = await page.locator('#modal > .dialog-head').evaluate(e => e.getBoundingClientRect().height);
@@ -77,7 +77,7 @@ try {
 
     // ── 학생 칭찬요청: 분야 여섯 칩 대신 알바 체크 하나 ──
     await page.evaluate(async () => { const {store} = await import('/js/shared/state.js'); (await import('/js/tabs/student-view.js')).previewStudent(store.db.students[0].id); });
-    await page.locator('.student-home-topbar').getByRole('button', {name: '광장', exact: true}).click();
+    await page.locator('.student-home-topbar').getByRole('button', {name: '우리 반', exact: true}).click();
     await page.locator('.square-subtabs button, .economy-subtabs button').filter({hasText: '칭찬·신고'}).first().click();
     await page.locator('.student-praise-square').waitFor();
     assert.deepEqual(await page.locator('.student-praise-form .choice-chip').allInnerTexts(), ['알바 활동이라면 체크해 주세요']);
@@ -111,7 +111,7 @@ try {
     await page.evaluate(async () => (await import('/js/app.js')).setScheduleManage(''));
 
     // ── 수업도구 도구 줄: 모든 도구가 화면 안에 ──
-    await page.locator('.mobile-tabbar [data-mobile-tab="대시보드"]').click();
+    await page.locator('.mobile-tabbar [data-mobile-tab="오늘"]').click();
     await page.locator('.teacher-header-actions').getByRole('button', {name: '수업도구', exact: true}).click();
     await page.locator('.tools-board').waitFor();
     const tools = await page.evaluate(() => {
@@ -164,7 +164,7 @@ try {
     await page.locator('#navigation-toggle').click();
     assert.equal(await page.locator('.drawer-tabs button').count(), 6);
     assert.equal(await page.locator('.drawer-footer').count(), 0, '드로어에는 pc화면·로그아웃이 없다');
-    await page.locator('#navigation-drawer').getByRole('button', {name: '대시보드', exact: true}).click();
+    await page.locator('#navigation-drawer').getByRole('button', {name: '오늘', exact: true}).click();
     await page.locator('.student[data-student-id]').first().waitFor();
     await page.setViewportSize({width: 1280, height: 900});
     await page.evaluate(async () => (await import('/js/app.js')).navigate('설정'));
@@ -175,8 +175,8 @@ try {
     const inputs = await page.evaluate(() => [...document.querySelectorAll('#settings-form .formgrid input')].filter(i => i.type !== 'checkbox').map(i => Math.round(i.getBoundingClientRect().width)));
     assert(Math.max(...inputs) <= 420, '입력 칸 최대 420px: ' + inputs.join(','));
     // 학생 상세 모달도 같은 머리 두께, 버튼은 한 줄.
-    await page.locator('.mobile-tabbar [data-mobile-tab="대시보드"]').count();
-    await page.evaluate(async () => (await import('/js/app.js')).navigate('대시보드'));
+    await page.locator('.mobile-tabbar [data-mobile-tab="오늘"]').count();
+    await page.evaluate(async () => (await import('/js/app.js')).navigate('오늘'));
     await page.locator('.student .student-detail-open').first().click();
     await page.locator('#modal[open]').waitFor();
     assert((await page.locator('#modal > .dialog-head').evaluate(e => e.getBoundingClientRect().height)) <= 56);

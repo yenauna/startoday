@@ -123,7 +123,7 @@ try{
  await closed();
 
  // 3) 기간 달력: 시작일만 고른 뒤 다른 날짜에 마우스를 올리면 그 사이가 미리 밴드로 보인다.
- await page.evaluate(async()=>{const {state}=await import('/js/shared/state.js');state.recordFilters={from:'2026-11-01',to:'2026-11-22',student:'',kind:'',area:'',q:''};(await import('/js/app.js')).navigate('기록');});
+ await page.evaluate(async()=>{const {state}=await import('/js/shared/state.js');state.recordFilters={from:'2026-11-01',to:'2026-11-22',student:'',kind:'',area:'',q:''};(await import('/js/app.js')).navigate('기록·살피기');});
  await page.locator('#record-filter .date-range-trigger').click();
  await page.locator('[data-range-day="2026-11-12"]').click();
  const hoverTarget=page.locator('[data-range-day="2026-11-18"]');
@@ -141,7 +141,7 @@ try{
  // 4) 밀어서 구매: 48px 트랙·40px 둥근 손잡이, 55%까지 안내 문구가 접히고, 85% 미만은 되돌아온다.
  await page.evaluate(async()=>{const {state}=await import('/js/shared/state.js');state.impersonatingStudentId=window.interactionStudent;state.studentUser=null;state.viewMode='student';state.impersonatingStudentId=window.interactionStudent;(await import('/js/app.js')).render();});
  await page.waitForTimeout(300);
- await page.getByRole('button',{name:'시장',exact:true}).first().click();
+ await page.getByRole('button',{name:'모으기',exact:true}).first().click();
  await page.getByRole('button',{name:'상점',exact:true}).first().click();
  await page.locator('.individual-shop-card').first().getByRole('button',{name:'구매하기'}).click();
  const slideButton=page.locator('#modal [data-slide-action]');
@@ -183,7 +183,7 @@ try{
  assert.equal(bought.balance,490,'포인트도 한 번만 빠진다');
 
  // 5) 완료 버튼: 누른 자리에 중력 파티클이 터지고 잠시 뒤 캔버스가 비워진다.
- await page.getByRole('button',{name:'별빛 교실',exact:true}).first().click().catch(()=>{});
+ await page.getByRole('button',{name:'오늘',exact:true}).first().click().catch(()=>{});
  await page.waitForTimeout(300);
  const routine=page.locator('.student-routine-toggle.is-pending').first();
  await routine.scrollIntoViewIfNeeded();

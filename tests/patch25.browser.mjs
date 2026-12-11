@@ -30,7 +30,7 @@ try {
   ops.push({table:'assignments',id:long.id,data:long});
   await store.commit(ops);
   await store.commit(C.questStampOps(store.db,long,C.today(),store.db.students[0].id,1));
-  (await import('/js/app.js')).navigate('경제');
+  (await import('/js/app.js')).navigate('살림');
  });
  assert.equal(await page.locator('.economy-assets-table tbody tr').count(),25);
  const bottom=await page.locator('.economy-assets-table tbody tr').last().evaluate(el=>el.getBoundingClientRect().bottom);
@@ -41,7 +41,7 @@ try {
  assert.equal(await page.locator('.economy-student-card').count(),25);
  assert.match(await page.locator('.economy-student-card').first().innerText(),/포인트/);
  await page.reload();await page.getByRole('button',{name:'가상 명단으로 먼저 살펴보기',exact:true}).click();
- await page.evaluate(async()=>{(await import('/js/app.js')).navigate('경제');});
+ await page.evaluate(async()=>{(await import('/js/app.js')).navigate('살림');});
  assert.equal(await page.locator('.economy-student-card').count(),25);
  assert.equal(await page.evaluate(()=>localStorage.getItem('startoday_economy_view_mode')),'cards');
  await page.getByRole('button',{name:'☰ 엑셀 목록형',exact:true}).click();
@@ -64,16 +64,16 @@ try {
  await second.evaluate(async id=>{const {state}=await import('/js/shared/state.js');state.impersonatingStudentId=id;state.viewMode='student';(await import('/js/app.js')).render();},studentId);
  assert.equal(await second.locator('.student-profile-controls button').count(),1);
  assert.equal(await second.locator('.student-profile-controls .compact-codex').count(),0);
- assert.match(await second.locator('.student-long-assignments').innerText(),/25차 독서 도전/);
+ await second.getByRole('button',{name:'할 일',exact:true}).click();assert.match(await second.locator('.student-long-assignments').innerText(),/25차 독서 도전/);
  assert.match(await second.locator('.student-long-assignments').innerText(),/2\/3/);
  assert.ok(!(await second.locator('.student-tasks-card').innerText()).includes('25차 독서 도전'));
- await second.getByRole('button',{name:'칭호도감 열기',exact:true}).click();
+ await second.getByRole('button',{name:'오늘',exact:true}).click();await second.getByRole('button',{name:'칭호도감 열기',exact:true}).click();
  assert.equal(await second.locator('#modal .dialog-head h2').innerText(),'칭호도감');
  await second.locator('#modal .dialog-head').getByRole('button',{name:'닫기',exact:true}).click();
  await second.getByRole('button',{name:'별명 설정',exact:true}).click();
  await second.locator('#modal [name=nickname]').fill('반짝별');await second.locator('#modal button[type=submit]').click();
  await page.waitForFunction(()=>document.querySelector('.roster-nickname')?.textContent==='반짝별');
- await second.getByRole('button',{name:'시장',exact:true}).click();await second.getByRole('button',{name:'상점',exact:true}).click();
+ await second.getByRole('button',{name:'모으기',exact:true}).click();await second.getByRole('button',{name:'상점',exact:true}).click();
  const item=second.locator('.individual-shop-card').first();
  await item.locator('.village-product-meta').click();
  assert.equal(await second.locator('.shop-item-detail').count(),1);
@@ -82,7 +82,7 @@ try {
  await second.locator('#modal .dialog-head').getByRole('button',{name:'닫기',exact:true}).click();
  for(const width of [360,390]){await second.setViewportSize({width,height:1000});assert.equal(await second.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false);}
  await second.close();
- await page.evaluate(async()=>{const {store}=await import('/js/shared/state.js'),C=await import('/js/core.js');const r={id:C.uid(),studentIds:[store.db.students[0].id],date:C.today(),kind:'칭찬',areas:['학습'],text:'시각 확인',createdAt:C.today()+'T05:32:00.000Z'};window.timeRecord=r.id;await store.commit([{table:'records',id:r.id,data:r}]);(await import('/js/app.js')).navigate('기록');});
+ await page.evaluate(async()=>{const {store}=await import('/js/shared/state.js'),C=await import('/js/core.js');const r={id:C.uid(),studentIds:[store.db.students[0].id],date:C.today(),kind:'칭찬',areas:['학습'],text:'시각 확인',createdAt:C.today()+'T05:32:00.000Z'};window.timeRecord=r.id;await store.commit([{table:'records',id:r.id,data:r}]);(await import('/js/app.js')).navigate('기록·살피기');});
  assert.equal(await page.locator('.record-created-time').filter({hasText:'오후 2:32'}).count()>0,true);
  await page.evaluate(async()=>{(await import('/js/app.js')).navigate('수업도구');});
  await page.getByRole('button',{name:'🎲 랜덤뽑기',exact:true}).click();

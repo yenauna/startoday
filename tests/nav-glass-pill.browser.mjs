@@ -55,7 +55,7 @@ try {
         fill: {radius: fill.borderRadius, image: fill.backgroundImage, edge: fill.borderTopWidth},
       };
     });
-    assert.equal(look.active.text, '대시보드');
+    assert.equal(look.active.text, '오늘');
     assert.equal(look.header.height, 46, '상단바 높이는 그대로 46px');
     assert(look.header.x > 0 && look.header.width <= 1280 - 8, `상단바가 화면 양옆에서 떠 있다 (${look.header.x}px)`);
     assert.equal(look.header.radius, '9999px', '상단바는 캡슐 모양');
@@ -70,7 +70,7 @@ try {
     assert.equal(look.fill.edge, '1px');
 
     // 탭을 옮기면 알약이 그 자리로 미끄러져 간다(전이 클래스가 붙고, 끝나면 새 탭 위에 선다).
-    await page.locator('#header-menu [data-header-tab="기록"]').click();
+    await page.locator('#header-menu [data-header-tab="기록·살피기"]').click();
     const glided = await page.evaluate(() => new Promise(resolve => {
       const started = performance.now();
       const tick = () => {
@@ -92,7 +92,7 @@ try {
     assert.equal(await page.locator('#header-menu .header-menu-tab.active').innerText(), '기록');
     // 빠르게 두 번 옮겨도 처음 자리로 돌아가지 않고 이어서 미끄러진다.
     await page.locator('#header-menu [data-header-tab="일정"]').click();
-    await page.locator('#header-menu [data-header-tab="경제"]').click();
+    await page.locator('#header-menu [data-header-tab="살림"]').click();
     await page.waitForTimeout(700);
     const twice = await page.evaluate(() => {
       const nav = document.querySelector('#header-menu');
@@ -186,9 +186,9 @@ try {
     assert.match(drawer.blur, /blur/, '서랍은 간유리');
     assert(Math.abs(drawer.pill.x - drawer.active.x) <= 2 && Math.abs(drawer.pill.width - drawer.active.width) <= 6, `서랍 알약이 활성 항목을 감싼다 (${JSON.stringify({pill: drawer.pill, active: drawer.active})})`);
     assert(Math.abs(drawer.pill.y - drawer.active.y) <= 2);
-    assert.equal(drawer.active.text, '대시보드');
+    assert.equal(drawer.active.text, '오늘');
     // 항목을 고르면 그 탭으로 이동한다.
-    await page.locator('#navigation-drawer .drawer-tabs').getByRole('button', {name: '일정', exact: true}).click();
+    await page.locator('#navigation-drawer .drawer-tabs').getByRole('button', {name: '준비하기', exact: true}).click();
     await page.locator('.calendar').waitFor();
     assert.equal(await page.evaluate(async () => (await import('/js/shared/state.js')).state.tab), '일정');
     assert.deepEqual(errors, []);

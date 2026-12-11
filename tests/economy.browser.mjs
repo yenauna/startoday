@@ -55,7 +55,7 @@ try {
     exact: true
   }).click();
 
-  await teacherNavigate(page,'경제');
+  await teacherNavigate(page,'살림');
   await page.getByRole('button',{name:'상점 관리',exact:true}).click();
   assert.equal(await page.locator('.economy-item').count(),7);
   await page.getByRole('button',{name:'물품 등록',exact:true}).click();
@@ -72,7 +72,7 @@ try {
   await page.locator('#modal').getByRole('button',{name:'검증 쿠폰 선물',exact:true}).click();await page.locator('#modal .dialog-head').getByRole('button',{name:'닫기',exact:true}).click();
   const initial=await page.evaluate(async()=>{const {store,state}=await import('/js/shared/state.js');const C=await import('/js/core.js');const s=store.db.students[0];window.econStudent=s.id;window.econLoginName=s.name;window.econItem=store.db.shop_items.find(i=>i.name==='검증 쿠폰').id;return C.studentBalance(store.db,s.id);});
   await page.evaluate(async()=>{const {state}=await import('/js/shared/state.js');state.impersonatingStudentId=window.econStudent;state.viewMode='student';(await import('/js/app.js')).render();});
-  await page.getByRole('button',{name:'시장',exact:true}).click();
+  await page.getByRole('button',{name:'모으기',exact:true}).click();
   assert.equal(await page.locator('.economy-item').count(),1);
   assert.equal(await page.locator('.economy-item').getByRole('button',{name:'환불',exact:true}).count(),0);
   await page.getByRole('button',{name:'상점',exact:true}).click();
@@ -106,10 +106,10 @@ try {
   const results=await Promise.all([page,second].map(p=>p.evaluate(async race=>{const {store}=await import('/js/shared/state.js');try{await store.economyAction('buy',race.sid,race.id);return true;}catch{return false;}},race)));assert.equal(results.filter(Boolean).length,1);
   await second.close();
   await page.evaluate(async()=>{const {state}=await import('/js/shared/state.js');state.impersonatingStudentId=window.econStudent;state.viewMode='student';(await import('/js/app.js')).render();});
-  await page.getByRole('button',{name:'시장',exact:true}).click();
+  await page.getByRole('button',{name:'모으기',exact:true}).click();
   for(const width of [384,412,768]){await page.setViewportSize({width,height:900});assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false);}
   await page.getByRole('button',{name:'교사 화면으로 돌아가기',exact:true}).click();
-  await teacherNavigate(page,'대시보드');
+  await teacherNavigate(page,'오늘');
   assert.equal(await page.getByRole('button',{name:'체험 자료 초기화',exact:true}).count(),1);
   // Use the actual student login form and private in-memory credential path.
   await page.evaluate(async()=>{(await import('/js/tabs/student-view.js')).leaveStudentView();});
@@ -118,7 +118,7 @@ try {
   await page.locator('#modal [name=name]').fill(await page.evaluate(()=>window.econLoginName));
   await page.locator('#modal [name=password]').fill('나만암호7');
   await page.locator('#modal button[type=submit]').click();
-  await page.getByRole('button',{name:'시장',exact:true}).click();
+  await page.getByRole('button',{name:'모으기',exact:true}).click();
   await page.getByRole('button',{name:'상점',exact:true}).click();
   const freeCard=page.locator('.economy-item').filter({has:page.getByRole('heading',{name:'5분 자유시간권',exact:true})});
   await freeCard.getByRole('button',{name:'구매하기',exact:true}).click();
@@ -134,7 +134,7 @@ try {
   await page.getByRole('button',{name:'체험 자료 초기화',exact:true}).click();
   await page.waitForFunction(async()=>{const {store}=await import('/js/shared/state.js');return store.db.economy_tx.filter(t=>t.groupBuy).length===3&&store.db.shop_items.length===7;});
   await page.screenshot({path:'/tmp/startoday-economy-desktop.png',fullPage:true});
-  await teacherNavigate(page,'경제');
+  await teacherNavigate(page,'살림');
   await page.getByRole('button',{name:'상점 관리',exact:true}).click();
   await page.setViewportSize({width:412,height:915});
   await page.screenshot({path:'/tmp/startoday-economy-mobile.png',fullPage:true});

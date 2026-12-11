@@ -48,7 +48,7 @@ try {
  const studentCard=page.locator('.student-long-card').filter({hasText:'31차 리코더'});await studentCard.locator('summary').click();assert.equal(await studentCard.locator('.student-quest-subtasks .is-complete small').count(),2);assert((await studentCard.innerText()).includes(expected));
  await page.getByRole('button',{name:'교사 화면으로 돌아가기',exact:true}).click();
  for(const status of ['진행중','완료','늦게완료','안함','면제']){
-  await page.evaluate(async()=>{const {store,state}=await import('/js/shared/state.js'),C=await import('/js/core.js');const a=store.db.assignments.find(a=>a.id===window.patch31.a);await store.commit(C.taskStateOps(store.db,a,C.today(),window.patch31.s,'진행중','기존 메모'));(await import('/js/app.js')).navigate('대시보드');});
+  await page.evaluate(async()=>{const {store,state}=await import('/js/shared/state.js'),C=await import('/js/core.js');const a=store.db.assignments.find(a=>a.id===window.patch31.a);await store.commit(C.taskStateOps(store.db,a,C.today(),window.patch31.s,'진행중','기존 메모'));(await import('/js/app.js')).navigate('오늘');});
   await page.locator('.pending-tasks').getByRole('button',{name:'31차 원터치',exact:true}).click();
   assert.equal(await page.locator('#modal select').count(),0);assert.deepEqual(await page.locator('.task-quick-status button').allTextContents(),['진행중','완료','늦게완료','안함','면제']);
   await page.setViewportSize({width:360,height:900});
