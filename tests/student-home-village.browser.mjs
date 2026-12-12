@@ -59,6 +59,9 @@ try {
       store,
       state
     } = await import('/js/shared/state.js');
+    store.db.timetables = [];
+    store.db.events = [];
+    localStorage.setItem('startoday-demo-v1', JSON.stringify(store.db));
     state.impersonatingStudentId = store.db.students[0].id;
     state.viewMode = 'student';
     (await import('/js/app.js')).render();
@@ -192,7 +195,7 @@ try {
   });
   const rootHome = page.locator('.student-home-village');
   assert.equal(await rootHome.count(), 1);
-  assert.equal(await page.locator('.student-profile-main > .student-profile-areas').count(), 1);
+  assert.equal(await page.locator('.student-profile-card .student-profile-areas').count(), 1);
   assert.equal(await page.locator('.student-home-topbar .economy-subtabs').count(), 1);
   // 학생 화면 프로필 카드에는 기본 별 마스코트 무대와 옷장 진입점이 있다.
   assert.equal(await page.locator('.student-character-scene,.student-avatar-stage,.student-character-equipment,.student-profile-art,.student-wardrobe-open').count(), 4);
@@ -202,12 +205,13 @@ try {
   assert.equal(await rootHome.locator(':scope > .student-card').count(), 6);
   assert.equal(await page.locator('.student-timetable-card .subject-title').count(), 2);
   await page.getByRole('button',{name:'할 일',exact:true}).click();assert.ok((await page.locator('.student-tasks-card').innerText()).includes(expected.long));
-  assert.ok((await page.locator('.student-tasks-card').innerText()).includes('면제'));await page.getByRole('button',{name:'오늘',exact:true}).click();
+  assert.ok((await page.locator('.student-tasks-card').innerText()).includes('면제'));await page.locator('.student-home-topbar .economy-subtabs').getByRole('button',{name:'오늘',exact:true}).click();
   assert.equal((await page.locator('.student-praise-card').getByText('두 번째 줄도 끝까지 보여야 해요.', {
     exact: false
   }).count()) >= 4, true);
   assert.ok(!(await rootHome.innerText()).includes('비공개 조언'));
   assert.ok((await rootHome.innerText()).includes('수업 당일에만 공개되는 안내'));
+  await page.getByRole('button',{name:'할 일',exact:true}).click();
   assert.ok(!(await page.locator('.student-calendar-detail').innerText()).includes('수업 당일에만 공개되는 안내'));
   const day = await page.evaluate(() => window.homeDay),
     today = page.locator(`[data-calendar-date="${day}"]`);
@@ -249,11 +253,12 @@ try {
   }
   if (await today.count()) assert.equal(await today.evaluate(el => el.classList.contains('is-today')), true);
   await page.getByRole('button',{name:'할 일',exact:true}).click();const routine = page.locator('.student-routine-toggle').first();
+  const wasComplete = await routine.getAttribute('aria-pressed') === 'true';
   await routine.click();
-  await page.waitForFunction(() => document.querySelector('.student-routine-toggle')?.getAttribute('aria-pressed') === 'true');
+  await page.waitForFunction(expected => document.querySelector('.student-routine-toggle')?.getAttribute('aria-pressed') === String(expected), !wasComplete);
   await routine.click();
-  await page.waitForFunction(() => document.querySelector('.student-routine-toggle')?.getAttribute('aria-pressed') === 'false');
-  await page.getByRole('button',{name:'오늘',exact:true}).click();await page.getByRole('button', {
+  await page.waitForFunction(expected => document.querySelector('.student-routine-toggle')?.getAttribute('aria-pressed') === String(expected), wasComplete);
+  await page.locator('.student-home-topbar .economy-subtabs').getByRole('button',{name:'오늘',exact:true}).click();await page.getByRole('button', {
     name: '별명 설정',
     exact: true
   }).click();
@@ -291,7 +296,7 @@ try {
     });
     assert.ok(tasksLayout.w > 0);
     assert.equal(tasksLayout.overflow, false);
-    await page.getByRole('button',{name:'오늘',exact:true}).click();
+    await page.locator('.student-home-topbar .economy-subtabs').getByRole('button',{name:'오늘',exact:true}).click();
     for (const letter of await page.locator('.student-praise').all()) {
       assert.equal(await letter.evaluate(el => el.scrollHeight <= el.clientHeight + 2), true);
     }
