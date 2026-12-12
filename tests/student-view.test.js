@@ -1,5 +1,5 @@
 import * as Notices from '../js/components/student-notifications.js';
-import {icon} from '../js/components/icons.js';
+import {icon,LOGO_STAR_PATH} from '../js/components/icons.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -701,6 +701,72 @@ test('달력은 공개 메모 수업·일정·일반 과제만 표시하고 메�
  assignments:[{id:'normal',date,title:'일반 과제',repeat:{type:'none'}},{id:'quest',date,title:'장기과제',isQuest:true,repeat:{type:'none'}}],
  routines:[{id:'routine',title:'루틴'}]};
  const items=f.context.studentCalendarItems(calendar,date);assert.deepEqual(Array.from(items,item=>item.kind),['lesson','event','task']);assert.deepEqual(Array.from(items,item=>item.title),['1교시 국어','일반 일정','일반 과제']);
+});
+
+test('학생 달력 별은 과제가 있을 때만 표시하고 완료·늦게완료·면제를 모두 끝낸 상태로 본다',()=>{
+ const {context}=fixture(),reference='2026-12-09';
+ for(const statuses of [[],['진행중'],['안함'],[undefined],['완료','진행중'],['늦게완료','면제','안함']]){
+  const items=[{kind:'event',title:'일정',status:'완료'},{kind:'lesson',title:'수업'},...statuses.map(status=>({kind:'task',status}))];
+  const state=context.studentCalendarDayState(items,'2026-12-07',reference);
+  assert.equal(state.complete,false,JSON.stringify(statuses));assert.equal(state.late,false);assert.equal(state.visibleItems,items);
+ }
+ for(const statuses of [['완료'],['면제'],['완료','면제'],['늦게완료'],['완료','늦게완료','면제']]){
+  const state=context.studentCalendarDayState(statuses.map(status=>({kind:'task',status})),reference,reference);
+  assert.equal(state.complete,true);assert.equal(state.late,statuses.includes('늦게완료'));assert.equal(state.visibleItems.length,0);
+ }
+});
+
+test('별이 뜬 지나간 날은 모든 알약을 숨기고 오늘·미래에는 일정·수업 메모만 남긴다',()=>{
+ const {context}=fixture(),reference='2026-12-09';
+ for(const status of ['완료','늦게완료','면제']){
+  const items=[{kind:'task',title:'과제',status},{kind:'event',title:'일정'},{kind:'lesson',title:'수업 메모'}],before=JSON.stringify(items);
+  for(const date of ['2026-12-08',reference,'2026-12-10']){
+   const result=context.studentCalendarDayState(items,date,reference);
+   assert.equal(result.complete,true);assert.deepEqual(Array.from(result.visibleItems,item=>item.title),date<reference?[]:['일정','수업 메모']);
+  }
+  assert.equal(JSON.stringify(items),before);
+ }
+});
+
+test('학생 달력 기준일을 생략하면 오늘을 사용하고 과제가 없는 일정은 과거에도 숨기지 않는다',()=>{
+ const {context}=fixture(),today=C.today(),event={kind:'event',title:'과제 없는 날 일정'},lesson={kind:'lesson',title:'공개 수업 메모'};
+ const items=[{kind:'task',status:'완료'},event,lesson];
+ assert.equal(context.studentCalendarDayState(items,C.addDays(today,-1)).visibleItems.length,0);
+ assert.deepEqual(Array.from(context.studentCalendarDayState(items,today).visibleItems,item=>item.title),[event.title,lesson.title]);
+ const noTasks=context.studentCalendarDayState([event,lesson],C.addDays(today,-1));
+ assert.equal(noTasks.complete,false);assert.equal(noTasks.visibleItems.length,2);
+});
+
+test('학생 달력 월간·주간은 같은 로고 별 규칙을 쓰고 날짜 상세에는 숨긴 과제·일정·메모도 남긴다',()=>{
+ const f=fixture(),reference='2026-12-09',dates=['2026-12-07','2026-12-08',reference,'2026-12-10','2026-12-11'];
+ const calendar={
+  assignments:dates.map((date,i)=>({id:'calendar-task-'+i,date,title:'과제 '+date,repeat:{type:'none'}})),
+  states:dates.map((date,i)=>({assignmentId:'calendar-task-'+i,date,status:['완료','늦게완료','면제','늦게완료','진행중'][i]})),
+  events:dates.map(date=>({date,title:'일정 '+date,isImportant:false,description:'일정 설명'})),
+  timetables:dates.map(date=>({date,period:1,subject:'국어',publicMemo:'수업 메모 '+date}))
+ },data={date:reference,calendar},before=JSON.stringify(calendar);
+ for(const mode of ['month','week']){
+  let start=f.buttons.length;
+  f.context.studentCalendarView(data,'calendar-student');
+  if(mode==='week'){
+   f.buttons.slice(start).find(button=>button.label==='주간').callback();
+   start=f.buttons.length;f.context.studentCalendarView(data,'calendar-student');
+  }
+  const cells=f.buttons.slice(start).filter(button=>button.cls.includes('student-calendar-day'));
+  if(mode==='week')assert.equal(cells.length,5);
+  for(const [i,date] of dates.entries()){
+   const day=cells.find(button=>button.label.startsWith(`<strong>12.${Number(date.slice(-2))}</strong>`));
+   assert(day);assert.equal(day.label.includes(LOGO_STAR_PATH),i<4);
+   assert.equal(day.label.includes('늦었지만 끝냄!'),i===1||i===3);
+   assert.equal(day.label.includes('과제 '+date),i===4);
+   assert.equal(day.label.includes('일정 '+date),i>=2);
+   assert.equal(day.label.includes('1교시 국어'),i>=2);
+   day.callback();
+   const detail=f.context.studentCalendarView(data,'calendar-student').split('<div class="student-calendar-detail">')[1];
+   for(const title of ['과제 '+date,'일정 '+date,'수업 메모 '+date])assert(detail.includes(title),`${mode} ${date} ${title}`);
+  }
+ }
+ assert.equal(JSON.stringify(calendar),before);
 });
 
 test('다가오는 과제는 7일 안의 미완료 일반 과제만 가장 가까운 날짜 한 건씩 모은다',()=>{

@@ -162,7 +162,7 @@ try {
     state: 'detached'
   });
   await page.evaluate(async () => {
-    (await import('/js/app.js')).navigate('설정');
+    (await import('/js/app.js')).navigate('설정/화면·경제 단위');
   });
   const setting = page.locator('#settings-form [name=studentPraisePeriod]');
   assert.equal(await setting.inputValue(), 'all');
@@ -178,6 +178,7 @@ try {
     assert.equal(await page.locator('.student-praise').count(), count);
     assert.ok(!(await page.locator('.student-praise-card').innerText()).includes('PRIVATE_ADVICE_SECRET'));
     assert.equal(await page.locator('.student-profile-score strong').innerText(), '64');
+    await page.getByRole('button',{name:'할 일',exact:true}).click();
     const today = page.locator(`[data-calendar-date="${await page.evaluate(() => window.detailDay)}"]`);
     assert.equal(await today.locator('.student-calendar-pill').filter({
       hasText: '중요 안내'
@@ -187,6 +188,7 @@ try {
     }).count(), 2);
     await today.click();
     assert.ok((await page.locator('.student-calendar-detail').innerText()).includes('일반 안내'));
+    await page.locator('.student-home-topbar .economy-subtabs').getByRole('button',{name:'오늘',exact:true}).click();
     const agenda = await page.locator('.student-timetable-card').innerText();
     assert.ok(agenda.includes('일반 안내'));
     assert.ok(agenda.includes('중요 안내'));
@@ -234,6 +236,7 @@ try {
     name: '구매하기',
     exact: true
   }).click();
+  await page.locator('#modal [data-slide-action]').press('Enter');
   await page.waitForFunction(async () => {
     const {
       store

@@ -700,12 +700,23 @@ export function studentCalendarItems(calendar, date) {
   const lessons = (calendar.timetables || []).filter(slot => slot.date === date && typeof slot.publicMemo === 'string' && slot.publicMemo.trim()).sort((a, b) => a.period - b.period).map(slot => ({ title: `${slot.period}교시 ${slot.subject || ''}`, description: slot.publicMemo, kind: 'lesson' }));
   return [...lessons, ...events.sort(order), ...tasks.sort(order)];
 }
+export function studentCalendarDayState(items, date, referenceDate = C.today()) {
+  const tasks = items.filter(item => item.kind === 'task'),
+    complete = tasks.length > 0 && tasks.every(item => ['완료', '늦게완료', '면제'].includes(item.status)),
+    late = complete && tasks.some(item => item.status === '늦게완료');
+  return {
+    complete,
+    late,
+    visibleItems: complete ? date < referenceDate ? [] : items.filter(item => item.kind === 'event' || item.kind === 'lesson') : items
+  };
+}
 function studentCalendarView(data, id) {
   if (!data.calendar) return '<p class="muted">달력 정보를 아직 불러오지 못했어요. 선생님께 알려주세요.</p>';
-  const scope = store.mode + ':' + store.classId + ':' + id;
+  const scope = store.mode + ':' + store.classId + ':' + id,
+    referenceDate = data.date || C.today();
   if (scope !== studentCalendarScope) {
     studentCalendarScope = scope;
-    studentCalendarDate = data.date || C.today();
+    studentCalendarDate = referenceDate;
     studentCalendarMode = 'month';
     studentCalendarExpanded = false;
   }
@@ -742,14 +753,16 @@ function studentCalendarView(data, id) {
   }, (_, index) => {
     // 5칸씩 끊어 세므로 금요일 다음 칸은 다음 주 월요일이다.
     const date = C.addDays(start, index + Math.floor(index / 5) * 2),
-      items = studentCalendarItems(data.calendar, date);
-    const visibleItems = items;
-    return btn(`<strong>${Number(date.slice(5, 7))}.${Number(date.slice(-2))}</strong>${visibleItems.map(item => `<span title="${esc(item.title)}" class="student-calendar-pill ${item.kind === 'task' && !['완료', '늦게완료', '면제'].includes(item.status) ? 'has-incomplete' : ''}">${esc(item.title)}</span>`).join('')}`, event => {
+      items = studentCalendarItems(data.calendar, date),
+      {complete, late, visibleItems} = studentCalendarDayState(items, date, referenceDate),
+      completionLabel = complete ? late ? '늦었지만 끝냄!' : '과제 모두 완료' : '',
+      star = complete ? `<span class="student-calendar-completion${late ? ' is-late' : ''}" aria-hidden="true">${C.scoreStar()}${late ? '<span class="student-calendar-completion-label">늦었지만 끝냄!</span>' : ''}</span>` : '';
+    return btn(`<strong>${Number(date.slice(5, 7))}.${Number(date.slice(-2))}</strong>${star}${visibleItems.map(item => `<span title="${esc(item.title)}" class="student-calendar-pill ${item.kind === 'task' && !['완료', '늦게완료', '면제'].includes(item.status) ? 'has-incomplete' : ''}">${esc(item.title)}</span>`).join('')}`, event => {
       event?.preventDefault();
       studentCalendarExpanded = !(studentCalendarExpanded && studentCalendarDate === date);
       studentCalendarDate = date;
       render();
-    }, 'student-calendar-day' + (date === studentCalendarDate ? ' selected' : '') + (date === data.date ? ' is-today' : '') + (date.slice(0, 7) !== first.slice(0, 7) ? ' faded' : ''), `data-calendar-date="${date}" aria-label="${esc(C.formatDate(date))}" aria-pressed="${date === studentCalendarDate}"`);
+    }, 'student-calendar-day' + (date === studentCalendarDate ? ' selected' : '') + (date === referenceDate ? ' is-today' : '') + (date.slice(0, 7) !== first.slice(0, 7) ? ' faded' : ''), `data-calendar-date="${date}" aria-label="${esc(C.formatDate(date) + (completionLabel ? ' · ' + completionLabel : ''))}" aria-pressed="${date === studentCalendarDate}"`);
   }).join('')}</div><div class="student-calendar-detail">${studentCalendarExpanded ? `<h3>${esc(C.formatDate(studentCalendarDate))}</h3>${detail.map(item => `<div class="student-task ${item.status ? ['완료', '늦게완료', '면제'].includes(item.status) ? 'is-complete' : 'is-pending' : ''}"><div><strong>${esc(item.title)}</strong>${item.description ? `<small>${esc(item.description)}</small>` : ''}${item.kind === 'task' && item.memo ? `<p class="assignment-public-memo">${esc(item.memo)}</p>` : ''}${item.kind === 'task' && checkerLabel(item.checkerName) ? `<small class="assignment-checker">🔍 확인 : ${checkerLabel(item.checkerName)}</small>` : ''}</div>${item.status ? `<span>${esc(item.status)}</span>` : ''}</div>`).join('') || '<p class="muted">등록된 과제와 일정이 없습니다.</p>'}` : '<p class="muted">날짜를 선택하면 해당 일자의 과제와 일정을 볼 수 있어요</p>'}</div>`;
 }
 function studentTodayEvents(data) {
